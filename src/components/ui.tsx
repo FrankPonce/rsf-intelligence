@@ -2,6 +2,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BriefcaseBusiness, CalendarDays, Landmark, Search, UserRound } from "lucide-react";
+import type { Standing } from "@/domain/settle";
+import { WARM } from "@/domain/ties";
 import type { Rating } from "@/domain/rules";
 
 export async function send<T = Record<string, unknown>>(method: string, path: string, body: unknown): Promise<T> {
@@ -36,8 +38,9 @@ export function Rate({ v }: { v?: Rating }) {
   const n = { Strong: 3, Partial: 2, Weak: 1, Unknown: 0 }[v ?? "Unknown"];
   return <span className="rate">{[1, 2, 3].map((i) => <b key={i} className={i <= n ? "on" : ""} />)}<span>{v ?? "Unknown"}</span></span>;
 }
-export const LANE = { eligible: ["Eligible", "green"], provisional: ["Eligibility to confirm", "sand"], blocked: ["Blocked by a rule", "red"] } as const;
-export const Lane = ({ lane }: { lane: keyof typeof LANE }) => <span className={`tag ${LANE[lane][1]}`}>{LANE[lane][0]}</span>;
+/** How RSF is connected, in words. Looking and finding nothing is an answer too. */
+export const Warm = ({ v }: { v?: Rating }) => <span className={`warm ${(v ?? "Unknown").toLowerCase()}`}>{WARM[v ?? "Unknown"]}</span>;
+export const Lane = ({ s }: { s: Standing }) => <span className={`tag ${s.tone}`}>{s.text}</span>;
 /** A photo only shows once its page ties it to this person. Until then, initials. */
 // eslint-disable-next-line @next/next/no-img-element
 export const Face = ({ x, big, any }: { x: { id: string; name: string; photo?: { state: string; at: string } | null }; big?: boolean; any?: boolean }) => x.photo && (x.photo.state === "shown" || (any && x.photo.state === "suggested")) ? <img className={`ini ${big ? "big" : ""}`} src={`/api/photos/${x.id.split("/").map(encodeURIComponent).join("/")}?v=${x.photo.at}`} alt={big ? `Photo of ${x.name}` : ""} /> : <span className={`ini ${big ? "big" : ""}`} aria-hidden>{initials(x.name)}</span>;

@@ -92,18 +92,22 @@ It needs `RSF_HOSTED=1` and `RSF_PASSCODE` set in Vercel. A link ending in `/log
 npm run research
 ```
 
-This starts from RSF's public website, not from the workbook. It needs an AI key and about ten minutes. The first run also downloads public tax returns and takes longer.
+This starts from RSF's public website, not from the workbook. It needs an AI key and about 20 minutes. The first run also downloads public tax returns and takes longer.
 
 1. **Learns who RSF is** from its own pages: programs, partners, people and what they would need money for.
 2. **Follows the money.** It reads the tax returns of California grantmakers and keeps those that already pay for youth, school or sport work in Santa Cruz or Monterey County.
 3. **Looks for businesses** on the sponsor pages of similar local groups. The AI also suggests companies to check. A suggestion stays only if the company's own site has a page about giving.
 4. **Investigates.** Each funder has open questions: who can apply, how much, who to ask, when. The app works on the answer most likely to change the order, chooses the next page, and stops when the leaders settle or a limit is reached.
 5. **Checks every fact.** A quote has to be on the page word for word, and every number, name and date has to be inside that quote. Anything else is refused and counted.
-6. **Writes a file** on each of the leaders: why them, who to call, what to ask for, ways in, ideas, doubts.
+6. **Finishes the longlist.** Only now does it look at who is already listed. They get the same reading, along with the rules people left open.
+7. **Traces warm links from RSF's side.** It reads RSF's own site for every sponsor, partner, co-host, venue, board member and person RSF thanks, and adds the ties in RSF's records. Then it follows each one to the funders: their staff and boards, who they paid, who names them. Media coverage, old schools and shared town names do not count. Every funder it reads gets an answer: knows RSF, a way in, or a cold start. Students' names are never collected.
+8. **Settles eligibility.** Every open rule becomes one of these: met, met by asking for the right thing, a date, a first step, by invitation, closed, or a question only RSF or the funder can answer. An answer needs a citation. Dates are worked out in code from the funder's own words, and a second reading can throw an answer out. A "no" about where they give or what they fund can only be disproved with a fact about RSF.
+9. **Writes a file** on each of the leaders: why them, who to call, what to ask for, ways in, ideas, doubts.
+10. **Drafts the course files that rest on research:** fundraising overview, comparable nonprofits, AI practices, gap slide, criteria, search log and two close calls. Whatever fails its checks is left blank. The context memo and the process note are yours to write.
 
-Finished runs appear in Explore under New finds and on Overview. Nothing joins the longlist until someone adds it. `npm run research:compare -- data/intel/<run>.json` measures a run against the workbook. [docs/benchmark.md](docs/benchmark.md) has the latest result.
+The app makes a backup, then takes the results in. Winners lead Overview, and one press on Shortlist makes them the five. Research fills gaps and replaces its own earlier drafts. It never changes a rating, the order of the shortlist, or anything a person answered or wrote. New finds join the longlist only when someone adds them. `npm run research -- blind` does everything except step 6, for a fair comparison with the workbook. `npm run research:compare -- data/intel/<run>.json` measures a run against the workbook. [docs/benchmark.md](docs/benchmark.md) has the latest result.
 
-It follows each site's robots rules, reads one page a second per site, and never opens LinkedIn. Only public pages and RSF's public information go to the AI service. A shared name between two boards is shown as something to check, never as a confirmed introduction.
+It follows each site's robots rules, reads one page a second per site, and never opens LinkedIn. Public pages and RSF's public information go to the AI service. So do the names of longlisted funders, the wording of rules left open, the peer research in the workbook, and which funders and golf sponsors RSF has a tie to. Who reported a tie, notes and contacts already on file stay here. A shared name between two boards counts only at a group RSF knows, and is drawn as likely, never as confirmed.
 
 ## Where the older research rounds look, and how often
 

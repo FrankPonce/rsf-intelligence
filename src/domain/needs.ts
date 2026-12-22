@@ -20,7 +20,7 @@ const NO_OPS = /\bno (?:general )?operating|(?:not|n[o’']t) (?:fund|cover|pay|
 export function matchNeed(n: Need, f: Funder, today: string): { status: "fits" | "check" | "no"; share: number | null; reasons: Reason[] } {
   const r: Reason[] = [], p = PURPOSES.find((x) => x.key === n.purpose)!, tags = [f.need ?? "", ...f.focus].join(" | ");
   if (f.suppressed) r.push({ ok: false, text: "They asked not to be contacted" });
-  if (f.kind !== "individual") r.push(f.lane === "blocked" ? { ok: false, text: "Fails an eligibility rule" } : f.lane === "eligible" ? { ok: true, text: "Eligibility confirmed" } : { ok: null, text: "Eligibility still to confirm" });
+  if (f.kind !== "individual") r.push(f.lane === "blocked" ? { ok: false, text: "Fails an eligibility rule" } : f.lane === "eligible" ? { ok: true, text: "Rules settled" } : { ok: null, text: "One thing to ask first" });
   const only = n.purpose !== "scholarships" && quote(f.claims, ONLY_SCHOLAR), noOps = n.purpose === "operating" && quote(f.claims, NO_OPS);
   if (noOps || only) r.push({ ok: false, text: `Restricted: “${noOps || only}”` });
   else if (n.purpose === "operating") { const yes = quote(f.claims, /general operating|unrestricted|operating support/i); r.push(yes || p.direct.test(tags) ? { ok: yes ? true : null, text: yes ? `Notes mention it: “${yes}”` : "Tagged for operations, with no quote behind it" } : { ok: null, text: "Nothing says they pay running costs" }); }

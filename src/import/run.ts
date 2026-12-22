@@ -98,7 +98,7 @@ async function write(q: Db, src: Sources) {
 
   const org = (id: string, name: string, kind: string, cohort: string, website: string | null, a: Partial<Annotation>, decision: string, sid: string, cell: string) =>
     run(`insert into org(id,name,kind,cohort,website,place,lat,lng,focus,need,decision,source_id,cell) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-      on conflict(id) do update set name=excluded.name,kind=excluded.kind,website=excluded.website,place=excluded.place,lat=excluded.lat,lng=excluded.lng,focus=excluded.focus,need=excluded.need,decision=excluded.decision,cell=excluded.cell`,
+      on conflict(id) do update set name=excluded.name,kind=excluded.kind,website=coalesce(excluded.website,org.website),place=coalesce(excluded.place,org.place),lat=excluded.lat,lng=excluded.lng,focus=excluded.focus,need=excluded.need,decision=excluded.decision,cell=excluded.cell`,
       [id, name, kind, cohort, website, a.place ?? null, a.lat ?? null, a.lng ?? null, JSON.stringify(a.focus ?? []), a.need ?? null, decision, sid, cell]);
   const claim = async (id: string, orgId: string, field: string, text: string, urls: string[], sid: string, cell: string, audience: string) => {
     const { rows: [p] } = await q.query<{ revision: number; text: string; urls: string[]; origin: string; base: string | null }>("select revision,text,urls,origin,base from claim where id=$1 and current", [id]);
@@ -134,7 +134,7 @@ async function write(q: Db, src: Sources) {
       if (g.state !== "pass") await question(`q/${id}`, o.id, "gate", id, g.question ?? `Can RSF confirm: ${g.rule}?`, `${o.name} cannot move forward until this is settled.`);
     }
     for (const [i, m] of (a?.amounts ?? []).entries()) await run("insert into amount(id,org_id,kind,label,min,max,cell) values($1,$2,$3,$4,$5,$6,$7)", [`${o.id}/amount/${i}`, o.id, m.kind, m.label, m.min ?? null, m.max ?? null, m.cell]);
-    for (const [i, p] of (a?.people ?? []).entries()) await run("insert into person(id,org_id,name,title,channel,why,url,cell,ord) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [`${o.id}/person/${slug(p.name)}`, o.id, p.name, p.title, p.channel ?? null, p.why, p.url ?? null, p.cell, i]);
+    for (const [i, p] of (a?.people ?? []).entries()) await run("insert into person(id,org_id,name,title,channel,why,url,cell,ord) values($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict(id) do nothing", [`${o.id}/person/${slug(p.name)}`, o.id, p.name, p.title, p.channel ?? null, p.why, p.url ?? null, p.cell, i]);
     for (const d of a?.dates ?? []) await run("insert into key_date(id,org_id,label,day,kind,cell) values($1,$2,$3,$4,$5,$6)", [`${o.id}/date/${slug(d.label)}`, o.id, d.label, d.day, d.kind, d.cell]);
     if (a?.action) await run("insert into action(id,org_id,text,ask,caution) values($1,$2,$3,$4,$5) on conflict(id) do nothing", [`${o.id}/next`, o.id, a.action.text, a.action.ask, a.action.caution ?? ""]);
 

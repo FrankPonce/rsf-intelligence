@@ -6,12 +6,15 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { checked, conflicts, middle, proven, score, sizeOf, without, worth, type Fact, type Gate, type Objective, type Rated, type Raw, type Topic } from "@/domain/facts";
+import { admit, aside, distinct, finish, reopen, settle } from "@/domain/settle";
+import { personKey as who, trace, warmth, type Link as Way, type Tie } from "@/domain/ties";
 import { invented } from "@/domain/letter";
 import { domainOf, entityKey, host } from "@/domain/research";
 import { Refused } from "@/db/refused";
 import { LIVE } from "@/research/providers";
 import { MODEL, study, usage } from "./ai";
 import { ensureLists, filingUrl, filingsByEin, listed, readFilings, title, type Filing, type Ref } from "./irs";
+import { courseDrafts, type Course } from "./course";
 import * as P from "./prompts";
 import { promising, readPage, type Link, type Page, type Topic as PageTopic } from "./site";
 
@@ -19,16 +22,20 @@ const COAST = "Santa Cruz,Aptos,Capitola,Soquel,Scotts Valley,Watsonville,Felton
 export const local = (city: string) => COAST.includes(city.toLowerCase().replace(/-/g, " ").replace(/[^a-z ]/g, "").trim());
 export const FITS = /youth|boys|girls|athlet|sport|football|soccer|basketball|baseball|little league|recreation|scholar|school|education|college|student|kids|child|teen|ymca|after.?school|mentor|workforce|career|pop warner|police activities/i;
 export type Known = { title: string; why: string; purpose: string; quote: string };
-export type Profile = { name: string; ein: string; facts: string[]; programs: { name: string; what: string; quote: string }[]; partners: string[]; people: { name: string; title: string }[]; needs: Known[]; pages: string[] };
-export type Route = { path: string[]; state: "documented" | "possible"; note: string; urls: string[] };
+export type Profile = { name: string; ein: string; facts: string[]; deep?: { text: string; quote: string; url: string }[]; programs: { name: string; what: string; quote: string }[]; partners: string[]; people: { name: string; title: string }[]; needs: Known[]; pages: string[]; ties?: Tie[] };
+export type Route = Way;
 export type Dossier = { profile: string; why_now: string; framing: string; need: string; ask: { first: string; money: string; basis: string }; person: { name: string; title: string; why: string; email?: string; url: string } | null; actions: string[]; unsure: string[]; ideas: { title: string; what: string; builds_on: string; with: string[]; effort: string; costs: string[]; precedent: string; risk: string }[]; warnings: string[] };
 export type Cand = {
   id: string; name: string; kind: "foundation" | "company" | "agency"; ein: string | null; city: string; site: string | null; found: string[]; period: string | null; preselected: boolean;
   past: { count: number; median: number | null; low: number | null; high: number | null; total: number; local: number; fitting: number }; facts: Fact[]; ratings: Record<string, Rated>; gates: Gate[]; shut: string[]; pick?: string[]; case: string; against: string; routes: Route[];
   points: number; lane: "eligible" | "provisional" | "blocked"; seed: number; judged: number; links: Link[]; read: string[]; dossier: Dossier | null;
+  /** Set when this funder is already on the longlist: its record, and the rules people left open there. */
+  org?: string; asks?: { id: string; rule: string }[];
 };
 export type Step = { at: number; org: string; topic: string; question: string; why: string; did: string; got: string; value: number };
-export type Run = { id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; model: string }; stop: string; limits: Limits };
+/** What the app already holds. It is only used after the blind search is over, to finish the longlist. */
+export type OnFile = { orgs: { id: string; name: string; site: string | null; kind: "foundation" | "company"; rank: number | null; gates: { id: string; rule: string }[] }[]; peers: { name: string; notes: string; revenue: string; url: string }[]; ties: { name: string; text: string; sure: boolean }[] };
+export type Run = { course?: Course; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; model: string }; stop: string; limits: Limits };
 export type Limits = { steps: number; pages: number; calls: number; minutes: number; seeds: number };
 export const LIMITS: Limits = { steps: 260, pages: 480, calls: 650, minutes: 40, seeds: 28 };
 export const HOME = process.env.RSF_INTEL_DIR ?? path.resolve("data/intel");
@@ -41,8 +48,8 @@ const ORDER = ["rule", "apply", "deadline", "amount", "contact", "sponsor", "awa
 const usd = (x: number) => "$" + x.toLocaleString("en-US");
 const RSF = { ein: "823969806", site: "https://reggiestephens.org/" };
 
-export async function research(o: { limits?: Partial<Limits>; resume?: Run; log?: (s: string) => void } = {}): Promise<Run> {
-  const t0 = Date.now(), before = o.resume?.stats.seconds ?? 0, L = { ...LIMITS, ...o.limits }, u0 = { ...usage };
+export async function research(o: { limits?: Partial<Limits>; resume?: Run; known?: OnFile; hold?: boolean; log?: (s: string) => void } = {}): Promise<Run> {
+  const today = new Date().toISOString().slice(0, 10), t0 = Date.now(), before = o.resume?.stats.seconds ?? 0, L = { ...LIMITS, ...o.limits }, u0 = { ...usage };
   const run: Run = o.resume ?? { id: new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"), started: new Date().toISOString(), ended: null, stage: "start", profile: null, cands: [], objectives: [], steps: [], log: [], stats: { funders: 0, returns: 0, localGivers: 0, pages: 0, failed: 0, proposed: 0, refused: {}, citedAway: 0, seconds: 0, calls: 0, input: 0, output: 0, model: MODEL() }, stop: "", limits: L };
   const c0 = { calls: run.stats.calls, input: run.stats.input, output: run.stats.output };
   const tick = () => { run.stats.seconds = before + Math.round((Date.now() - t0) / 1000); run.stats.calls = c0.calls + usage.calls - u0.calls; run.stats.input = c0.input + usage.input - u0.input; run.stats.output = c0.output + usage.output - u0.output; };
@@ -52,9 +59,15 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; log?
   const page = async (url: string): Promise<Page> => { run.stats.pages++; try { const p = await readPage(url); if (p.text.length < 150) throw new Error("almost no readable text"); return p; } catch (e) { run.stats.failed++; throw e; } };
   const keep = (raw: Raw[], p: Page, into: Fact[]) => { let n = 0; for (const r of raw) { run.stats.proposed++; const v = proven(r, p, "f" + sha(p.url, r.quote, r.kind, r.text).slice(0, 7)); if ("why" in v) { const k = v.why.replace(/number \S+/, "a number"); run.stats.refused[k] = (run.stats.refused[k] ?? 0) + 1; } else if (!into.some((f) => f.id === v.fact.id || (f.quote === v.fact.quote && f.kind === v.fact.kind && f.text === v.fact.text))) { into.push(v.fact); n++; } } return n; };
 
+  if (o.known && (run.stage === "done" || run.stage === "settle") && !run.cands.some((c) => c.org)) {
+    if (run.stage === "done") run.id = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"); run.ended = null; run.stop = ""; run.stage = "work"; const s = run.stats; Object.assign(L, { steps: run.steps.length + 150, pages: s.pages + 260, calls: s.calls + 600, minutes: Math.round(s.seconds / 60) + 25 });
+    for (const x of o.known.orgs) { const k = entityKey(x.name), twin = run.cands.find((c) => { const y = entityKey(c.name); return y === k || (k.length > 5 && y.startsWith(k + " ")) || (y.length > 5 && k.startsWith(y + " ")) || (!!c.site && !!x.site && domainOf(c.site) === domainOf(x.site)); }) ?? (() => { const c = blank({ id: "li-" + x.id.slice(0, 40), name: x.name, kind: x.kind, city: "", site: x.site, found: ["Already on the longlist"], seed: 12 }); run.cands.push(c); return c; })(); twin.org = x.id; twin.asks = x.gates; if (twin.read[0] === "none") { twin.read = []; for (const y of run.objectives) if (y.org === twin.id && y.state === "stuck") Object.assign(y, { state: "open", tries: 0 }); } }
+    say(`Finishing the longlist: ${run.cands.filter((c) => c.org && !c.judged).length} not researched yet, ${run.cands.filter((c) => c.org && c.judged).length} already covered`); save();
+  }
+
   // 1. Who RSF is, from its own pages and the IRS list.
   if (!run.profile) {
-    const home = await page(RSF.site), more = home.links.filter((l) => host(l.url) === host(RSF.site) && !/\.(jpe?g|png|pdf)|\/(cart|login)/i.test(l.url)).filter((l, i, a) => a.findIndex((x) => x.url.replace(/\/$/, "") === l.url.replace(/\/$/, "")) === i).slice(0, 9), pages = [home];
+    const home = await page(RSF.site), more = home.links.filter((l) => host(l.url) === host(RSF.site) && !/\.(jpe?g|png|pdf)|\/(cart|login)/i.test(l.url)).filter((l, i, a) => a.findIndex((x) => x.url.replace(/\/$/, "") === l.url.replace(/\/$/, "")) === i).slice(0, 26), pages = [home];
     await each(more, 4, async (l) => { try { pages.push(await page(l.url)); } catch { /* counted in stats */ } });
     const text = pages.map((p) => `PAGE ${p.url}\n${p.text.slice(0, 7000)}`).join("\n\n"), r = await study(P.PROFILE, text.slice(0, 45_000)), all = pages.map((p) => p.text).join("\n"), flat = (x: string) => x.replace(/\s+/g, " ").toLowerCase(), ok = (q: unknown) => str(q).length > 5 && flat(all).includes(flat(str(q)));
     await ensureLists(say); const irs = listed().find((x) => x.ein === RSF.ein);
@@ -62,7 +75,15 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; log?
       facts: [irs ? `Registered 501(c)(3) public charity since ${irs.ruling.slice(0, 4)}, EIN 82-3969806, based in ${irs.city === "SANTA CRUZ" ? "Santa Cruz" : irs.city}, California (IRS list).` : "", "Files the short IRS return for small nonprofits, so its yearly revenue is not published there."].filter(Boolean) };
     say(`Read ${pages.length} RSF pages: ${run.profile.programs.length} programs, ${run.profile.partners.length} partners, ${run.profile.needs.length} needs`); run.stage = "filings"; save();
   }
-  const me = run.profile!, about = [...me.facts, ...me.programs.map((p) => `Runs ${p.name}: ${p.what} (“${p.quote}”)`), me.partners.length ? `Names these partners on its site: ${me.partners.join(", ")}.` : "", me.people.length ? `People: ${me.people.map((p) => `${p.name}, ${p.title}`).join("; ")}.` : "", "Budget, audited accounts and number of residents served by county are not public."].filter(Boolean).join("\n");
+  // What funders' rules ask about: who founded it, since when, whom it serves. Every line is backed by a passage on RSF's own site.
+  if (!run.profile!.deep) {
+    const p0 = run.profile!, home = await page(RSF.site), urls = home.links.filter((l) => host(l.url) === host(RSF.site) && !/\.(jpe?g|png)|\/(cart|login)/i.test(l.url)).map((l) => l.url.replace(/\/$/, "") + (/\.pdf$/i.test(l.url) ? "" : "/")), pages: Page[] = [];
+    await each([...new Set(urls)].slice(0, 34), 4, async (u) => { try { pages.push(await page(u)); } catch { /* counted in stats */ } });
+    const menu = new Set(home.text.split("\n").map((l) => l.trim())), lean = pages.map((p) => ({ p, t: p.text.split("\n").filter((l) => !menu.has(l.trim())).join("\n") })).filter((x) => x.t.length > 200), parts: string[] = [""]; for (const x of lean) { const s = `PAGE ${x.p.url}\n${x.t.slice(0, 7000)}\n\n`; if (parts.at(-1)!.length + s.length > 30_000) parts.push(""); parts[parts.length - 1] += s; }
+    const got: Fact[] = []; await each(parts, 4, async (s) => { for (const x of list((await study(P.BACKGROUND, s, 3000)).facts)) { const hit = lean.map((y) => proven({ ...x, kind: "focus" }, y.p, "b" + sha(x.quote).slice(0, 7))).find((v) => "fact" in v); if (hit && "fact" in hit && !got.some((g) => g.quote === hit.fact.quote)) got.push(hit.fact); } });
+    p0.deep = got.map((g) => ({ text: g.text, quote: g.quote, url: g.url })); say(`${pages.length} RSF pages read for background: ${got.length} facts`); save();
+  }
+  const me = run.profile!, about = [...me.facts, ...me.programs.map((p) => `Runs ${p.name}: ${p.what} (“${p.quote}”)`), me.partners.length ? `Names these partners on its site: ${me.partners.join(", ")}.` : "", me.people.length ? `People: ${me.people.map((p) => `${p.name}, ${p.title}`).join("; ")}.` : "", ...me.deep!.map((d) => `${d.text} (“${d.quote.replace(/\s+/g, " ")}”)`), "Budget, audited accounts and number of residents served by county are not public."].filter(Boolean).join("\n");
 
   // 2. Follow the money: who already pays for youth work on this coast.
   await ensureLists(say); const L0 = listed(), byEin = new Map(L0.map((x) => [x.ein, x])), givers = L0.filter((x) => ["02", "03", "04"].includes(x.foundation) || /^T/.test(x.ntee)), near = L0.filter((x) => local(x.city) && !/^[TX]/.test(x.ntee) && !givers.includes(x));
@@ -84,7 +105,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; log?
       ...[...here.filter(fits), ...here.filter((g) => !fits(g))].slice(0, 9).map((g) => mk(`Gave ${usd(g.amount)} to ${g.to} (${g.city}) in the year ending ${yr}${g.purpose ? ` for ${g.purpose.slice(0, 90)}` : ""}.`, { who: g.to, max: g.amount }, "award")),
       ...(here.length ? [mk(`${here.length} of its grants went to groups in Santa Cruz or Monterey County, ${here.filter(fits).length} of them for youth, schools or sport.`)] : [])];
   };
-  const blank = (x: Pick<Cand, "id" | "name" | "kind" | "city" | "site"> & Partial<Cand>): Cand => ({ ein: null, found: [], period: null, preselected: false, past: { ...middle([]), total: 0, local: 0, fitting: 0 }, facts: [], ratings: {}, gates: [], shut: [], case: "", against: "", routes: [], points: 0, lane: "provisional", seed: 0, judged: 0, links: [], read: [], dossier: null, ...x });
+  function blank(x: Pick<Cand, "id" | "name" | "kind" | "city" | "site"> & Partial<Cand>): Cand { return { ein: null, found: [], period: null, preselected: false, past: { ...middle([]), total: 0, local: 0, fitting: 0 }, facts: [], ratings: {}, gates: [], shut: [], case: "", against: "", routes: [], points: 0, lane: "provisional", seed: 0, judged: 0, links: [], read: [], dossier: null, ...x }; }
   if (run.stage === "filings") {
     const community = (f: Filing) => local(f.city) && f.attached && /^T3/.test(byEin.get(f.ein)?.ntee ?? ""), seeds = [...givers, ...others].flatMap((x): Cand[] => {
       const f = latest(x.ein); if (!f || x.ein === RSF.ein) return []; const here = localTo(f), good = here.filter(fits); if (!here.length && !(local(f.city) && f.total > 25_000) && !community(f)) return []; run.stats.localGivers++;
@@ -133,22 +154,26 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; log?
   }
 
   // 5. Investigate. Each round spends effort on the open question most likely to change who gets called first.
-  const rank = () => { for (const c of run.cands) if (c.judged) { const s = score({ ratings: c.ratings, gates: c.gates, contact: c.facts.some((f) => f.kind === "contact"), howToApply: c.facts.some((f) => f.kind === "apply" && f.from === "page"), dated: c.facts.some((f) => f.kind === "deadline" && f.data.day && f.data.day >= new Date().toISOString().slice(0, 10)) }); c.points = s.points; c.lane = s.lane; } else c.points = c.seed; return [...run.cands].sort((a, b) => Number(!!b.judged) - Number(!!a.judged) || b.points - a.points); };
+  const rank = () => { for (const c of run.cands) if (c.judged) { const s = score({ ratings: c.ratings, gates: c.gates, contact: c.facts.some((f) => f.kind === "contact"), howToApply: c.facts.some((f) => f.kind === "apply" && f.from === "page"), dated: c.facts.some((f) => f.kind === "deadline" && f.data.day && f.data.day >= today), gifts: c.past.fitting, soon: c.gates.some((g) => g.day && g.day <= new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10)) }); c.points = s.points; c.lane = s.lane; } else c.points = c.seed; return [...run.cands].sort((a, b) => Number(!!b.judged) - Number(!!a.judged) || b.points - a.points); };
   const answered = (c: Cand, t: Topic) => ({ rules: c.preselected || c.facts.some((f) => f.from === "page" && f.kind === "rule"), size: c.past.count >= 3 || c.facts.some((f) => f.kind === "amount" && ["range", "program_cap"].includes(f.data.amount!)), who: c.facts.some((f) => f.kind === "contact" && f.from === "page"), when: c.facts.some((f) => f.kind === "deadline" || (f.kind === "apply" && /any time|rolling|year.round|ongoing|no deadline/i.test(f.quote))), history: c.past.local > 0 || c.facts.filter((f) => f.kind === "award").length > 1, ask: true })[t];
   const Q: Record<Topic, [string, string]> = { rules: ["Who can apply, and what do they refuse to fund?", "A no here ends the conversation"], size: ["What does one grantee usually get?", "Sets a realistic ask"], who: ["Which person handles this?", "A name beats an inbox"], when: ["When can we apply?", "Decides whether this is for now or later"], history: ["Whom have they paid near here?", "Past gifts show what they really fund"], ask: ["", ""] };
   const DO: Record<Topic, PageTopic> = { rules: "rules", size: "size", who: "who", when: "when", history: "history", ask: "rules" };
-  const plan = () => { const order = rank(); for (const [i, c] of order.entries()) { if (i >= 24 && c.judged) continue; for (const t of ["rules", "size", "who", "when", "history"] as Topic[]) { const id = c.id + "/" + t; let x = run.objectives.find((y) => y.id === id); if (!x) run.objectives.push((x = { id, org: c.id, topic: t, question: Q[t][0], why: Q[t][1], value: 0, tries: 0, state: "open", origin: "gap" })); if (x.state === "open" && answered(c, t)) x.state = "answered"; }
+  const plan = () => { const order = rank(); for (const [i, c] of order.entries()) { if (i >= 24 && c.judged && !c.org) continue; for (const t of ["rules", "size", "who", "when", "history"] as Topic[]) { const id = c.id + "/" + t; let x = run.objectives.find((y) => y.id === id); if (!x) run.objectives.push((x = { id, org: c.id, topic: t, question: Q[t][0], why: Q[t][1], value: 0, tries: 0, state: "open", origin: "gap" })); if (x.state === "open" && answered(c, t)) x.state = "answered"; }
       for (const k of conflicts(c.facts)) { const id = `${c.id}/x${sha(k.a.id, k.b.id)}`; if (!run.objectives.some((y) => y.id === id)) run.objectives.push({ id, org: c.id, topic: "size", question: `Two pages give different limits for ${k.a.data.program}: ${usd(k.a.data.max!)} and ${usd(k.b.data.max!)}. Which is current?`, why: "The ask depends on it", value: 0, tries: 0, state: "open", origin: "conflict" }); } }
-    const place = new Map(order.map((c, i) => [c.id, i])); for (const x of run.objectives) x.value = x.state === "open" ? worth(x, place.get(x.org) ?? 99) : 0; return run.objectives.filter((x) => x.state === "open").sort((a, b) => b.value - a.value); };
+    const place = new Map(order.map((c, i) => [c.id, c.org ? Math.min(i, 9) : i])); for (const x of run.objectives) x.value = x.state === "open" ? worth(x, place.get(x.org) ?? 99) : 0; return run.objectives.filter((x) => x.state === "open").sort((a, b) => b.value - a.value); };
   const digest = async (c: Cand, p: Page) => { c.read.push(p.url); c.links.push(...p.links.filter((l) => !c.links.some((x) => x.url === l.url)).slice(0, 250)); let n = 0; const parts = p.text.length > 30_000 ? [p.text.slice(0, 15_000), p.text.slice(15_000, 30_000)] : p.text.length > 16_000 ? [p.text.slice(0, 15_000), p.text.slice(15_000)] : [p.text]; for (const t of parts) n += keep(list((await study(P.EXTRACT, `Organization: ${c.name}\nPage: ${p.url}\n\n${t}`, 4000)).facts), p, c.facts); return n; };
   const open = async (c: Cand) => { if (c.links.length || c.read.length) return; let tries = c.site ? [c.site] : [];
     if (!tries.length) tries = list<string>((await study(P.SITES, `${c.name}${c.city ? `, ${c.city}` : ", active near Santa Cruz, California"}`, 200)).sites).filter((x) => typeof x === "string").slice(0, 3);
     for (const u of tries) try { const p = await page(u.replace(/^http:/, "https:")), k = entityKey(c.name).split(" ").filter((w) => w.length > 3), t = p.text.toLowerCase(); if (!c.site && !(k.length && k.every((w) => t.includes(w)))) continue; c.site = p.url; const n = await digest(c, p); return n; } catch { /* next address */ }
     if (!c.read.length) c.read.push("none"); };
+  // A big company's home page is all products, so its giving pages are looked for by name. They count only once they open and name the company.
+  const giving = async (c: Cand) => { const w = entityKey(c.name.split(/\/| - /)[0]).split(" ").filter((x) => x.length > 2 && !/^(charitable|giving|foundation|company|community|the|employee|org)$/.test(x))[0]; if (!w) return;
+    const tries = list<string>((await study(P.GIVING, `${c.name}${c.city ? `, ${c.city}` : ""}`, 400)).pages).filter((u) => typeof u === "string" && /^https?:/.test(u) && !JUNK.test(u) && !c.read.includes(u)).slice(0, 5);
+    await each(tries, 3, async (u) => { try { const p = await page(u.replace(/^http:/, "https:")); if (!p.text.toLowerCase().includes(w) || !(host(p.url).includes(w) || domainOf(p.url) === domainOf(c.site ?? ""))) return; if (c.read[0] === "none") c.read = []; c.site ??= p.url; await digest(c, p); } catch { /* next address */ } }); };
   const act = async (x: Objective) => {
     const c = run.cands.find((y) => y.id === x.org)!, n0 = c.facts.length, note = (did: string, got: string) => run.steps.push({ at: run.stats.seconds, org: c.id, topic: x.topic, question: x.question, why: x.why, did, got, value: x.value }); x.tries++;
     try {
-      if (!c.read.length) { await open(c); if (c.read[0] === "none") { x.state = "stuck"; for (const y of run.objectives) if (y.org === c.id && y.state === "open") y.state = "stuck"; return note("Looked for its website", "No website could be confirmed"); } if (x.origin === "gap" && answered(c, x.topic)) return note(`Read ${host(c.site!)}`, `${c.facts.length - n0} facts. Answered`); }
+      if (!c.read.length) { await open(c); if ((c.kind === "company" || c.org) && c.facts.filter((f) => f.from === "page").length < 4) await giving(c); if (c.read[0] === "none") { x.state = "stuck"; for (const y of run.objectives) if (y.org === c.id && y.state === "open") y.state = "stuck"; return note("Looked for its website", "No website could be confirmed"); } if (x.origin === "gap" && answered(c, x.topic)) return note(`Read ${host(c.site!)}`, `${c.facts.length - n0} facts. Answered`); }
       const skip = new Set(c.read); let picks: Link[] = [], why = "";
       if (x.tries === 1 && x.origin === "gap") picks = promising(c.links, DO[x.topic], c.site!, 2, skip);
       if (!picks.length) { const left = c.links.filter((l) => domainOf(l.url) === domainOf(c.site!) && !skip.has(l.url)).slice(0, 90); if (left.length) { const r = await study(P.PICK, `Organization: ${c.name}\nQuestion: ${x.question}\nWhy it matters: ${x.why}\nAlready known:\n${c.facts.filter((f) => f.from === "page").slice(-14).map((f) => "- " + f.text).join("\n")}\n\nLinks:\n${left.map((l) => `${l.url} | ${l.text}`).join("\n")}`, 400); why = str(r.reason, 160); picks = list<string>(r.urls).flatMap((u) => left.filter((l) => l.url === u)).slice(0, 2); } }
@@ -160,21 +185,18 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; log?
   };
   const judge = async (c: Cand) => {
     c.routes = routes(c); const facts = telling(c.facts), ids = new Set(facts.map((f) => f.id)), r = await study(P.JUDGE, `NONPROFIT\n${about}\nNeeds: ${me.needs.map((n) => `${n.title} (${n.purpose})`).join("; ")}\n\nFUNDER: ${c.name}${c.city ? `, ${c.city}` : ""} (${c.kind})\nFacts:\n${facts.map((f) => `[${f.id}] ${f.kind}${f.data.effect ? `, ${f.data.effect}` : ""}${f.data.amount ? `, ${f.data.amount}` : ""}: ${f.text}${f.quote ? ` “${f.quote.slice(0, 260)}”` : ""}`).join("\n")}\nPossible introductions: ${c.routes.map((x) => x.note).join(" ") || "none found"}\nToday: ${new Date().toISOString().slice(0, 10)}`, 3500), k = checked(r, ids);
-    c.ratings = k.ratings; run.stats.citedAway += k.dropped; c.gates = k.gates; const closed = c.facts.find((f) => f.from === "return" && f.data.effect === "excludes");
+    c.ratings = { ...k.ratings, warm: warmth(c.routes, me.ties?.length ?? 0) }; run.stats.citedAway += k.dropped; c.gates = k.gates; const closed = c.facts.find((f) => f.from === "return" && f.data.effect === "excludes");
     if (closed) c.gates = [{ rule: "Takes requests it did not ask for", state: "fail", reason: "Its tax return says it only gives to groups it picks. A personal introduction is the only way in.", facts: [closed.id] }, ...c.gates.filter((g) => !/unsolicit|applic|request/i.test(g.rule))];
     c.shut = list<string>(r.shut).filter((x) => ids.has(x)); c.pick = list<string>(r.program).filter((x) => ids.has(x)); c.case = str(r.case, 500); c.against = str(r.against, 400); c.judged++;
     if (c.judged <= 2) for (const q of list(r.next).slice(0, 3)) { const question = str(q.question, 200), topic = (["rules", "size", "who", "when", "history", "ask"] as const).find((t) => t === q.topic) ?? "rules", id = `${c.id}/q${sha(question)}`; if (question && !run.objectives.some((y) => y.id === id)) run.objectives.push({ id, org: c.id, topic, question, why: str(q.why, 200), value: 0, tries: 0, state: "open", origin: "challenge" }); }
   };
-  // Shared names and shared grantees. A match is a lead to check with a person, never proof.
+  // Who sits on which local board, so a name at a funder can be followed to a group RSF knows.
   const boards = new Map<string, { org: string; title: string; url: string }[]>(); for (const f of neighbours) for (const p of f.people.filter((p) => p.name.trim().includes(" "))) { const k = who(p.name); boards.set(k, [...(boards.get(k) ?? []), { org: f.name, title: p.title, url: filingUrl(f.ein) }]); }
   const routes = (c: Cand): Route[] => {
-    const f = c.ein ? latest(c.ein) : undefined, out: Route[] = [], mine = new Map(me.people.map((p) => [who(p.name), p])), partner = new Set(me.partners.map(entityKey).filter((k) => k.length > 3));
-    const people = [...(f?.people ?? []).map((p) => ({ ...p, url: filingUrl(f!.ein) })), ...c.facts.filter((x) => x.kind === "contact").map((x) => ({ name: x.data.name!, title: x.data.title!, url: x.url }))];
-    for (const p of people.filter((x, i) => people.findIndex((y) => who(y.name) === who(x.name)) === i)) { const k = who(p.name); if (mine.has(k)) out.push({ path: ["RSF", p.name, c.name], state: "possible", note: `${p.name} is named by RSF and by ${c.name} (${p.title}).`, urls: [p.url] }); for (const b of boards.get(k) ?? []) if (entityKey(b.org) !== entityKey(c.name)) out.push({ path: ["RSF", b.org, p.name, c.name], state: "possible", note: `${p.name} (${p.title || "listed officer"} at ${c.name}) has the same name as someone listed at ${b.org}. Check it is the same person.`, urls: [p.url, b.url] }); }
-    const grants = f ? localTo(f) : []; for (const g of grants) { const k = entityKey(g.to); if (partner.has(k)) out.unshift({ path: ["RSF", g.to, c.name], state: "documented", note: `${c.name} gave ${usd(g.amount)} to ${g.to}, which RSF names as a partner. Ask them how it went.`, urls: [filingUrl(f!.ein)] }); }
-    for (const g of grants.filter((g) => /sport|athlet|girls|football|soccer|boys|youth/i.test(g.to + g.purpose)).sort((a, b) => b.amount - a.amount).slice(0, 3)) if (!partner.has(entityKey(g.to))) out.push({ path: ["RSF", g.to, c.name], state: "possible", note: `${g.to} got ${usd(g.amount)} from ${c.name}. If RSF knows them, they can say how the process works.`, urls: [filingUrl(f!.ein)] });
-    for (const s of c.facts.filter((x) => x.kind === "sponsor").slice(0, 3)) out.push({ path: ["RSF", s.data.who!, c.name], state: "possible", note: `${s.data.who} names ${c.name} as a supporter.`, urls: [s.url] });
-    return out.slice(0, 7);
+    const f = c.ein ? latest(c.ein) : undefined, at = f ? filingUrl(f.ein) : "";
+    return trace({ name: c.name, people: [...(f?.people ?? []).map((p) => ({ name: nice(p.name), title: nice(p.title), url: at })), ...c.facts.filter((x) => x.kind === "contact").map((x) => ({ name: x.data.name!, title: x.data.title!, url: x.url }))],
+      grants: [...(f?.grants ?? []).filter((g) => g.state === "CA").map((g) => ({ to: g.to, amount: g.amount, url: at, youth: local(g.city) && fits(g) })), ...c.facts.filter((x) => x.kind === "award" && x.from === "page" && x.data.who && x.data.max).map((x) => ({ to: x.data.who!, amount: x.data.max!, url: x.url, youth: false }))],
+      namedBy: c.facts.filter((x) => x.kind === "sponsor" && x.data.who).map((x) => ({ who: x.data.who!, url: x.url })) }, me.ties ?? [], boards);
   };
 
   // Ten workers share one queue. Each finished step can change what is worth doing next, so nothing waits for a batch.
@@ -190,16 +212,69 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; log?
   };
   if (run.stage === "work") await Promise.all(Array.from({ length: 10 }, async () => { let idle = 0; while (!halt && idle < 240) { const f = next(); if (f) { idle = 0; await f(); if (run.steps.length % 5 === 0) save(); } else if (run.stop || !busy.size) return; else { idle++; await new Promise((r) => setTimeout(r, 1000)); } } }));
   if (halt) { save(); throw halt; } if (run.stage === "work") run.stop ||= "Nothing left that public pages could answer and that would change the order.";
-  if (run.stage === "work") { await each(run.cands.filter((c) => !c.judged), 8, async (c) => { try { await judge(c); } catch { c.judged = 0; } }); say(run.stop); run.stage = "dossiers"; save(); }
+  if (run.stage === "work") { await each(run.cands.filter((c) => !c.judged), 8, async (c) => { try { await judge(c); } catch { c.judged = 0; } }); say(run.stop); run.stage = "settle"; save(); }
 
-  // 6. A file on each of the leaders, checked against its own evidence.
-  if (run.stage === "dossiers") { await each(rank().filter((c) => c.lane !== "blocked").slice(0, 8), 8, async (c) => { try { c.dossier = await dossier(c); } catch (e) { say(`No dossier for ${c.name}: ${(e as Error).message}`); } }); run.stage = "done"; run.ended = new Date().toISOString(); run.cands = rank(); say("Done"); save(); }
+  // The longlist joins here, so nothing below is done twice.
+  if (o.hold && run.stage === "settle") return run;
+
+  // Who RSF really knows, from its own pages, its people's other boards and its records. Warm links start here, not at the funder.
+  if (run.stage === "settle" && !me.ties) {
+    const seen = new Map<string, Page>(), open = async (us: string[]) => each(us.filter((u) => !seen.has(u)), 4, async (u) => { try { seen.set(u, await page(u)); } catch { /* counted in stats */ } }), inside = (p: Page) => p.links.map((l) => l.url.replace(/[#?].*$/, "").replace(/\/$/, "") + "/").filter((u) => host(u) === host(RSF.site) && !/\.(jpe?g|png|pdf|webp)\/$|\/(cart|login|wp-|feed|tag|author)/i.test(u));
+    await open([RSF.site]); for (let hop = 0; hop < 2; hop++) await open([...new Set([...seen.values()].flatMap(inside))].slice(0, 70));
+    const menu = new Set([...(seen.get(RSF.site)?.text ?? "").split("\n")].map((l) => l.trim()).filter((l) => l.length < 60)), parts: string[] = [""]; for (const p of seen.values()) { const t = p.text.split("\n").filter((l) => p.url === RSF.site || !menu.has(l.trim())).join("\n").slice(0, 9000); if (t.length < 80) continue; const s = `PAGE ${p.url}\n${t}\n\n`; if (parts.at(-1)!.length + s.length > 26_000) parts.push(""); parts[parts.length - 1] += s; }
+    const ties: Tie[] = [], put = (t: Tie) => { if (t.name.length > 3 && !/reggie stephens foundation|^rsf\b/i.test(t.name) && !ties.some((x) => x.kind === t.kind && x.name.toLowerCase() === t.name.toLowerCase())) ties.push(t); }, squash = (x: string) => x.replace(/\s+/g, " ").toLowerCase();
+    for (const t of o.known?.ties ?? []) put({ name: t.name, kind: "org", text: t.text, url: null, from: "records", sure: t.sure });
+    await each(parts.filter(Boolean), 5, async (s) => { for (const x of list((await study(P.TIES, s, 4000).catch(() => ({}) as Raw)).ties)) { const name = str(x.name, 120), quote = str(x.quote, 400), text = str(x.text, 220), p = quote.length > 7 && squash(quote).includes(squash(name)) ? [...seen.values()].find((y) => squash(y.text).includes(squash(quote))) : undefined; if (p && text && x.close === true) put({ name, kind: x.kind === "person" ? "person" : "org", text, url: p.url, from: "site", sure: true }); } });
+    for (const p of me.people) put({ name: p.name, kind: "person", text: `RSF lists ${p.name} as ${p.title}`, url: null, from: "site", sure: true });
+    for (const p of ties.filter((t) => t.kind === "person" && /RSF lists|board|staff|advisor|director|coach|founder/i.test(t.text))) for (const b of boards.get(who(p.name)) ?? []) put({ name: b.org, kind: "org", text: `${p.name} of RSF has the same name as someone on its board`, url: b.url, from: "return", sure: false });
+    me.ties = ties; say(`${seen.size} RSF pages read for ties: ${ties.filter((t) => t.kind === "org").length} groups and ${ties.filter((t) => t.kind === "person").length} people`); save();
+  }
+  if (run.stage === "settle") { const js = run.cands.filter((c) => c.judged); for (const c of js) { c.routes = routes(c); c.ratings.warm = warmth(c.routes, me.ties!.length); } const n = (w: string) => js.filter((c) => c.routes[0]?.way === w).length; rank(); say(`Warm links: ${n("direct")} direct, ${n("step")} one step away, ${js.length - n("direct") - n("step")} cold`); save(); }
+
+  // 6. Close what the reading left open. A date, a first step or a way to word the ask is an answer, not a doubt.
+  const brief = (c: Cand) => { const facts = telling(c.facts), lines = about.split("\n"); return `Today: ${today}\nNONPROFIT\n${lines.map((l, i) => `[r${i + 1}] ${l}`).join("\n")}\n\nFUNDER: ${c.name}${c.city ? `, ${c.city}` : ""} (${c.kind})\n${facts.map((f) => `[${f.id}] ${f.kind}${f.data.effect ? `, ${f.data.effect}` : ""}: ${f.text}${f.quote ? ` “${f.quote.slice(0, 280)}”` : ""}`).join("\n")}\nPossible introductions: ${c.routes.map((x) => x.note).join(" ") || "none found"}`; };
+  const settleOne = async (c: Cand) => {
+    for (const a of c.asks ?? []) if (!c.gates.some((g) => g.id === a.id)) c.gates.push({ id: a.id, rule: a.rule, state: "unresolved", reason: "Left open in RSF's own notes.", facts: [] });
+    const shutBy = c.facts.find((f) => f.from === "return" && f.data.effect === "excludes")?.id, open = c.gates.filter((g) => g.state === "unresolved" || (g.state === "fail" && !(shutBy && g.facts.includes(shutBy)))); const dated = () => { c.gates = finish(c.gates, c.facts, c.shut, c.pick ?? [], today, about); }; if (!open.length) return dated(); const facts = telling(c.facts), map = new Map(facts.map((f) => [f.id, f])), lines = about.split("\n"), mine = new Map(lines.map((l, i) => ["r" + (i + 1), l]));
+    const base = brief(c);
+    const r = list(await study(P.SETTLE, `${base}\n\nOPEN RULES\n${open.map((g, i) => `${i + 1}. ${g.rule}. ${g.reason}${g.state === "fail" ? " [now no]" : ""}${g.id ? " [written by RSF]" : ""} (${g.facts.join(", ") || "no fact cited"})`).join("\n")}`, 3500).then((x) => x.answers)), got = open.map((g, i) => ({ g, now: settle(g, r.find((x) => Number(x.n) === i + 1) ?? {}, map, mine, today) }));
+    const firm = got.map((x, i) => ({ ...x, i })).filter((x) => x.now && x.now.how !== "date"), second = firm.length ? await study(P.SETTLED, `${base}\n\nANSWERS\n${firm.map((x) => `${x.i + 1}. Rule: ${x.g.rule}. Answer: ${x.now!.how === "shape" ? "yes, by what it asks for" : x.now!.how === "step" ? "something to do first" : x.now!.state === "pass" ? "yes" : x.now!.state === "fail" ? "no" : "open"}, ${x.now!.reason}${x.now!.step ? ` To do: ${x.now!.step}` : ""} (${x.now!.facts.join(", ")})`).join("\n")}`, 1500) : {}, wrong = new Set(list(second.wrong).map((x) => Number(x.n))), part = new Set(list<unknown>(second.part).map(Number));
+    c.gates = c.gates.flatMap((g): Gate[] => { const i = open.indexOf(g); if (i < 0) return [g]; const now = got[i].now; if (part.has(i + 1) && now && now.state !== "pass") { const a = aside(now); return a ? [a] : []; } if (!now) return g.id ? [{ ...g, how: "ask" }] : []; return [wrong.has(i + 1) ? (g.state === "fail" ? g : reopen(g)) : now]; }); const knows = c.routes.some((x) => x.way === "direct" && x.state === "documented"); c.gates = distinct(c.gates.map((g) => (knows && g.how === "invited" ? aside(g)! : g))); dated();
+  };
+  if (run.stage === "settle") {
+    const all = run.cands.filter((c) => c.judged), count = () => all.flatMap((c) => c.gates).length, was = all.flatMap((c) => c.gates.filter((g) => g.state === "unresolved")).length, before = count() + all.flatMap((c) => c.asks ?? []).length; await each(all, 10, async (c) => { for (let i = 0; i < 2; i++) try { await settleOne(c); return; } catch (e) { if (e instanceof Refused && /key|credit/.test(e.message)) throw e; if (i) say(`Could not settle ${c.name}: ${(e as Error).message}`); } });
+    const n = (f: (g: Gate) => boolean) => all.flatMap((c) => c.gates).filter(f).length, s = (run.settled = { met: n((g) => g.how === "proof" && g.state === "pass") + n((g) => g.how === "shape"), dated: n((g) => g.how === "date"), step: n((g) => g.how === "step"), closed: n((g) => g.state === "fail" && !!g.how), dropped: 0, ask: n((g) => g.state === "unresolved") }); s.dropped = before - count(); rank();
+    say(`${was} open rules: ${s.met} met, ${s.dated} have a date, ${s.step} are a first step, ${s.closed} close the door, ${s.dropped} were never rules, ${s.ask} need a person`); run.stage = "audit"; save();
+  }
+
+  // 7. A skeptic reads every likely winner again. What it finds goes back through step 6, until it finds nothing.
+  if (run.stage === "audit") {
+    for (const c of run.cands) if (c.judged) c.gates = finish(c.gates, c.facts, c.shut, c.pick ?? [], today, about);
+    let look = rank().filter((c) => c.lane !== "blocked").filter((c, i) => i < 30 || !!c.org), found = 0; const before = new Map(look.map((c) => [c.id, c.lane])), n = look.length;
+    for (let round = 0; round < 3 && look.length; round++) {
+      const again: Cand[] = []; await each(look, 10, async (c) => { const facts = telling(c.facts); if (!facts.length) return;
+        const r = await study(P.AUDIT, `${brief(c)}\n\nALREADY DEALT WITH\n${c.gates.map((g) => `- ${g.rule}: ${g.state === "pass" ? "fine" : g.state === "fail" ? "no" : "open"}. ${g.reason} ${g.step ?? ""}`).join("\n") || "nothing"}`, 1500).catch(() => ({}) as Raw), add = admit(list(r.missed), c.gates, new Map(facts.map((f) => [f.id, f])));
+        if (!add.length) return; found += add.length; c.gates.push(...add); try { await settleOne(c); } catch (e) { say(`Could not settle ${c.name}: ${(e as Error).message}`); } again.push(c); });
+      rank(); look = again.filter((c) => c.lane !== "blocked");
+    }
+    say(`Audit of ${n} likely winners: ${found} missed rules sent back, ${[...before].filter(([id, l]) => run.cands.find((c) => c.id === id)!.lane !== l).length} changed status`); run.stage = "dossiers"; save();
+  }
+
+  // 8. A file on each of the leaders, checked against its own evidence.
+  if (run.stage === "dossiers") { await each(rank().filter((c) => c.lane !== "blocked").filter((c, i) => i < 12 || !!c.org), 8, async (c) => { try { c.dossier = await dossier(c); } catch (e) { say(`No dossier for ${c.name}: ${(e as Error).message}`); } }); run.stage = "course"; save(); }
+
+  // 9. The course files that rest on this research.
+  if (run.stage === "course") {
+    const peers = neighbours.filter((f) => /youth|sport|athlet|girls|boys|football|soccer|basketball|running|recreation|mentor/i.test(f.name + " " + f.mission) && !!f.mission).sort((a, b) => Number(/football|girls|sport|athlet/i.test(b.name + b.mission)) - Number(/football|girls|sport|athlet/i.test(a.name + a.mission)) || (a.revenue ?? 0) - (b.revenue ?? 0)).slice(0, 40);
+    const filings = async (names: string[]) => { const eins = new Set(names.flatMap((n) => L0.find((x) => entityKey(x.name) === entityKey(n))?.ein ?? [])), r = filingsByEin(eins), got = await readFilings([...r.values()].flatMap((x) => x[0]?.id ?? []), say); return [...got.values()]; };
+    try { run.course = await courseDrafts({ run, me, about, known: o.known ?? null, page, peers, filings, say, leaders: rank().filter((c) => c.lane !== "blocked") }); } catch (e) { if (e instanceof Refused && /key|credit/.test(e.message)) { save(); throw e; } say(`Course files not written: ${(e as Error).message}`); }
+    run.stage = "done"; run.ended = new Date().toISOString(); run.cands = rank(); say("Done"); save(); }
   return run;
 
   async function dossier(c: Cand): Promise<Dossier> {
     const size = sizeOf(c.facts, new Set(c.shut), c.past, c.pick), facts = telling(c.facts), ids = new Set(facts.map((f) => f.id)), people = facts.filter((f) => f.kind === "contact"), groups = [...new Set([...me.partners, ...(c.ein && latest(c.ein) ? localTo(latest(c.ein)!).filter(fits).map((g) => g.to) : []), ...neighbours.filter((f) => /football|girls|athlet|sport|recreation|running/i.test(f.name + f.mission)).slice(0, 18).map((f) => f.name)])].slice(0, 34);
-    const source = [about, ...me.needs.map((n) => `${n.title}. ${n.why}`), c.name, c.city, size.text, size.basis, ...facts.map((f) => `${f.text} ${f.quote} ${Object.values(f.data).join(" ")}`), ...c.routes.map((r) => r.note), ...groups, new Date().getFullYear()].join("\n");
-    const user = `NONPROFIT\n${about}\nNeeds:\n${me.needs.map((n) => `- ${n.title}: ${n.why}`).join("\n")}\n\nFUNDER: ${c.name}, ${c.city}\nRealistic size: ${size.text}. ${size.basis}\nStill open: ${c.gates.filter((g) => g.state === "unresolved").map((g) => g.rule).join("; ") || "nothing recorded"}\nFacts:\n${facts.map((f) => `[${f.id}] ${f.kind}: ${f.text}${f.quote ? ` “${f.quote.slice(0, 300)}”` : ""}`).join("\n")}\nIntroductions to check: ${c.routes.map((r) => r.note).join(" ") || "none"}\nLocal groups: ${groups.join(", ")}`;
+    const source = [about, ...me.needs.map((n) => `${n.title}. ${n.why}`), c.name, c.city, size.text, size.basis, ...facts.map((f) => `${f.text} ${f.quote} ${Object.values(f.data).join(" ")}`), ...c.routes.map((r) => r.note), ...groups, ...c.gates.map((g) => `${g.rule} ${g.reason} ${g.step ?? ""} ${g.day ? new Date(g.day + "T12:00:00Z").toDateString() + " " + new Date(g.day + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : ""}`), new Date().getFullYear()].join("\n");
+    const user = `NONPROFIT\n${about}\nNeeds:\n${me.needs.map((n) => `- ${n.title}: ${n.why}`).join("\n")}\n\nFUNDER: ${c.name}, ${c.city}\nRealistic size: ${size.text}. ${size.basis}\nStill open: ${c.gates.filter((g) => g.state === "unresolved").map((g) => g.rule).join("; ") || "nothing"}\nSettled: ${c.gates.filter((g) => g.how && g.state === "pass").map((g) => `${g.rule}: ${g.step || g.reason}${g.day ? ` (${g.edge} ${g.day}${g.sure ? "" : ", expected"})` : ""}`).join("; ") || "nothing"}\nFacts:\n${facts.map((f) => `[${f.id}] ${f.kind}: ${f.text}${f.quote ? ` “${f.quote.slice(0, 300)}”` : ""}`).join("\n")}\nIntroductions to check: ${c.routes.map((r) => r.note).join(" ") || "none"}\nLocal groups: ${groups.join(", ")}`;
     let extra = "", best: Dossier | null = null, low = 99;
     for (let i = 0; i < 3; i++) {
       const r = await study(P.DOSSIER, user + extra, 4000), a = (r.ask ?? {}) as Raw, p = r.person as Raw | null, hit = p && people.find((f) => who(f.data.name!) === who(str(p.name)));
@@ -217,5 +292,4 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; log?
 const JUNK = /paypal|venmo|onelink|linktr|bit\.ly|facebook|instagram|twitter|x\.com|youtube|tiktok|linkedin|amazon\.com\/|google\.com\/(maps|forms)|docs\.google|eventbrite|gofundme/i;
 const nice = (s: string) => s.replace(/-([a-z])/g, (_, x) => "-" + x.toUpperCase()).replace(/\b(Vp|Svp|Evp|Ed)\b/g, (x) => x.toUpperCase());
 const seenAt = new Map<string, number>(), tried = new Map<string, number>();
-const who = (n: string) => { const w = n.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(dr|mr|mrs|ms|jr|sr|phd|md|esq|cpa|ii|iii)\b\.?/g, " ").replace(/[^a-z' -]/g, " ").trim().split(/\s+/); return `${w[0]} ${w[w.length - 1]}`; };
 export type { Ref };

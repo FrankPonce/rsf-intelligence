@@ -61,7 +61,7 @@ export function checkShortlist(rows: Ranked[], candidates: Candidate[]) {
     const c = candidates.find((x) => x.id === r.orgId);
     if (!c || c.cohort !== "institution") errors.push(`${r.orgId} is not an institutional candidate.`);
     else if (c.lane === "blocked") errors.push(`${r.orgId} fails an eligibility rule. Move it to reserve or resolve the rule first.`);
-    else if (c.lane === "provisional") warnings.push(`${r.orgId} still has eligibility to confirm.`);
+    else if (c.lane === "provisional") warnings.push(`${r.orgId} has a rule only RSF or the funder can answer.`);
   }
   return { errors, warnings };
 }

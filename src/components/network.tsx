@@ -1,10 +1,11 @@
 "use client";
 import { useMemo } from "react";
 import type { Prospect } from "@/db/queries";
+import { chain } from "@/domain/ties";
 const W = 1080, X = [90, 390, 690, 990], R = 46;
 /** Reads left to right: RSF, who might help, then the organization. Solid lines have evidence; dashed lines are unproven. */
 export function Network({ items, selected, onPick }: { items: Prospect[]; selected: string | null; onPick: (id: string) => void }) {
-  const { rows, h } = useMemo(() => { const rows = items.filter((p) => p.edges.length && p.cohort === "institution").sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)); return { rows, h: Math.max(rows.length * R * 1.35 + 70, 300) }; }, [items]);
+  const { rows, h } = useMemo(() => { const rows = items.filter((p) => p.edges.length && p.cohort === "institution").map((p) => ({ ...p, edges: chain(p.edges) })).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)); return { rows, h: Math.max(rows.length * R * 1.35 + 70, 300) }; }, [items]);
   const none = items.filter((p) => !p.edges.length && p.cohort === "institution"), cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
   if (!rows.length) return <div style={{ padding: 24 }}><p>No routes match these filters.</p></div>;
   return <div style={{ padding: 16 }}>

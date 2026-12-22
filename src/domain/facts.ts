@@ -45,7 +45,8 @@ export function proven(r: Raw, page: { url: string; text: string; read: string }
   return { fact: f };
 }
 
-export type Gate = { rule: string; state: GateState; reason: string; facts: string[] };
+/** how: what settled it. proof = evidence, shape = met by asking for the right thing, date = a window, step = something to do first. id ties it to a rule already in the records. */
+export type Gate = { rule: string; state: GateState; reason: string; facts: string[]; id?: string; how?: "proof" | "shape" | "date" | "step" | "invited" | "ask"; day?: string; edge?: "opens" | "closes"; sure?: boolean; whole?: boolean; step?: string };
 export type Rated = { value: Rating; reason: string; facts: string[] };
 /** An average is not a limit. */
 const AVERAGE = /\baverage|\bmedian/i;
@@ -81,9 +82,9 @@ export function checked(o: Raw, ids: Set<string>): { ratings: Record<string, Rat
 }
 const POINTS: Record<Rating, number> = { Strong: 3, Partial: 1.5, Unknown: 0.5, Weak: 0 }, WEIGHT: Record<string, number> = { mission: 3, geography: 3, size: 2, warm: 1.5, flag: 0.8, corporate: 0.4, trades: 0.4 };
 /** Order for today's outreach. It is not a chance of winning. */
-export function score(c: { ratings: Record<string, Rated>; gates: Gate[]; contact: boolean; howToApply: boolean; dated: boolean }): { lane: Lane; points: number } {
+export function score(c: { ratings: Record<string, Rated>; gates: Gate[]; contact: boolean; howToApply: boolean; dated: boolean; gifts?: number; soon?: boolean }): { lane: Lane; points: number } {
   const lane = laneFor(c.gates), base = Object.entries(WEIGHT).reduce((a, [k, w]) => a + w * POINTS[c.ratings[k]?.value ?? "Unknown"], 0), open = c.gates.filter((g) => g.state === "unresolved").length;
-  return { lane, points: Math.round((base + (c.contact ? 2 : 0) + (c.howToApply ? 2 : 0) + (c.dated ? 1 : 0) - Math.min(open, 3) * 0.6 - (lane === "blocked" ? 100 : 0)) * 10) / 10 };
+  return { lane, points: Math.round((base + (c.contact ? 2 : 0) + (c.howToApply ? 2 : 0) + (c.dated ? 1 : 0) + Math.min(c.gifts ?? 0, 8) * 0.25 + (c.soon ? 1.5 : 0) + (lane === "eligible" ? 2 : 0) - Math.min(open, 3) * 0.6 - (lane === "blocked" ? 100 : 0)) * 10) / 10 };
 }
 
 /** Takes out the sentences a second reader could not find in the evidence. */

@@ -1,3 +1,4 @@
+import http from "node:http";
 import https from "node:https";
 import dns from "node:dns";
 import net from "node:net";
@@ -31,10 +32,11 @@ const lookup: net.LookupFunction = (name, opts, cb) => dns.lookup(name, { ...opt
 });
 
 export type Got = { url: string; type: string; body: string; raw: Buffer };
-export async function fetchPublic(raw: string, o: { json?: unknown; headers?: Record<string, string>; types?: RegExp; max?: number } = {}, hops = 0): Promise<Got> {
-  const u = checkUrl(raw), body = o.json === undefined ? undefined : JSON.stringify(o.json);
+export async function fetchPublic(raw: string, o: { json?: unknown; headers?: Record<string, string>; types?: RegExp; max?: number; old?: boolean } = {}, hops = 0, bare = false): Promise<Got> {
+  // A few small foundations never set up https. Their public pages are read over plain http, only after https has failed, and never with a body.
+  const u = checkUrl(raw), to = bare ? new URL(`http://${u.host}${u.pathname}${u.search}`) : u, body = o.json === undefined ? undefined : JSON.stringify(o.json);
   const r = await new Promise<{ status: number; to?: string; type: string; raw: Buffer; wait: number }>((ok, no) => {
-    const req = https.request(u, { method: body ? "POST" : "GET", lookup, agent: false, headers: { "user-agent": "research-workspace/1.0", accept: o.max ? "image/*" : "text/html,application/json;q=0.9,text/plain;q=0.8", "accept-encoding": "identity", ...(body ? { "content-type": "application/json", "content-length": Buffer.byteLength(body) } : {}), ...o.headers } }, (res) => {
+    const req = (bare ? http : https).request(to, { method: body ? "POST" : "GET", lookup, agent: false, headers: { "user-agent": "research-workspace/1.0", accept: o.max ? "image/*" : "text/html,application/json;q=0.9,text/plain;q=0.8", "accept-encoding": "identity", ...(body ? { "content-type": "application/json", "content-length": Buffer.byteLength(body) } : {}), ...o.headers } }, (res) => {
       const status = res.statusCode ?? 0, type = String(res.headers["content-type"] ?? ""), wait = Number(res.headers["retry-after"]) * 1000 || 30_000, done = (raw: Buffer) => ok({ status, to: res.headers.location, type, raw, wait });
       if (status !== 200) { res.resume(); return done(Buffer.alloc(0)); }
       if (!(o.types ?? /^(text\/(html|plain)|application\/xhtml\+xml)/i).test(type)) { res.destroy(); return no(new SourceError(/pdf/i.test(type) ? "This is a PDF. Open it and add what you find as a note." : "This is not a readable web page.")); }
@@ -46,11 +48,12 @@ export async function fetchPublic(raw: string, o: { json?: unknown; headers?: Re
     req.on("close", () => clearTimeout(t));
     req.on("error", (e: NodeJS.ErrnoException) => no(e instanceof SourceError ? e : e.code === "EPRIVATE" ? new SourceError("That address is not on the public web.") : e.code === "ENOTFOUND" ? new SourceError("That site no longer exists or its name is wrong.") : new SourceError("The site could not be reached.", true)));
     req.end(body);
-  });
-  if (r.status >= 300 && r.status < 400 && r.to) { if (hops >= 4) throw new SourceError("The page redirects too many times."); return fetchPublic(new URL(r.to, u).href, { ...o, json: undefined, headers: undefined }, hops + 1); }
+  }).catch((e) => { if (o.old && !bare && !body && e instanceof SourceError && /could not be reached/.test(e.message)) return null; throw e; });
+  if (!r) return fetchPublic(raw, o, hops, true);
+  if (r.status >= 300 && r.status < 400 && r.to) { if (hops >= 4) throw new SourceError("The page redirects too many times."); return fetchPublic(new URL(r.to, u).href.replace(/^http:/, bare ? "https:" : "http:"), { ...o, json: undefined, headers: undefined }, hops + 1); }
   if (r.status === 404 || r.status === 410) throw new SourceError("The page is gone (not found).");
   if (r.status === 401 || r.status === 403) throw new SourceError("The site refused an automated visit. Open it yourself and add what you see.");
   if (r.status === 429 || r.status >= 500) throw new SourceError(r.status === 429 ? "The source asked us to slow down." : "The site had a problem.", true, Math.min(r.wait, 120_000));
   if (r.status !== 200) throw new SourceError(`The site answered with an error (${r.status}).`);
-  return { url: u.href, type: r.type, raw: r.raw, body: o.max ? "" : r.raw.toString("utf8") };
+  return { url: to.href, type: r.type, raw: r.raw, body: o.max ? "" : r.raw.toString("utf8") };
 }

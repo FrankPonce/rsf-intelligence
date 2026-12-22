@@ -10,7 +10,7 @@ import { Research } from "./find";
 import { ActionForm, Answer } from "./answer";
 import { day } from "@/domain/format";
 import { BY, Fold, Form, type FieldSpec } from "./form";
-import { Face, KindIcon, Lane, Rate, send, useSend } from "./ui";
+import { Face, KindIcon, Lane, Rate, Warm, send, useSend } from "./ui";
 
 const FIELD: Record<string, string> = { notes: "Scoring notes", news: "Recent news", funds: "What they fund", scale: "Giving scale", precedent: "Similar grants made", opening: "Why now", link: "Existing link to RSF", contacts: "Contact research", framing: "Framing", sponsor: "Event association", web: "From a web page" };
 
@@ -34,6 +34,7 @@ export function ClaimCard({ c, clear = true }: { c: Claim; clear?: boolean }) {
 export const Recheck = ({ c }: { c: Pick<Claim, "id" | "text" | "revision" | "stale"> }) => <div className="note stack" style={{ gap: 8 }}><strong>Check this again</strong><p>{c.stale}</p><Fold label="Answer"><Form path={`facts/${c.id}`} submit="Save" extra={{ revision: c.revision }} fields={[{ name: "to", label: "Does it still hold?", type: "pick", options: [["right", "Still right"], ["change", "Correct it"]] }, { name: "text", label: "What is true now", type: "area", rows: 3, value: c.text, show: (v) => v.to === "change" }, BY]} /></Fold></div>;
 
 /** A closed card still says the one thing that matters; opening it shows the rest. */
+const HOW = (g: Prospect["gates"][number]) => g.state === "fail" ? (g.how === "invited" ? "By invitation" : "Not met") : g.state !== "pass" ? "Ask" : g.day ? `${g.edge === "opens" ? "Opens" : "Due"} ${day(g.day)}` : g.how === "step" ? "First step" : g.how === "shape" ? "Shape the ask" : "Met";
 function Card({ icon: I, title, tag, sand, peek, open, children }: { icon: LucideIcon; title: string; tag?: string; sand?: boolean; peek?: string; open?: boolean; children: React.ReactNode }) {
   return <details className="acc" open={open}><summary><I size={19} aria-hidden /><b>{title}</b>{tag && <span className={`tag ${sand ? "sand" : ""}`}>{tag}</span>}<ChevronDown className="chev" size={18} aria-hidden />{peek && <span className="peek">{peek}</span>}</summary><div>{children}</div></details>;
 }
@@ -55,7 +56,7 @@ export function Dossier({ p, f, onClose }: { p: Prospect; f?: Find; onClose?: ()
     </div>
     <div className="body">
       <div className="row meta">{p.place && <span><MapPin size={15} aria-hidden />{p.place}</span>}<span style={{ textTransform: "capitalize" }}><KindIcon kind={p.kind} size={15} />{p.cohort === "sponsor" ? "Past event logo" : p.kind === "individual" ? "Individual donor" : p.kind}</span>{p.rank && <span className="tag solid">Priority {p.rank}</span>}</div>
-      <div className="row tags">{inst && <Lane lane={p.lane} />}{p.focus.map((f) => <span className="tag" key={f}>{f}</span>)}</div>
+      <div className="row tags">{inst && <Lane s={p.stand} />}{p.focus.map((f) => <span className="tag" key={f}>{f}</span>)}</div>
       {(inst || p.kind === "individual") && <p>Could support <b>{(p.need ?? "a program not set yet").toLowerCase()}</b>. Ask: <b>{p.size.text.toLowerCase()}</b>.</p>}
       {a && <Card icon={Target} title="Next step" tag={a.owner ?? (a.status === "waiting" || a.status === "suppressed" ? undefined : "No owner")} peek={a.text} open={!inst}><strong>{a.text}</strong>{a.ask && <p>{a.ask}</p>}{a.caution && <p className="small mute">{a.caution}</p>}<ActionForm key={a.status + a.owner + a.due} {...a} /></Card>}
       {(inst || p.kind === "individual") && <Card icon={Users} title="People and route" tag={lead ? `${p.people.length} named` : "No contact"} sand={!lead} peek={lead ? `${lead.name}, ${lead.title}${route ? `. Through ${route}` : ""}` : route ? `Through ${route}` : "This would be direct outreach"}>
@@ -67,13 +68,13 @@ export function Dossier({ p, f, onClose }: { p: Prospect; f?: Find; onClose?: ()
       {p.cohort !== "event" && <Card icon={History} title="History" tag={p.history.length ? `${p.history.length}` : undefined} peek={p.history[0] ? `${DID[p.history[0].kind]}, ${day(p.history[0].day)}. ${p.history[0].note}` : "No contact recorded yet"}>
         {p.history.map((h) => <div key={h.id}><strong>{DID[h.kind]}{h.person && ` with ${h.person}`}</strong> <span className="small mute">{day(h.day)}, {h.by_name}</span><p>{h.note}</p>{(h.outcome || h.amount != null) && <p className="small">{[h.outcome && SAID[h.outcome], h.amount != null && `$${h.amount.toLocaleString()}`].filter(Boolean).join(", ")}</p>}</div>)}
         <Fold label="Record a contact"><Form path={`interactions/${p.id}`} submit="Save" fields={touch()} /></Fold></Card>}
-      {(!!open.length || !!p.gates.length) && <Card icon={ListChecks} title="To confirm" tag={open.length ? `${open.length} open` : "All answered"} sand={!!open.length} peek={open[0]?.text ?? "Every question has an answer"} open={!inst && !!open.length}>
+      {(!!open.length || !!p.gates.length) && <Card icon={ListChecks} title="Rules" tag={open.length ? `${open.length} to ask` : "All settled"} sand={!!open.length} peek={open[0]?.text ?? "Every question has an answer"} open={!inst && !!open.length}>
         {open.map((q) => <Answer q={q} key={q.id} />)}
         {!!p.gates.length && <strong>Eligibility rules</strong>}
-        {p.gates.map((g) => <div key={g.id}><span className={`tag ${g.state === "pass" ? "green" : g.state === "fail" ? "red" : "sand"}`}>{g.state === "pass" ? "Met" : g.state === "fail" ? "Not met" : "To confirm"}</span> {g.rule}<p className="small mute">{g.origin === "staff" ? g.basis : `“${g.basis}” (${g.cell})`}</p></div>)}
+        {p.gates.map((g) => <div key={g.id}><span className={`tag ${g.state === "pass" ? "green" : g.state === "fail" ? "red" : "sand"}`}>{HOW(g)}</span> {g.rule}<p className="small mute">{g.origin === "staff" || g.origin === "research" ? g.basis : `“${g.basis}” (${g.cell})`}{g.step && ` ${/[.?!]$/.test(g.step) ? g.step : g.step + "."}`}</p></div>)}
       </Card>}
       <Card icon={FileText} title="Evidence" sand={p.claims.some((c) => c.stale)} tag={p.claims.some((c) => c.stale) ? `${p.claims.filter((c) => c.stale).length} to recheck` : `${p.claims.length} ${p.claims.length === 1 ? "source" : "sources"}`} peek={inst ? `${p.size.basis.replace(/\.$/, "")}. Mission ${(p.ratings.mission ?? "unknown").toLowerCase()}, geography ${(p.ratings.geography ?? "unknown").toLowerCase()}` : p.offers.length ? `${p.offers[0].year} event prices and flyer` : p.claims[0]?.text ?? "No research recorded yet"}>
-        {inst && <><p>{p.size.basis.replace(/\.$/, "")}.</p><strong>Seven ratings</strong><div style={{ display: "grid", gap: 6 }}>{CRITERIA.map((c) => <div className="row between" key={c.key}><span>{c.label}</span><Rate v={p.ratings[c.key]} /></div>)}<p className="small mute">{p.decision}</p></div><Fold label="Change a rating"><Form path={`ratings/${p.id}`} submit="Save rating" fields={RATE} /></Fold></>}
+        {inst && <><p>{p.size.basis.replace(/\.$/, "")}.</p><strong>Seven ratings</strong><div style={{ display: "grid", gap: 6 }}>{CRITERIA.map((c) => <div className="row between" key={c.key}><span>{c.label}</span>{c.key === "warm" ? <Warm v={p.ratings.warm} /> : <Rate v={p.ratings[c.key]} />}</div>)}<p className="small mute">{p.decision}</p></div><Fold label="Change a rating"><Form path={`ratings/${p.id}`} submit="Save rating" fields={RATE} /></Fold></>}
         {!!p.awards.length && <div><strong>Grants to similar nonprofits</strong><ul className="list tight">{p.awards.map((w) => <li key={w.id}><span>{w.recipient}{w.year ? `, ${w.year}` : ""}: {w.amount ? `$${w.amount.toLocaleString()}` : "amount not listed"}{w.purpose && `, for ${w.purpose}`}</span><a className="small mute" href={w.url} target="_blank" rel="noreferrer">{new URL(w.url).hostname.replace("www.", "")}</a></li>)}</ul></div>}
         {p.offers.map((o) => <div key={o.id}><strong>{o.label}: ${o.price.toLocaleString()} ({o.year} only)</strong><p className="small mute">{o.kind === "entry" ? "Player ticket. " : "Sponsorship. "}{o.includes}.</p></div>)}
         {p.claims.map((c) => <ClaimCard c={c} key={c.id + c.revision} />)}{!p.claims.length && <p className="mute">No research recorded yet.</p>}

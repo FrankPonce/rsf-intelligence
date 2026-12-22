@@ -72,7 +72,7 @@ export function recommendationsPptx(s: BookSnapshot & { peers: { peer: string; c
     ...five.map(({ r, p }) => ({
       kind: "profile" as const, rank: r.rank, name: p.name, next: p.action?.text ?? "Not recorded", owner: who(p),
       facts: [["Ask size", p.size.text], ["Contact", p.people[0] ? `${p.people[0].name}, ${p.people[0].title}` : "No named contact verified"]] as [string, string][],
-      rows: [...(r.reason ? [["Why this rank", r.reason]] : []), ["How the ask size was set", p.size.basis], ["Still to confirm", p.gates.filter((g) => g.state === "unresolved").map((g) => g.rule).join("; ") || "Nothing recorded"]] as [string, string][],
+      rows: [...(r.reason ? [["Why this rank", r.reason]] : []), ["How the ask size was set", p.size.basis], ["Still to ask", p.gates.filter((g) => g.state === "unresolved").map((g) => g.rule).join("; ") || "Nothing recorded"]] as [string, string][],
       notes: p.claims.filter((c) => ["funds", "opening"].includes(c.field)).map((c) => `${c.text}\nSource: ${c.cell}, checked ${c.checked}. ${c.urls.join(" ")}`).join("\n\n"),
     })),
   ];

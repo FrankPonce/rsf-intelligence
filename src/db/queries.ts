@@ -1,14 +1,16 @@
 import { cache } from "react";
 import { db } from "./client";
+import { takeIn } from "./runs";
 import { askSize, checkShortlist, laneFor, type Amount, type Lane, type Ranked, type Rating, type GateState } from "@/domain/rules";
 import { courseStatus } from "@/domain/course";
 import type { Written } from "@/domain/coursework";
+import { standing, type Standing } from "@/domain/settle";
 import type { Need } from "@/domain/needs";
 import type { Snap } from "@/domain/research";
 import type { Item } from "@/research/providers";
 
 export type Claim = { id: string; revision: number; org_id: string; field: string; text: string; urls: string[]; cell: string; audience: string; source: string; handling: string; checked: string; stale: string | null; origin: string; cleared: { excerpt: string; revision: number; by: string } | null };
-export type Gate = { id: string; rule: string; state: GateState; basis: string; cell: string; origin: string };
+export type Gate = { id: string; rule: string; state: GateState; basis: string; cell: string; origin: string; how: string | null; day: string | null; edge: string | null; whole: boolean | null; step: string | null };
 export type Award = { id: string; recipient: string; funder: string; amount: number | null; year: number | null; purpose: string; url: string; by_name: string; org_id: string | null; candidate_id: string | null };
 export type Photo = { person_id: string; page_url: string; proof: string; state: string; at: string };
 export type Person = { photo?: Photo | null; id: string; org_id: string; name: string; title: string; channel: string | null; why: string; url: string | null; cell: string };
@@ -19,20 +21,20 @@ export type Offer = { id: string; label: string; kind: string; price: number; in
 export type KeyDate = { id: string; org_id: string | null; org: string | null; label: string; day: string; kind: string };
 export type Prospect = {
   id: string; name: string; kind: string; cohort: string; website: string | null; place: string | null; lat: number | null; lng: number | null; focus: string[]; need: string | null; decision: string;
-  ratings: Record<string, Rating>; lane: Lane; gates: Gate[]; amounts: (Amount & { cell: string })[]; size: ReturnType<typeof askSize>; people: Person[]; edges: Edge[]; claims: Claim[]; questions: Question[]; action: Action | null; offers: Offer[]; dates: KeyDate[]; history: Interaction[]; awards: Award[]; rank: number | null; rankReason: string;
+  ratings: Record<string, Rating>; lane: Lane; stand: Standing; gates: Gate[]; amounts: (Amount & { cell: string })[]; size: ReturnType<typeof askSize>; people: Person[]; edges: Edge[]; claims: Claim[]; questions: Question[]; action: Action | null; offers: Offer[]; dates: KeyDate[]; history: Interaction[]; awards: Award[]; rank: number | null; rankReason: string;
 };
 
 const j = <T,>(rows: unknown[]) => rows as T[];
 const by = <T extends { org_id: string | null }>(rows: T[], id: string) => rows.filter((r) => r.org_id === id);
 
 export const getShortlist = cache(async () => {
-  const q = await db();
+  await takeIn(); const q = await db();
   const { rows } = await q.query<{ revision: number; rows: Ranked[]; note: string; actor: string; at: Date; warnings: string[] }>("select * from shortlist order by revision desc limit 1");
   return rows[0] ?? { revision: 0, rows: [] as Ranked[], note: "", actor: "", at: new Date(0), warnings: [] as string[] };
 });
 
 export const getProspects = cache(async (): Promise<Prospect[]> => {
-  const q = await db(), sl = await getShortlist();
+  await takeIn(); const q = await db(), sl = await getShortlist();
   // One connection, so these run in order; each is a small indexed read.
   const all = async <T,>(sql: string) => j<T>((await q.query(sql)).rows);
   const orgs = await all<Prospect>("select * from org where merged_into is null order by name");
@@ -40,7 +42,7 @@ export const getProspects = cache(async (): Promise<Prospect[]> => {
     (select json_build_object('excerpt',x.excerpt,'revision',x.revision,'by',x.by_name) from clearance x where x.claim_id=c.id order by x.id desc limit 1) cleared
     from claim c join source s on s.id=c.source_id where c.current order by c.id`);
   const ratings = await all<{ org_id: string; criterion: string; value: Rating }>("select org_id,criterion,value from rating where current");
-  const gates = await all<Gate & { org_id: string }>("select * from gate order by id");
+  const gates = await all<Gate & { org_id: string }>("select id,org_id,rule,state,basis,cell,origin,how,to_char(day,'YYYY-MM-DD') as day,edge,whole,step from gate order by id");
   const amounts = await all<Amount & { org_id: string; cell: string }>("select * from amount order by id");
   const photos = new Map((await getPhotos()).map((x) => [x.person_id, x])), people = (await all<Person>("select * from person order by org_id,ord")).map((x) => ({ ...x, photo: photos.get(x.id) ?? null })), awards = await getAwards();
   const edges = await all<Edge>("select * from edge order by org_id,step");
@@ -51,7 +53,7 @@ export const getProspects = cache(async (): Promise<Prospect[]> => {
   return orgs.map((o) => {
     const g = by(gates, o.id), a = by(amounts, o.id), r = sl.rows.find((x) => x.orgId === o.id);
     return {
-      ...o, ratings: Object.fromEntries(by(ratings, o.id).map((x) => [x.criterion, x.value])), gates: g, lane: laneFor(g), amounts: a, size: askSize(a), people: by(people, o.id), edges: by(edges, o.id),
+      ...o, ratings: Object.fromEntries(by(ratings, o.id).map((x) => [x.criterion, x.value])), gates: g, lane: laneFor(g), stand: standing(g, new Date().toISOString().slice(0, 10)), amounts: a, size: askSize(a), people: by(people, o.id), edges: by(edges, o.id),
       claims: by(claims, o.id), questions: by(questions, o.id), action: by(actions, o.id)[0] ?? null, offers: by(offers, o.id), dates: by(dates, o.id), history: by(history, o.id), awards: by(awards, o.id), rank: r?.rank ?? null, rankReason: r?.reason ?? "",
     };
   });

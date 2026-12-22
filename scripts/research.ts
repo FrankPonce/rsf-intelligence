@@ -1,7 +1,18 @@
-/** Runs the research from start to finish without opening the workbook. `npm run research`, or `npm run research -- resume <file>`. */
+/**
+ * Runs the research from start to finish. The search itself never opens the workbook.
+ * `npm run research` runs it all, then finishes the longlist: whoever is already listed gets the same reading, and open rules get settled.
+ * `npm run research -- resume <file> from=links` runs it again from one step: links, settle, audit, dossiers or course.
+ * `npm run research -- blind` never looks at the longlist, for the benchmark. `-- resume <file>` picks one up again.
+ */
 import fs from "node:fs";
-import { LIMITS, research, type Limits } from "../src/intel/run";
 if (!process.env.RSF_AI_KEY_FILE && !process.env.RSF_AI_KEY && fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
-const a = process.argv.slice(2), limits = Object.fromEntries(a.filter((x) => /^\w+=\d+$/.test(x)).map((x) => x.split("="))) as Record<string, string>, at = a.indexOf("resume");
-const lim = Object.fromEntries(Object.entries(limits).filter(([k]) => k in LIMITS).map(([k, v]) => [k, Number(v)])) as Partial<Limits>;
-research({ limits: lim, resume: at >= 0 ? JSON.parse(fs.readFileSync(a[at + 1], "utf8")) : undefined, log: (s) => console.log(s) }).then((r) => { console.log(`Saved ${r.id}. ${r.stats.pages} pages, ${r.stats.calls} AI calls, ${r.stats.seconds}s`); process.exit(0); }, (e) => { console.error(e); process.exit(1); });
+process.env.RSF_DB_DIR = "memory://"; process.env.RSF_NO_RUNS = "1"; // Reads its own copy of the records, so the app can stay open.
+const a = process.argv.slice(2), at = a.indexOf("resume"), log = (s: string) => console.log(s);
+(async () => {
+  const { LIMITS, research } = await import("../src/intel/run"), limits = Object.fromEntries(a.filter((x) => /^\w+=\d+$/.test(x)).map((x) => x.split("=")).filter(([k]) => k in LIMITS).map(([k, v]) => [k, Number(v)]));
+  let r = at >= 0 ? JSON.parse(fs.readFileSync(a[at + 1], "utf8")) : undefined; const { onFile } = await import("../src/db/onfile");
+  const from = a.find((x) => x.startsWith("from="))?.slice(5); if (r && from) { if (!["links", "settle", "audit", "dossiers", "course"].includes(from)) throw new Error("Start from links, settle, audit, dossiers or course."); if (from === "links") delete r.profile.ties; r.stage = from === "links" ? "settle" : from; }
+  if (r?.stage !== "done") r = await research({ limits, resume: r, log, hold: !a.includes("blind") && !r?.cands.some((c: { org?: string }) => c.org), known: r?.cands.some((c: { org?: string }) => c.org) ? await onFile() : undefined });
+  if (!a.includes("blind") && !r.cands.some((c: { org?: string }) => c.org)) { r = await research({ resume: r, known: await onFile(), log }); }
+  console.log(`Saved ${r.id}. ${r.stats.pages} pages, ${r.stats.calls} AI calls, ${r.stats.seconds}s`); process.exit(0);
+})().catch((e) => { console.error(e); process.exit(1); });

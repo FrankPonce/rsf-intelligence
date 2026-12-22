@@ -8,11 +8,13 @@ import type { Find } from "@/db/intel";
 import { Dossier } from "./dossier";
 import { FindPanel } from "./find";
 import { Network } from "./network";
-import { Head, KindIcon, Lane, Rate } from "./ui";
+import { Head, KindIcon, Lane, Rate, Warm } from "./ui";
 const MapView = dynamic(() => import("./map"), { ssr: false, loading: () => <p style={{ padding: 20 }}>Loading map</p> });
 
 const SIZES: [string, string, (n: number | null) => boolean][] = [["small", "Under $10,000", (n) => n != null && n < 10000], ["mid", "$10,000 to $50,000", (n) => n != null && n >= 10000 && n <= 50000], ["large", "Over $50,000", (n) => n != null && n > 50000], ["unknown", "Unknown", (n) => n == null]];
 
+/** Whoever RSF can approach today comes first. */
+const LINE = { eligible: 0, provisional: 1, blocked: 2 };
 const order = (p: Prospect) => (p.cohort === "institution" ? 0 : p.cohort === "found" ? 1 : 2);
 export function Explore({ all, finds, hosted }: { all: Prospect[]; finds: Find[]; hosted: boolean }) {
   const sp = useSearchParams(), router = useRouter(), path = usePathname(), opener = useRef<HTMLElement | null>(null);
@@ -24,7 +26,7 @@ export function Explore({ all, finds, hosted }: { all: Prospect[]; finds: Find[]
     const listed = (p: Prospect) => p.cohort === "institution" || p.cohort === "found";
     return all.filter((p) => (!type || (type === "found" ? p.cohort === "found" : type === "event" ? p.kind === "event" || p.cohort === "sponsor" : type === "individual" ? p.cohort === "individual" : p.kind === type && listed(p))) && (!get("focus") || p.focus.includes(get("focus"))) && (!get("place") || p.place === get("place")) && (!get("lane") || (p.lane === get("lane") && listed(p))) && (!size || (listed(p) && size[2](p.size.max)))
       && (get("stage") !== "deep" || p.claims.some((c) => c.field === "funds")) && (!q || [p.name, p.need, ...p.focus, ...p.people.flatMap((x) => [x.name, x.title])].join(" ").toLowerCase().includes(q)))
-      .sort((a, b) => (a.rank ?? 90) - (b.rank ?? 90) || order(a) - order(b) || (a.cohort === "found" && b.cohort === "found" ? 0 : a.name.localeCompare(b.name)));
+      .sort((a, b) => (a.rank ?? 90) - (b.rank ?? 90) || order(a) - order(b) || (a.cohort === "found" && b.cohort === "found" ? LINE[a.lane] - LINE[b.lane] : a.name.localeCompare(b.name)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, sp]);
   const find = (id?: string) => finds.find((f) => (id?.startsWith("find:") ? "find:" + f.key === id : !!f.orgId && f.orgId === id));
@@ -42,16 +44,16 @@ export function Explore({ all, finds, hosted }: { all: Prospect[]; finds: Find[]
       <select className="chip" aria-label="Focus area" value={get("focus")} onChange={(e) => set({ focus: e.target.value })}><option value="">Focus area</option>{focuses.map((f) => <option key={f}>{f}</option>)}</select>
       <select className="chip" aria-label="Location" value={get("place")} onChange={(e) => set({ place: e.target.value })}><option value="">Location</option>{places.map((f) => <option key={f}>{f}</option>)}</select>
       <select className="chip" aria-label="Ask size" value={get("size")} onChange={(e) => set({ size: e.target.value })}><option value="">Ask size</option>{SIZES.map((s) => <option key={s[0]} value={s[0]}>{s[1]}</option>)}</select>
-      <select className="chip" aria-label="Eligibility" value={get("lane")} onChange={(e) => set({ lane: e.target.value })}><option value="">Eligibility</option><option value="eligible">Eligible</option><option value="provisional">To confirm</option><option value="blocked">Blocked</option></select>
+      <select className="chip" aria-label="Status" value={get("lane")} onChange={(e) => set({ lane: e.target.value })}><option value="">Status</option><option value="eligible">Ready to approach</option><option value="provisional">Ask them first</option><option value="blocked">Closed to RSF</option></select>
       {filtered && <button className="chip" onClick={() => router.replace(`${path}?view=${view}${sel ? `&sel=${sel}` : ""}`)}>Clear filters</button>}
       <span className="sr" aria-live="polite">{items.length} shown</span>
     </div>
     <div className={`explore ${chosen ? "open" : ""} ${auto ? "auto" : ""} ${!chosen && view === "map" ? "solo" : ""}`}>
       <div className={`stage ${view === "map" ? "" : "scroll"}`}>
         {view === "map" ? <MapView items={items} selected={sel} onPick={pick} onMore={(place) => set({ view: "list", place }, true)} /> : view === "network" ? <Network items={items} selected={sel} onPick={pick} /> :
-          items.length ? <table><thead><tr><th>Organization</th><th>Eligibility</th><th>Mission</th><th>Geography</th><th>Warm link</th><th>Ask size</th></tr></thead><tbody>{items.map((p) => <tr key={p.id} className={sel === p.id ? "sel" : ""}>
+          items.length ? <table><thead><tr><th>Organization</th><th>Status</th><th>Mission</th><th>Geography</th><th>Warm link</th><th>Ask size</th></tr></thead><tbody>{items.map((p) => <tr key={p.id} className={sel === p.id ? "sel" : ""}>
             <td><button className="link row" style={{ flexWrap: "nowrap" }} aria-pressed={sel === p.id} onClick={() => pick(p.id)}><KindIcon kind={p.kind} />{p.rank ? `${p.rank}. ` : ""}{p.name}</button>{p.cohort === "found" && get("type") !== "found" && <span className="small mute">New find</span>}</td>
-            {p.cohort === "institution" || p.cohort === "found" ? <><td><Lane lane={p.lane} /></td><td><Rate v={p.ratings.mission} /></td><td><Rate v={p.ratings.geography} /></td><td><Rate v={p.ratings.warm} /></td><td>{p.size.text}</td></> : <td colSpan={5} className="mute">{p.cohort === "sponsor" ? "Logo on the 2026 golf flyer. Participation not confirmed." : p.cohort === "individual" ? ["Individual donor", p.place].filter(Boolean).join(", ") : p.place}</td>}
+            {p.cohort === "institution" || p.cohort === "found" ? <><td><Lane s={p.stand} /></td><td><Rate v={p.ratings.mission} /></td><td><Rate v={p.ratings.geography} /></td><td><Warm v={p.ratings.warm} /></td><td>{p.size.text}</td></> : <td colSpan={5} className="mute">{p.cohort === "sponsor" ? "Logo on the 2026 golf flyer. Participation not confirmed." : p.cohort === "individual" ? ["Individual donor", p.place].filter(Boolean).join(", ") : p.place}</td>}
           </tr>)}</tbody></table> : <div style={{ padding: 24 }}><p>Nothing matches these filters. Clear one to see more.</p></div>}
       </div>
       {chosen ? (chosen.cohort === "found" && find(chosen.id) ? <FindPanel key={chosen.id} f={find(chosen.id)!} onClose={close} hosted={hosted} /> : <Dossier p={chosen} f={find(chosen.id)} onClose={close} />) : view !== "map" && <aside className="panel stack"><h2>Pick an organization</h2><p className="mute">Its next step, eligibility rules, contacts and sources open here.</p></aside>}

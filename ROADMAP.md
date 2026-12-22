@@ -50,9 +50,10 @@ Status: ✅ built and tested, 🔨 in progress, ⬜ not started, 🔒 waiting on
 - ✅ Facts with exact quotes, refused when the quote does not hold them
 - ✅ Research planner that follows open questions, doubts and contradictions
 - ✅ Ratings, eligibility, order and full files for the leaders
-- ✅ Past giving, shared board names and shared grantees as ways in to check
+- ✅ Warm links traced from the people and groups RSF really knows
 - ✅ Benchmark against the workbook ([result](docs/benchmark.md))
-- ⬜ Peer comparison and other course files written from research, kept apart from the extern's own reflections
+- ✅ Peer comparison and other course files written from research, kept apart from the extern's own reflections
+- ✅ Open eligibility rules settled from evidence, for new finds and the longlist
 - ⬜ Repeat by itself and report only what changed
 - ⬜ Fewer screens: Briefing, Atlas, Network, Studio
 

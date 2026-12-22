@@ -36,7 +36,7 @@ export function courseStatus(d: CourseInput): CourseRow[] {
       ...d.institutions.filter((i) => ["mission", "geography", "warm", "size"].some((k) => !i.ratings[k]) || !i.notes).map((i) => `${i.name} is missing a core rating or note.`),
       five.length === 5 ? "" : `${five.length} of 5 ranked.`,
       ...five.filter((r) => sentences(r.reason) < 2).map((r) => `Rank ${r.rank}, ${name(r.orgId)}: needs 2 to 3 sentences on why it is here.`),
-      ...five.filter((r) => d.institutions.find((i) => i.id === r.orgId)?.lane !== "eligible").map((r) => `${name(r.orgId)} still has eligibility to confirm.`),
+      ...five.filter((r) => d.institutions.find((i) => i.id === r.orgId)?.lane !== "eligible").map((r) => `${name(r.orgId)} has a rule only RSF or the funder can answer.`),
       d.counterarguments >= L.counterarguments_min ? "" : `${d.counterarguments} of 2 counterarguments recorded.`,
     ],
     E10: () => five.flatMap((r) => {

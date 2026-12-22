@@ -45,7 +45,7 @@ export function compose(p: Prospect, format: Format, actor: string): { sections:
   return { sections: out, missing: out.filter((s) => s.missing).map((s) => `${s.heading}: ${s.missing}`) };
 }
 
-export const EDGE_LABEL: Record<string, string> = { documented: "documented", confirmed: "confirmed by staff", reported: "reported, not verified", hypothesized: "possible, not confirmed", declined: "declined" };
+export const EDGE_LABEL: Record<string, string> = { documented: "documented", confirmed: "confirmed by staff", reported: "RSF says so", hypothesized: "likely", declined: "declined" };
 
 /** Locked or hand-edited sections keep the person's words. A newer version is offered beside them. */
 export function mergeSections(prev: Section[] | null, next: Gen[]): Section[] {

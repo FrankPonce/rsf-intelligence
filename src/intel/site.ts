@@ -37,9 +37,9 @@ export function readPage(raw: string): Promise<Page> {
 }
 async function load(url: string): Promise<Page> {
   const u = new URL(url), h = u.hostname;
-  if (!rules.has(h)) rules.set(h, turn(h, () => fetchPublic(`https://${h}/robots.txt`)).then((r) => robots(r.body), () => []));
+  if (!rules.has(h)) rules.set(h, turn(h, () => fetchPublic(`https://${h}/robots.txt`, { old: true })).then((r) => robots(r.body), () => []));
   if (!allowed(await rules.get(h)!, u.pathname + u.search)) throw new SourceError("The site asks robots not to read this page.");
-  const r = await turn(h, async () => { fetched++; try { return await fetchPublic(url, { types: TYPES, max: 6_000_000, headers: { accept: "text/html,application/pdf;q=0.9" } }); } catch (e) { if (!(e instanceof SourceError && e.retry)) throw e; await sleep(3000); return fetchPublic(url, { types: TYPES, max: 6_000_000, headers: { accept: "text/html,application/pdf;q=0.9" } }); } });
+  const r = await turn(h, async () => { fetched++; try { return await fetchPublic(url, { types: TYPES, old: true, max: /\.pdf$/i.test(u.pathname) ? 25_000_000 : 6_000_000, headers: { accept: "text/html,application/pdf;q=0.9" } }); } catch (e) { if (!(e instanceof SourceError && e.retry)) throw e; await sleep(3000); return fetchPublic(url, { types: TYPES, old: true, max: /\.pdf$/i.test(u.pathname) ? 25_000_000 : 6_000_000, headers: { accept: "text/html,application/pdf;q=0.9" } }); } });
   const read = new Date().toISOString().slice(0, 10);
   if (/pdf/i.test(r.type)) { const { extractText, getDocumentProxy } = await import("unpdf"), t = await extractText(await getDocumentProxy(new Uint8Array(r.raw)), { mergePages: false }); return { url: r.url, text: t.text.slice(0, 40).map((x) => x.replace(/[ \t]+/g, " ")).join("\n").trim(), links: [], pdf: true, read }; }
   const html = r.raw.toString("utf8"); return { url: r.url, text: htmlToText(html), links: linksOf(html, r.url), pdf: false, read };

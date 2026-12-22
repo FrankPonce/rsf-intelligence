@@ -28,9 +28,13 @@ export type Mark = Pick<Find, "offers" | "reasons">;
 /** Ideas and reasons by the record they belong to, for screens that do not need the whole file. */
 export const getMarks = cache(async (): Promise<Record<string, Mark>> => Object.fromEntries(((await getIntel())?.finds ?? []).filter((f) => f.orgId && (f.offers.length || f.reasons.length)).map((f) => [f.orgId!, { offers: f.offers, reasons: f.reasons }])));
 const key = (c: Pick<Cand, "ein" | "name">) => (c.ein ? "ein-" + c.ein : "name-" + slug(c.name)).slice(0, 90);
-/** The same organization under a slightly different name, a tax ID apart. Shared web hosts do not count as a match. */
+/** "The San Francisco Foundation" boils down to a place, and a place is not a name. */
+const place = (k: string) => k.replace(/ county$/, "") in TOWN || /^(san francisco|oakland|sacramento|silicon valley|central coast|bay area|northern california|california)( county)?$/.test(k);
+/** The same organization under a slightly different name, a tax ID apart. The name decides first. A web address only counts when a single record has it. */
 export function twinOf(c: { name: string; site: string | null }, ps: Pick<Prospect, "id" | "name" | "website" | "cohort">[]) {
-  const a = entityKey(c.name); return ps.find((p) => { if (p.cohort === "event") return false; const b = entityKey(p.name); return a === b || (b.length > 5 && a.startsWith(b + " ")) || (a.length > 5 && b.startsWith(a + " ")) || (!!c.site && !!p.website && domainOf(c.site) === domainOf(p.website)); }) ?? null;
+  const a = entityKey(c.name), able = ps.filter((p) => p.cohort !== "event"), near = (p: { name: string }) => { const b = entityKey(p.name); return (b.length > 5 && !place(b) && a.startsWith(b + " ")) || (a.length > 5 && !place(a) && b.startsWith(a + " ")); };
+  const named = able.find((p) => entityKey(p.name) === a) ?? able.find(near); if (named || !c.site) return named ?? null;
+  const at = domainOf(c.site), same = able.filter((p) => p.website && domainOf(p.website) === at); return at && same.length === 1 ? same[0] : null;
 }
 export const getIntel = cache(async (): Promise<Intel | null> => {
   await takeIn(); const q = await db(), row = (await q.query<{ id: string; day: string; data: Run }>("select id,to_char(at,'YYYY-MM-DD') as day,data from intel order by at desc limit 1")).rows[0]; if (!row) return null;

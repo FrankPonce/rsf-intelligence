@@ -64,7 +64,7 @@ From the research run of 22 December 2026:
 | **344** | AI claims thrown out by code because the page did not back them up |
 | **109 of 140** | open eligibility rules settled or given a next step. 31 still need a person to ask |
 | **13** | funders with a way in: 9 that RSF knows directly, 4 one step away |
-| **139** | automated tests |
+| **142** | automated tests |
 
 <sub>An earlier run, compared with the hand-made workbook: [docs/benchmark.md](docs/benchmark.md). Nobody at a funder has confirmed these results.</sub>
 

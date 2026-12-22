@@ -1,142 +1,181 @@
-# RSF Intelligence
+<div align="center">
 
-A private workspace that answers one question for the Reggie Stephens Foundation: who should we approach next, through whom, for what, and on what evidence?
+<img src="docs/images/banner.jpg" alt="RSF Intelligence. Who to call next, and why. RSF athletes behind the Reggie Stephens Foundation logo." width="100%">
 
-![The opening screen: a finished email for each shortlisted funder](docs/sheet-1-start.jpg)
+<br>
 
-Every screen on eight pages: [PDF](docs/contact-sheet.pdf) or [one long image](docs/contact-sheet.jpg). The screenshots use the fictional demo data.
+[![Viewing copy](https://img.shields.io/badge/viewing%20copy-passcode%20needed-ef4037?style=for-the-badge&labelColor=0b0b0c)](https://rsf-intelligence.vercel.app)
+![Status](https://img.shields.io/badge/status-in%20use%20·%20private-e3b866?style=for-the-badge&labelColor=0b0b0c)
+<br>
+![Next.js](https://img.shields.io/badge/next.js-16-fafafa?style=for-the-badge&logo=nextdotjs&logoColor=white&labelColor=0b0b0c)
+![React](https://img.shields.io/badge/react-19-fafafa?style=for-the-badge&logo=react&logoColor=ef4037&labelColor=0b0b0c)
+![TypeScript](https://img.shields.io/badge/typescript-strict-fafafa?style=for-the-badge&logo=typescript&logoColor=ef4037&labelColor=0b0b0c)
+![Postgres](https://img.shields.io/badge/postgres-PGlite%20inside-fafafa?style=for-the-badge&logo=postgresql&logoColor=ef4037&labelColor=0b0b0c)
+![AI](https://img.shields.io/badge/AI-DeepSeek%20Flash%20·%20optional-fafafa?style=for-the-badge&labelColor=0b0b0c)
 
-## What it does
+[**▶ Viewing copy**](https://rsf-intelligence.vercel.app) · [**Overview**](#-overview) · [**In numbers**](#-in-numbers) · [**What you can do**](#-what-you-can-do) · [**How it works**](#%EF%B8%8F-how-it-works) · [**Quickstart**](#-quickstart) · [**Repo map**](#%EF%B8%8F-repository-map) · [**Privacy**](#-data-and-privacy) · [**Limits**](#-known-limits)
 
-| Part | What you get |
+</div>
+
+---
+
+## 🎯 Overview
+
+RSF Intelligence is a private workspace for the [Reggie Stephens Foundation](https://reggiestephens.org). It answers one
+question: **who should we approach next, through whom, for what, and on what evidence?**
+
+It finds funders by itself, reads their tax returns and websites, works out whether RSF qualifies, looks for someone RSF
+already knows there, and opens on a finished email.
+
+> *Open it, and the next call is already there.*
+
+| | |
 |---|---|
-| Ready to go | A finished email, the reason and a meeting brief for each shortlisted funder |
-| Overview, Calendar | The next conversation, open questions, grant windows and follow-ups |
-| Explore | Every prospect on a terrain map, a network of introductions, or a list, with a file on each one |
-| Contacts, Relationships | Named people, how to reach them, and which introductions are confirmed |
-| Needs, Shortlist | What RSF has to pay for, who could pay for it, and a ranking people control |
-| New finds | Funders the app found, read up on and ranked by itself, with the evidence. You add or pass on each one |
-| Research | Rounds that look for new funders and recheck old facts. A person accepts or refuses each finding |
-| Studio, Present | Emails, one-page proposals, pitch decks and briefs, plus a presentation you can record |
-| Coursework, Deliverables | The extern's own writing, checked against what the course asks for |
-| Files and backups | Bring in files, trace sources, merge duplicates, back up and restore |
+| **Problem** | A small foundation has no time to read hundreds of funder websites, and a spreadsheet does not say who to call on Monday. |
+| **Approach** | A chain of steps where AI does the reading and code does the checking. A fact from a web page needs a quote that is really on that page. |
+| **The twist** | It starts from who RSF already knows, and settles the eligibility rules it can, so few are left for a person to ask about. |
+| **Live** | [rsf-intelligence.vercel.app](https://rsf-intelligence.vercel.app), a read-only copy behind a passcode |
+| **Status** | In use for the RSF externship. Nothing is ever sent for you: emails open in your own mail app. |
+| **Built by** | [Frank Ponce](https://github.com/FrankPonce) · [frankponce.dev](https://frankponce.dev) |
+| **Stack** | Next.js 16 · React 19 · TypeScript · PGlite (Postgres in the app) · MapLibre · DeepSeek V4.1 Flash · Vitest · Vercel |
 
-![Overview, map, network, longlist, contacts and relationships](docs/sheet-2-people.jpg)
-
-## Run it
-
-```
-npm install
-npm run dev      # your data, http://localhost:4310 (falls back to the demo if data/private is missing)
-npm run demo     # fictional data, http://localhost:4311
-npm test
-```
-
-No API keys, database server or accounts are needed. Postgres runs inside the app (PGlite) and stores its files in `data/db`. The map background comes from OpenFreeMap, so it needs an internet connection; everything else works offline. Run one copy of each dataset at a time.
-
-## Where things are
-
-| Path | What it holds |
+| Every prospect on real terrain | Finished emails, ready to go |
 |---|---|
-| `src/domain` | Rules with no I/O: eligibility, ask size, shortlist checks, sponsor asks, draft building, course checks |
-| `src/import` | Workbook reader and importer |
-| `src/db` | Schema, queries, and every write |
-| `src/intel` | Finds funders from scratch: tax returns, website reading, evidence checks, planning, dossiers |
-| `src/research` | Research rounds, data sources and page reading |
-| `src/export` | Word, PowerPoint, PDF and Excel files |
-| `src/app`, `src/components` | Screens and the local API |
-| `scripts` | Demo data, an import check, terrain images and the hosted copy |
-| `docs` | Contact sheet |
-| `fixtures/demo` | Fictional workbook, mapping and event (`npm run fixtures` rebuilds it) |
-| `data/` | Private workbook, database and exports. Ignored by git. |
+| ![Explore: funders on a terrain map of Monterey Bay, with one funder's file open](docs/images/explore.jpg) | ![Ready to go: an email, the reason and a meeting brief](docs/images/start.jpg) |
+| **The next conversation** | **Who can introduce us** |
+| ![Overview: the next step, dates and open questions](docs/images/overview.jpg) | ![Network: the chain of people between RSF and a funder](docs/images/network.jpg) |
+| **People, not just organizations** | **A ranking people control** |
+| ![Contacts: named people and how to reach them](docs/images/contacts.jpg) | ![Shortlist: five funders in order, with reasons](docs/images/shortlist.jpg) |
 
-## How the import works
+<sub>Screenshots use fictional demo data. Every screen: [PDF](docs/contact-sheet.pdf) or [one long image](docs/contact-sheet.jpg). Terrain: Mapzen, USGS, NOAA. Map: OpenFreeMap, OpenStreetMap.</sub>
 
-`annotations.json` maps contacts, eligibility rules, amounts and dates to workbook cells. Every entry quotes its cell. If the cell no longer says that, the entry is dropped and reported. Changed facts get a new revision; staff answers, edits and rankings are kept. To bring in workbook changes, open Research log and choose "Check workbook for changes".
+---
 
-## Rules the app enforces
+## 🔢 In numbers
+
+From the research run of 22 December 2026:
+
+| | |
+|---:|---|
+| **18,058** | California grantmakers looked at |
+| **15,444** | tax returns read, to see who already pays for work like RSF's |
+| **624** | of them give in Santa Cruz or Monterey County |
+| **74** | funders investigated one by one, over 645 web pages |
+| **344** | AI claims thrown out by code because the page did not back them up |
+| **109 of 140** | open eligibility rules settled or given a next step. 31 still need a person to ask |
+| **13** | funders with a way in: 9 that RSF knows directly, 4 one step away |
+| **88** | automated tests |
+
+<sub>An earlier run, compared with the hand-made workbook: [docs/benchmark.md](docs/benchmark.md). Nobody at a funder has confirmed these results.</sub>
+
+---
+
+## 🔎 What you can do
+
+| Where | What you get |
+|---|---|
+| 📨&nbsp;**Ready&nbsp;to&nbsp;go** | A finished email, the reason and a meeting brief for each shortlisted funder |
+| 🏠&nbsp;**Overview,&nbsp;Calendar** | The next conversation, open questions, grant windows and follow-ups |
+| 🗺️&nbsp;**Explore** | Every prospect on a terrain map, a network of introductions, or a list, with a file on each |
+| ✨&nbsp;**New&nbsp;finds** | Funders the app found, read up on and ranked by itself. You add or pass on each one |
+| 👥&nbsp;**Contacts,&nbsp;Relationships** | Named people, how to reach them, and which introductions are confirmed |
+| ⭐&nbsp;**Needs,&nbsp;Shortlist** | What RSF has to pay for, who could pay for it, and a ranking people control |
+| 🔬&nbsp;**Research** | Each step the engine took, and rounds that recheck old facts |
+| 🎤&nbsp;**Studio,&nbsp;Present** | Emails, one-page proposals, pitch decks and briefs, plus a presentation you can record |
+| 🎓&nbsp;**Coursework,&nbsp;Deliverables** | The extern's own writing, checked against what the course asks for |
+| 🗄️&nbsp;**Files&nbsp;and&nbsp;backups** | Bring in files, trace sources, merge duplicates, back up and restore |
+
+---
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+  R["RSF's public site"] --> F["Tax returns"]
+  F --> S["Sponsor pages and companies"]
+  S --> W["Read each funder"]
+  W --> C["Check every quote"]
+  C --> E["Settle eligibility"]
+  E --> L["Trace warm links"]
+  L --> A["Audit the leaders"]
+  A --> P["Plans, emails and course files"]
+  P --> H{"A person decides"}
+```
+
+- **AI reads, code checks.** A quote has to be on the page word for word, and numbers, names and dates have to be inside it.
+- **Rules get answers.** Each open rule becomes met, a date, a first step, by invitation, closed, or a question for a person.
+- **Warm links start from RSF.** It follows RSF's own sponsors, partners and board to each funder. Every funder it reads gets an
+  answer: knows RSF, a way in, or a cold start.
+- **It argues with itself.** A second reading looks for rules the first one missed on the likely winners.
+- **People stay in charge.** Research never changes a rating, the shortlist order, or anything a person wrote.
+
+The app also enforces a few rules of its own:
 
 - Outside drafts only use wording that a named person cleared, for the exact revision they cleared.
 - A failed eligibility rule keeps a funder off the shortlist.
 - A program cap beats a headline range. Cohort totals and match limits are never an ask size.
 - A logo on a flyer is an appearance, not a gift. Staff answers decide the ask.
-- Nothing is ever sent. Exports are files on this computer.
 
-## Ready to go, and AI wording
+The full method, the sources and how often they refresh: [docs/research.md](docs/research.md).
 
-**Ready to go** holds a finished email, a meeting brief and the reasons for each person on the shortlist. "Write them all" makes them. Nothing is ever sent: the email opens in your own mail app.
+---
 
-AI is optional. Point `.env.local` at any service with an OpenAI-style chat address:
+## 🚀 Quickstart
 
-```
-RSF_AI_KEY_FILE=C:/path/to/key.txt
-# or RSF_AI_KEY=...   optional: RSF_AI_URL, RSF_AI_MODEL (Verda and DeepSeek V4.1 Flash by default)
-```
+You need Node 22 or newer. No keys, accounts or database server.
 
-- Emails on this screen send the funder's research notes, the contact's name and title, and what RSF says about itself in public. Staff notes, contact lists, unconfirmed introductions, anything confidential and anything out of date are never sent.
-- Rewording in Studio sends only the draft and wording cleared for outside use. Meeting briefs are refused.
-- Wording with a number or name that is not in the facts is thrown away. This cannot catch two true facts joined into a false one, so a person still has to read it.
-
-## The hosted viewing copy
-
-A read-only copy for RSF, behind a passcode. Changes made here do not appear there until you publish again:
-
-1. Stop the app, then run `npm run hosted:save`
-2. Run `npx vercel deploy --prod`
-
-It needs `RSF_HOSTED=1` and `RSF_PASSCODE` set in Vercel. A link ending in `/login#passcode` signs in by itself, so treat that link like a key. To shut everyone out, change `RSF_PASSCODE` and deploy again. Deploy from this folder, not from GitHub: the private database is not in the repository.
-
-## How it finds funders by itself
-
-```
-npm run research
+```bash
+npm install
+npm run app      # builds, then opens on http://localhost:4310 (this is the fast one, for daily use)
+npm run demo     # fictional data on http://localhost:4311
 ```
 
-This starts from RSF's public website, not from the workbook. It needs an AI key and about 20 minutes. The first run also downloads public tax returns and takes longer.
-
-1. **Learns who RSF is** from its own pages: programs, partners, people and what they would need money for.
-2. **Follows the money.** It reads the tax returns of California grantmakers and keeps those that already pay for youth, school or sport work in Santa Cruz or Monterey County.
-3. **Looks for businesses** on the sponsor pages of similar local groups. The AI also suggests companies to check. A suggestion stays only if the company's own site has a page about giving.
-4. **Investigates.** Each funder has open questions: who can apply, how much, who to ask, when. The app works on the answer most likely to change the order, chooses the next page, and stops when the leaders settle or a limit is reached.
-5. **Checks every fact.** A quote has to be on the page word for word, and every number, name and date has to be inside that quote. Anything else is refused and counted.
-6. **Finishes the longlist.** Only now does it look at who is already listed. They get the same reading, along with the rules people left open.
-7. **Traces warm links from RSF's side.** It reads RSF's own site for every sponsor, partner, co-host, venue, board member and person RSF thanks, and adds the ties in RSF's records. Then it follows each one to the funders: their staff and boards, who they paid, who names them. Media coverage, old schools and shared town names do not count. Every funder it reads gets an answer: knows RSF, a way in, or a cold start. Students' names are never collected.
-8. **Settles eligibility.** Every open rule becomes one of these: met, met by asking for the right thing, a date, a first step, by invitation, closed, or a question only RSF or the funder can answer. An answer needs a citation. Dates are worked out in code from the funder's own words, and a second reading can throw an answer out. A "no" about where they give or what they fund can only be disproved with a fact about RSF.
-9. **Writes a file** on each of the leaders: why them, who to call, what to ask for, ways in, ideas, doubts.
-10. **Drafts the course files that rest on research:** fundraising overview, comparable nonprofits, AI practices, gap slide, criteria, search log and two close calls. Whatever fails its checks is left blank. The context memo and the process note are yours to write.
-
-The app makes a backup, then takes the results in. Winners lead Overview, and one press on Shortlist makes them the five. Research fills gaps and replaces its own earlier drafts. It never changes a rating, the order of the shortlist, or anything a person answered or wrote. New finds join the longlist only when someone adds them. `npm run research -- blind` does everything except step 6, for a fair comparison with the workbook. `npm run research:compare -- data/intel/<run>.json` measures a run against the workbook. [docs/benchmark.md](docs/benchmark.md) has the latest result.
-
-It follows each site's robots rules, reads one page a second per site, and never opens LinkedIn. Public pages and RSF's public information go to the AI service. So do the names of longlisted funders, the wording of rules left open, the peer research in the workbook, and which funders and golf sponsors RSF has a tie to. Who reported a tie, notes and contacts already on file stay here. A shared name between two boards counts only at a group RSF knows, and is drawn as likely, never as confirmed.
-
-## Where the older research rounds look, and how often
-
-It does not search the whole internet. A round reads:
-
-| Source | What it gives |
+| Command | What it does |
 |---|---|
-| ProPublica | Nonprofit filings in California |
-| Grants.gov | Federal grants |
-| California Grants Portal | State grants |
-| GDELT | News from the last three months. It often refuses requests; the app retries, then records the failure |
-| Public pages already cited for a funder | Changes to amounts, rules and deadlines |
-| Brave web search | The wider web. Off until you add a paid key, and not yet tested with a real one |
+| `npm run dev` | For changing the code. Slower, because pages are built as you open them |
+| `npm test` | The tests |
+| `npm run research` | A full research run. Needs an AI key and about 20 minutes, longer the first time |
+| `npm run hosted:save` | Saves the database for the viewing copy |
 
-These rounds do not read LinkedIn, paid grant directories, or PDFs they meet online. Search words and page addresses go to the sources. With an AI key, web and news results go to the AI service to pick out who is giving the money. To turn on web search, set `RSF_SEARCH_KEY` and `RSF_SEARCH_COST_CENTS` in `.env.local` and give the round a spending limit. The demo reads `fixtures/demo/research.json` and never searches online.
+Your data is used if `data/private` exists; otherwise the app falls back to the demo. The map background needs internet. Run one
+copy of each dataset at a time. AI keys, publishing the viewing copy and importing the workbook: [docs/operations.md](docs/operations.md).
 
-**Nothing refreshes until you turn it on** in Files and backups, Automatic checks. The starting settings are:
+---
 
-- Pages behind deadlines and the shortlist: every 7 days (you can pick 1 to 90)
-- A full round: every 90 days (you can pick 7 to 366), up to 80 requests or 30 minutes, free sources only
+## 🗂️ Repository map
 
-It runs only while the app is open, and catches up once if a date passed. The hosted copy never refreshes by itself.
+| Path | What is in it |
+|---|---|
+| [`src/domain`](src/domain) | Rules with no I/O: eligibility, warm links, ask size, shortlist and course checks |
+| [`src/intel`](src/intel) | The research engine: tax returns, website reading, evidence checks, plans |
+| [`src/research`](src/research) | Research rounds, data sources and page reading |
+| [`src/db`](src/db) | Schema, queries and every write |
+| [`src/import`](src/import), [`src/export`](src/export) | Workbook importer; Word, PowerPoint, PDF and Excel files |
+| [`src/app`](src/app), [`src/components`](src/components) | Screens and the local API |
+| [`scripts`](scripts) | Research runs, demo data, terrain images and the hosted copy |
+| [`fixtures/demo`](fixtures/demo) | Fictional workbook, mapping and event |
+| [`docs`](docs) | [Research](docs/research.md) · [operations](docs/operations.md) · [benchmark](docs/benchmark.md) · [contact sheet](docs/contact-sheet.pdf) · [roadmap](ROADMAP.md) |
+| `data/` | Private workbook, database and exports. Ignored by git |
 
-## Known limits
+---
 
+## 🔐 Data and privacy
+
+- The private workbook, database and exports stay out of git. The demo is fictional and runs without keys.
+- Staff notes, contact lists and anything marked confidential are never sent to the AI service. What is sent:
+  [research](docs/research.md) and [email wording](docs/operations.md).
+- It follows each site's robots rules, reads one page a second per site, and never opens LinkedIn. Students' names are never collected.
+- RSF's photos and logo belong to the Reggie Stephens Foundation.
+
+---
+
+## 🚧 Known limits
+
+- Research is started by hand. It does not repeat by itself or flag what changed since the last run yet.
+- It can read an old page as current. When two pages name different people in charge, the file says so, but check names and dates before calling.
+- There is no free way to search the whole web, so large companies are the weakest part of what it finds.
 - Recommendation decks list the next step, the ask and what to confirm, but not yet the reason for each funder.
 - "Checked" dates on facts from the workbook are the day they were imported, not the day someone last read the source.
 - Briefs reuse research notes as written, so read them before sharing.
-- `npm run research` is started by hand. It does not repeat by itself or flag what changed since the last run yet.
-- It can read an old page as current. When two pages name different people in charge, the file says so, but check names and dates before calling.
-- There is no free way to search the whole web, so large companies are the weakest part of what it finds.
-- Not built: Google Docs and Sheets handoff, separate sign-ins with roles, and the timed comparison with the old workbook. [ROADMAP.md](ROADMAP.md) has the full list.
+- Not built: Google Docs and Sheets handoff, separate sign-ins with roles, and the timed comparison with the old workbook.
+  [ROADMAP.md](ROADMAP.md) has the full list.

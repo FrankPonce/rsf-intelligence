@@ -1,12 +1,12 @@
 "use client";
 import dynamic from "next/dynamic";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BriefcaseBusiness, CalendarDays, Landmark, List, MapPin, Share2, Sparkles, UserRound } from "lucide-react";
 import type { Prospect } from "@/db/queries";
 import type { Find } from "@/db/intel";
 import { Dossier } from "./dossier";
-import { FindPanel } from "./find";
+import { FindPanel, FindWait } from "./find";
 import { Network } from "./network";
 import { Head, KindIcon, Lane, Rate, Warm } from "./ui";
 const MapView = dynamic(() => import("./map"), { ssr: false, loading: () => <p style={{ padding: 20 }}>Loading map</p> });
@@ -16,10 +16,23 @@ const SIZES: [string, string, (n: number | null) => boolean][] = [["small", "Und
 /** Whoever RSF can approach today comes first. */
 const LINE = { eligible: 0, provisional: 1, blocked: 2 };
 const order = (p: Prospect) => (p.cohort === "institution" ? 0 : p.cohort === "found" ? 1 : 2);
-export function Explore({ all, finds, hosted }: { all: Prospect[]; finds: Find[]; hosted: boolean }) {
-  const sp = useSearchParams(), router = useRouter(), path = usePathname(), opener = useRef<HTMLElement | null>(null);
+/** A find's full file is big, so the page carries only which ones exist and the one on show. The rest load quietly once the page is up. */
+export type FindRef = Pick<Find, "key" | "orgId">;
+const read = (key = "") => fetch(`/api/finds${key && `/${encodeURIComponent(key)}`}`).then((x) => (x.ok ? (x.json() as Promise<Find[]>) : []), () => []);
+function useFile(finds: FindRef[], first: Find | null, key?: string) {
+  const [files, setFiles] = useState<Record<string, Find>>({}), file = key ? files[key] ?? (first?.key === key ? first : undefined) : undefined, missing = file ? undefined : key;
+  const keep = (r: Find[]) => setFiles((o) => ({ ...o, ...Object.fromEntries(r.map((f) => [f.key, f])) }));
+  // The list is new after a save, so this runs again then.
+  useEffect(() => { if (!finds.length) return; let on = true; const t = setTimeout(() => read().then((r) => on && keep(r)), 1200); return () => { on = false; clearTimeout(t); }; }, [finds]);
+  useEffect(() => { if (!missing) return; let on = true; read(missing).then((r) => on && keep(r)); return () => { on = false; }; }, [missing]);
+  return file;
+}
+export function Explore({ all, finds, first, hosted }: { all: Prospect[]; finds: FindRef[]; first: Find | null; hosted: boolean }) {
+  const sp = useSearchParams(), path = usePathname(), opener = useRef<HTMLElement | null>(null);
+  // Everything here is already in the browser, so only the address changes. Asking the server again made every click wait.
+  const go = (url: string, push = false) => window.history[push ? "pushState" : "replaceState"](null, "", url);
   const get = (k: string) => sp.get(k) ?? "", view = get("view") || "map", raw = sp.get("sel");
-  const set = (kv: Record<string, string>, push = false) => { const n = new URLSearchParams(sp); for (const [k, v] of Object.entries(kv)) if (v) n.set(k, v); else n.delete(k); router[push ? "push" : "replace"](`${path}?${n}`, { scroll: false }); };
+  const set = (kv: Record<string, string>, push = false) => { const n = new URLSearchParams(sp); for (const [k, v] of Object.entries(kv)) if (v) n.set(k, v); else n.delete(k); go(`${path}?${n}`, push); };
   const focuses = useMemo(() => [...new Set(all.flatMap((p) => p.focus))].sort(), [all]), places = useMemo(() => [...new Set(all.map((p) => p.place).filter(Boolean) as string[])].sort(), [all]);
   const items = useMemo(() => {
     const q = get("q").toLowerCase(), type = get("type"), size = SIZES.find((s) => s[0] === get("size"));
@@ -32,7 +45,7 @@ export function Explore({ all, finds, hosted }: { all: Prospect[]; finds: Find[]
   const find = (id?: string) => finds.find((f) => (id?.startsWith("find:") ? "find:" + f.key === id : !!f.orgId && f.orgId === id));
   // Like the mockup, the map opens with the top pick showing. Closing it leaves the map full width.
   const auto = raw === null && view === "map", sel = auto ? items[0]?.id ?? "" : raw === "none" ? "" : raw ?? "";
-  const chosen = all.find((p) => p.id === sel) ?? null;
+  const chosen = all.find((p) => p.id === sel) ?? null, ref = find(chosen?.id), file = useFile(finds, first, ref?.key);
   const pick = (id: string) => { opener.current = document.activeElement as HTMLElement; set({ sel: id }, true); };
   const close = () => { set({ sel: "none" }); requestAnimationFrame(() => opener.current?.focus()); };
   useEffect(() => { if (sel && opener.current) document.getElementById("dossier-title")?.focus({ preventScroll: true }); }, [sel]);
@@ -45,7 +58,7 @@ export function Explore({ all, finds, hosted }: { all: Prospect[]; finds: Find[]
       <select className="chip" aria-label="Location" value={get("place")} onChange={(e) => set({ place: e.target.value })}><option value="">Location</option>{places.map((f) => <option key={f}>{f}</option>)}</select>
       <select className="chip" aria-label="Ask size" value={get("size")} onChange={(e) => set({ size: e.target.value })}><option value="">Ask size</option>{SIZES.map((s) => <option key={s[0]} value={s[0]}>{s[1]}</option>)}</select>
       <select className="chip" aria-label="Status" value={get("lane")} onChange={(e) => set({ lane: e.target.value })}><option value="">Status</option><option value="eligible">Ready to approach</option><option value="provisional">Ask them first</option><option value="blocked">Closed to RSF</option></select>
-      {filtered && <button className="chip" onClick={() => router.replace(`${path}?view=${view}${sel ? `&sel=${sel}` : ""}`)}>Clear filters</button>}
+      {filtered && <button className="chip" onClick={() => go(`${path}?view=${view}${sel ? `&sel=${sel}` : ""}`)}>Clear filters</button>}
       <span className="sr" aria-live="polite">{items.length} shown</span>
     </div>
     <div className={`explore ${chosen ? "open" : ""} ${auto ? "auto" : ""} ${!chosen && view === "map" ? "solo" : ""}`}>
@@ -56,7 +69,7 @@ export function Explore({ all, finds, hosted }: { all: Prospect[]; finds: Find[]
             {p.cohort === "institution" || p.cohort === "found" ? <><td><Lane s={p.stand} /></td><td><Rate v={p.ratings.mission} /></td><td><Rate v={p.ratings.geography} /></td><td><Warm v={p.ratings.warm} /></td><td>{p.size.text}</td></> : <td colSpan={5} className="mute">{p.cohort === "sponsor" ? "Logo on the 2026 golf flyer. Participation not confirmed." : p.cohort === "individual" ? ["Individual donor", p.place].filter(Boolean).join(", ") : p.place}</td>}
           </tr>)}</tbody></table> : <div style={{ padding: 24 }}><p>Nothing matches these filters. Clear one to see more.</p></div>}
       </div>
-      {chosen ? (chosen.cohort === "found" && find(chosen.id) ? <FindPanel key={chosen.id} f={find(chosen.id)!} onClose={close} hosted={hosted} /> : <Dossier p={chosen} f={find(chosen.id)} onClose={close} />) : view !== "map" && <aside className="panel stack"><h2>Pick an organization</h2><p className="mute">Its next step, eligibility rules, contacts and sources open here.</p></aside>}
+      {chosen ? (chosen.cohort === "found" && ref ? file ? <FindPanel key={chosen.id} f={file} onClose={close} hosted={hosted} /> : <FindWait p={chosen} onClose={close} /> : <Dossier p={chosen} f={file} onClose={close} />) : view !== "map" && <aside className="panel stack"><h2>Pick an organization</h2><p className="mute">Its next step, eligibility rules, contacts and sources open here.</p></aside>}
     </div>
   </>;
 }

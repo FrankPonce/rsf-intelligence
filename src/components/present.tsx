@@ -1,9 +1,10 @@
 "use client";
-import Link from "next/link"; import { useEffect, useRef, useState } from "react"; import { Mic, Square } from "lucide-react"; import { myName, rememberName } from "./form";
+import Link from "next/link"; import { useRouter } from "next/navigation"; import { useEffect, useRef, useState } from "react"; import { Mic, Square } from "lucide-react"; import { myName, rememberName } from "./form";
 export type Slide = { title: string; lines: string[]; ordered?: boolean };
 type Take = { url: string; blob: Blob; secs: number; screen: boolean };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 export function Present({ slides, record }: { slides: Slide[]; record: boolean }) {
+  const router = useRouter();
   const [i, set] = useState(0), s = slides[i], go = (d: number) => set((n) => Math.min(slides.length - 1, Math.max(0, n + d)));
   const [open, setOpen] = useState(false), [secs, setSecs] = useState<number | null>(null), [take, setTake] = useState<Take | null>(null), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), rec = useRef<MediaRecorder | null>(null), by = useRef("");
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest?.("input,textarea,video,audio,dialog")) return; if (e.key === "ArrowRight" || e.key === "PageDown") set((n) => Math.min(slides.length - 1, n + 1)); if (e.key === "ArrowLeft" || e.key === "PageUp") set((n) => Math.max(0, n - 1)); }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [slides.length]);
@@ -25,7 +26,7 @@ export function Present({ slides, record }: { slides: Slide[]; record: boolean }
   const drop = () => { if (take) URL.revokeObjectURL(take.url); setTake(null); };
   async function save() {
     setBusy(true); const r = await fetch("/api/recordings", { method: "POST", headers: { "content-type": take!.blob.type.split(";")[0], "x-by": encodeURIComponent(by.current), "x-consent": "yes" }, body: take!.blob }).then((x) => x.json(), () => ({ error: "The app is not responding. Your recording is still here, so try again." }));
-    setBusy(false); setMsg(r.error ?? `${r.summary}. Find it under Files and backups.`); if (!r.error) { drop(); setOpen(false); }
+    setBusy(false); setMsg(r.error ?? `${r.summary}. Find it under Files and backups.`); if (!r.error) { drop(); setOpen(false); router.refresh(); }
   }
   const L = s.ordered ? "ol" : "ul";
   return <div className="pres"><section aria-live="polite"><h1>{s.title}</h1>{s.lines.length > 1 ? <L>{s.lines.map((l) => <li key={l}>{l}</li>)}</L> : <p>{s.lines[0]}</p>}</section>

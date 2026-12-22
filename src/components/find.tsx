@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Ban, CalendarClock, ChevronDown, FileText, Lightbulb, MapPin, Search, Share2, Target, Users, X, type LucideIcon } from "lucide-react";
 import type { Find } from "@/db/intel";
+import type { Prospect } from "@/db/queries";
 import { day } from "@/domain/format";
 import { CRITERIA } from "@/domain/rules";
 import { findPhoto } from "@/domain/media";
@@ -32,6 +33,10 @@ export function Research({ f }: { f: Find }) {
     {!!dates.length && <Card icon={CalendarClock} title="Dates" peek={dates[0].text}><ul className="bul">{dates.map((x) => <li key={x.id}>{x.text} <a className="small" href={x.url} target="_blank" rel="noreferrer">{site(x.url)}</a></li>)}</ul></Card>}
     <Card icon={Search} title="How it was found" tag={`${f.facts.length} facts`} peek={f.found}><p>{f.found}.</p><ul className="bul small">{f.steps.map((s, i) => <li key={i}>{s.question} {s.did}. {s.got}.</li>)}</ul></Card>
   </>;
+}
+/** What is already known about a find, for the moment before its file arrives. */
+export function FindWait({ p, onClose }: { p: Prospect; onClose: () => void }) {
+  return <aside className="panel doss" aria-label={`${p.name}, found by research`} aria-busy><div className="top"><button className="x" onClick={onClose} aria-label="Close"><X size={18} /></button><div className="name"><i className="fresh"><KindIcon kind={p.kind} size={22} /></i><h2 tabIndex={-1} id="dossier-title">{p.name}</h2></div></div><div className="body"><div className="row tags"><Lane s={p.stand} /></div><p>Typical gift: <b>{p.size.text.toLowerCase()}</b>.</p><p className="mute">Opening the research on them</p></div></aside>;
 }
 export function FindPanel({ f, onClose, hosted }: { f: Find; onClose?: () => void; hosted?: boolean }) {
   const [say, setSay] = useState<"" | "kept" | "passed">("");

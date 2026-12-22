@@ -205,7 +205,7 @@ img.ini{object-fit:cover;object-position:center 20%}.who-row{display:grid;grid-t
 .clip{overflow-wrap:anywhere}.btn.small{min-height:36px;padding:0 13px}.list video{width:100%;max-height:240px;border-radius:10px;background:#000}.list audio{width:100%}
 .f input[type=file]{padding:8px}.f input[type=file]::file-selector-button{background:var(--raise);color:inherit;border:1px solid var(--line2);border-radius:8px;padding:5px 12px;margin-right:12px;cursor:pointer}
 .recbox{position:absolute;left:24px;bottom:84px;width:min(440px,calc(100vw - 48px));z-index:2;box-shadow:0 18px 50px #000c}.recbox video,.recbox audio{width:100%;max-height:260px}
-.gate{min-height:90dvh;display:grid;place-items:center}.gate form{width:min(360px,100%)}.gate img{justify-self:center;mix-blend-mode:lighten}
+.gate{min-height:90dvh;display:grid;place-items:center}.gate form{width:min(360px,100%)}.gate img{justify-self:center;mix-blend-mode:lighten}.going:not(:has(.err))>:not(img){visibility:hidden}.going:not(:has(.err))::after{content:"Opening...";text-align:center}
 
 @media(max-width:700px){.pres footer{flex-wrap:wrap;gap:8px;padding:10px 14px}.pres footer .wide{display:none}}
 

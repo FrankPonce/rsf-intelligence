@@ -111,7 +111,7 @@ From the research run of 22 December 2026:
 
 ## 📚 Data sources
 
-Everything is public. Each fact keeps a link to the page or return it came from.
+Everything is public except RSF's own workbook. Each fact keeps a link to the page or return it came from.
 
 | Source | What it gives |
 |---|---|

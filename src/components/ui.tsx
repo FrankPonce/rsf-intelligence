@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BriefcaseBusiness, CalendarDays, Landmark, Search } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, Landmark, Search, UserRound } from "lucide-react";
 import type { Rating } from "@/domain/rules";
 
 export async function send<T = Record<string, unknown>>(method: string, path: string, body: unknown): Promise<T> {
@@ -28,11 +28,14 @@ function SearchBox() {
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ref.current?.focus(); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   return <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); router.push(`/explore?view=list&q=${encodeURIComponent(ref.current!.value)}`); }}><Search size={18} aria-hidden /><input ref={ref} aria-label="Search organizations, people or programs" placeholder="Search organizations or people" /><kbd>Ctrl K</kbd></form>;
 }
-export const KindIcon = ({ kind, size = 18 }: { kind: string; size?: number }) => kind === "foundation" ? <Landmark size={size} aria-hidden /> : kind === "event" ? <CalendarDays size={size} aria-hidden /> : <BriefcaseBusiness size={size} aria-hidden />;
+export const KindIcon = ({ kind, size = 18 }: { kind: string; size?: number }) => kind === "foundation" ? <Landmark size={size} aria-hidden /> : kind === "event" ? <CalendarDays size={size} aria-hidden /> : kind === "individual" ? <UserRound size={size} aria-hidden /> : <BriefcaseBusiness size={size} aria-hidden />;
 export function Rate({ v }: { v?: Rating }) {
   const n = { Strong: 3, Partial: 2, Weak: 1, Unknown: 0 }[v ?? "Unknown"];
   return <span className="rate">{[1, 2, 3].map((i) => <b key={i} className={i <= n ? "on" : ""} />)}<span>{v ?? "Unknown"}</span></span>;
 }
 export const LANE = { eligible: ["Eligible", "green"], provisional: ["Eligibility to confirm", "sand"], blocked: ["Blocked by a rule", "red"] } as const;
 export const Lane = ({ lane }: { lane: keyof typeof LANE }) => <span className={`tag ${LANE[lane][1]}`}>{LANE[lane][0]}</span>;
+/** A photo only shows once its page ties it to this person. Until then, initials. */
+// eslint-disable-next-line @next/next/no-img-element
+export const Face = ({ x, big, any }: { x: { id: string; name: string; photo?: { state: string; at: string } | null }; big?: boolean; any?: boolean }) => x.photo && (x.photo.state === "shown" || (any && x.photo.state === "suggested")) ? <img className={`ini ${big ? "big" : ""}`} src={`/api/photos/${x.id.split("/").map(encodeURIComponent).join("/")}?v=${x.photo.at}`} alt={big ? `Photo of ${x.name}` : ""} /> : <span className={`ini ${big ? "big" : ""}`} aria-hidden>{initials(x.name)}</span>;
 export const initials = (n: string) => n.split(" ").map((w) => w[0]).filter(Boolean).slice(0, 2).join("");

@@ -57,7 +57,7 @@ export async function answerQuestion(id: string, a: AnswerInput) {
 
 async function refreshSponsorActions(q: Awaited<ReturnType<typeof db>>, only: string | null) {
   const { rows: [ev] } = await q.query<{ name: string; done: boolean }>("select o.name, (q.status='answered') as done from question q join org o on o.id=q.org_id where q.kind='event' limit 1");
-  const { rows } = await q.query<{ org_id: string; name: string; answer: SponsorAnswer | null }>("select q.org_id,o.name,q.answer from question q join org o on o.id=q.org_id where q.kind='sponsor' and ($1::text is null or q.org_id=$1)", [only]);
+  const { rows } = await q.query<{ org_id: string; name: string; answer: SponsorAnswer | null }>("select q.org_id,o.name,q.answer from question q join org o on o.id=q.org_id where q.kind='sponsor' and o.cohort='sponsor' and ($1::text is null or q.org_id=$1)", [only]);
   for (const s of rows) {
     const r = recommendSponsorAsk(s.name, ev?.name ?? "the last event", s.answer, ev?.done ?? false);
     await q.query("update action set text=$2, ask=$3, caution=$4, status=case when $5='ready' and status='done' then 'done' when $5='ready' then 'open' else $5 end, updated_at=now() where org_id=$1", [s.org_id, r.text, r.ask, r.caution, r.status]);
@@ -67,9 +67,10 @@ async function refreshSponsorActions(q: Awaited<ReturnType<typeof db>>, only: st
 export async function clearClaim(id: string, b: { excerpt: string; by: string; revision: number }) {
   const excerpt = need(b.excerpt, "The wording to clear"), who = need(b.by, "The name of the person clearing this");
   await tx(async (q) => {
-    const { rows: [c] } = await q.query<{ revision: number; audience: string; org_id: string; text: string }>("select * from claim where id=$1 and current", [id]);
+    const { rows: [c] } = await q.query<{ revision: number; audience: string; org_id: string; text: string; stale: string | null }>("select * from claim where id=$1 and current", [id]);
     if (!c) throw new Refused("That fact does not exist.", 404);
     if (c.audience === "confidential") throw new Refused("This source is confidential and cannot be cleared for outside use.", 403);
+    if (c.stale) throw new Refused("The source of this fact changed. Check the fact first, then clear wording.", 409);
     if (c.revision !== b.revision) throw new Refused("This fact changed since you opened it. Reload and read the new version first.", 409);
     await q.query("insert into clearance(claim_id,revision,excerpt,by_name) values($1,$2,$3,$4)", [id, c.revision, excerpt, who]);
     await audit(q, "clearance", c.org_id, "Cleared wording for outside use", c.text, excerpt, who);
@@ -163,7 +164,7 @@ export async function attest(id: string, b: { by: string; link?: string }) {
 
 /** Same content gives back the same file. New content gets the next revision and the old file stays. */
 export async function recordExport(subject: string, format: string, ext: string, audience: string, wip: boolean, snapshot: unknown, render: () => Promise<Buffer>) {
-  const q = await db(), digest = crypto.createHash("sha256").update(JSON.stringify([subject, format, wip, snapshot])).digest("hex");
+  const q = await db(), digest = crypto.createHash("sha256").update(JSON.stringify([subject, format, wip, snapshot, ...(ext === "pdf" ? [ext] : [])])).digest("hex");
   const { rows: [old] } = await q.query<{ id: string; file: string; revision: number }>("select id,file,revision from export where id=$1", [digest.slice(0, 16)]);
   const dir = exportDir();
   await fs.mkdir(dir, { recursive: true });

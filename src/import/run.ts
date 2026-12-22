@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Db } from "@/db/client";
 import { CRITERIA, slug, type AmountKind, type GateState } from "@/domain/rules";
 import { parseRoute, stagePeers, stageWorkbook } from "./workbook";
+import { reapplyMerges } from "@/db/merge";
 import { readCells, type Cells } from "./xlsx";
 
 type Cited = { cell: string; quote: string };
@@ -58,7 +59,7 @@ function checkCitations(src: Sources, problems: string[]) {
 export async function previewImport(q: Db, src: Sources) {
   const staged = stageWorkbook(src.cells), problems = [...staged.problems];
   checkCitations(src, problems);
-  const cur = new Map((await q.query<{ id: string; text: string; urls: string[] }>("select id,text,urls from claim where current")).rows.map((r) => [r.id, r]));
+  const cur = new Map((await q.query<{ id: string; text: string; urls: string[] }>("select id,case when origin='staff' then coalesce(base,text) else text end text,urls from claim where current")).rows.map((r) => [r.id, r]));
   const added: string[] = [], changed: { id: string; before: string; after: string }[] = [];
   let unchanged = 0;
   for (const c of staged.claims) {
@@ -79,6 +80,7 @@ export async function commitImport(q: Db, src: Sources, actor: string) {
   await q.exec("begin");
   try {
     await write(q, src);
+    await reapplyMerges(q);
     await q.query("insert into import_run(actor,digest,added,changed,unchanged,problems) values($1,$2,$3,$4,$5,$6)", [actor, src.digest, preview.added, preview.changed.length, preview.unchanged, JSON.stringify(preview.problems)]);
     await q.query("insert into audit(actor,kind,subject,summary) values($1,'import','workbook',$2)", [actor, `Imported ${preview.institutions} institutions: ${preview.added} new facts, ${preview.changed.length} changed, ${preview.unchanged} unchanged`]);
     await q.exec("commit");
@@ -99,7 +101,9 @@ async function write(q: Db, src: Sources) {
       on conflict(id) do update set name=excluded.name,kind=excluded.kind,website=excluded.website,place=excluded.place,lat=excluded.lat,lng=excluded.lng,focus=excluded.focus,need=excluded.need,decision=excluded.decision,cell=excluded.cell`,
       [id, name, kind, cohort, website, a.place ?? null, a.lat ?? null, a.lng ?? null, JSON.stringify(a.focus ?? []), a.need ?? null, decision, sid, cell]);
   const claim = async (id: string, orgId: string, field: string, text: string, urls: string[], sid: string, cell: string, audience: string) => {
-    const { rows: [p] } = await q.query<{ revision: number; text: string; urls: string[] }>("select revision,text,urls from claim where id=$1 and current", [id]);
+    const { rows: [p] } = await q.query<{ revision: number; text: string; urls: string[]; origin: string; base: string | null }>("select revision,text,urls,origin,base from claim where id=$1 and current", [id]);
+    // Someone corrected this fact in the app. Keep their wording, and ask again only if the workbook itself moved.
+    if (p?.origin === "staff") { if (p.base !== text) await run("update claim set base=$2, stale=$3 where id=$1 and current", [id, text, `The workbook now says: ${text}`]); return; }
     if (p && p.text === text && JSON.stringify(p.urls) === JSON.stringify(urls)) return;
     if (p) await run("update claim set current=false where id=$1", [id]);
     await run("insert into claim(id,revision,org_id,field,text,urls,source_id,cell,audience) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [id, (p?.revision ?? 0) + 1, orgId, field, text, JSON.stringify(urls), sid, cell, audience]);
@@ -129,9 +133,9 @@ async function write(q: Db, src: Sources) {
       await run("insert into gate(id,org_id,rule,state,basis,cell) values($1,$2,$3,$4,$5,$6) on conflict(id) do nothing", [id, o.id, g.rule, g.state, g.quote, g.cell]);
       if (g.state !== "pass") await question(`q/${id}`, o.id, "gate", id, g.question ?? `Can RSF confirm: ${g.rule}?`, `${o.name} cannot move forward until this is settled.`);
     }
-    for (const [i, m] of (a?.amounts ?? []).entries()) await run("insert into amount values($1,$2,$3,$4,$5,$6,$7)", [`${o.id}/amount/${i}`, o.id, m.kind, m.label, m.min ?? null, m.max ?? null, m.cell]);
+    for (const [i, m] of (a?.amounts ?? []).entries()) await run("insert into amount(id,org_id,kind,label,min,max,cell) values($1,$2,$3,$4,$5,$6,$7)", [`${o.id}/amount/${i}`, o.id, m.kind, m.label, m.min ?? null, m.max ?? null, m.cell]);
     for (const [i, p] of (a?.people ?? []).entries()) await run("insert into person(id,org_id,name,title,channel,why,url,cell,ord) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [`${o.id}/person/${slug(p.name)}`, o.id, p.name, p.title, p.channel ?? null, p.why, p.url ?? null, p.cell, i]);
-    for (const d of a?.dates ?? []) await run("insert into key_date values($1,$2,$3,$4,$5,$6)", [`${o.id}/date/${slug(d.label)}`, o.id, d.label, d.day, d.kind, d.cell]);
+    for (const d of a?.dates ?? []) await run("insert into key_date(id,org_id,label,day,kind,cell) values($1,$2,$3,$4,$5,$6)", [`${o.id}/date/${slug(d.label)}`, o.id, d.label, d.day, d.kind, d.cell]);
     if (a?.action) await run("insert into action(id,org_id,text,ask,caution) values($1,$2,$3,$4,$5) on conflict(id) do nothing", [`${o.id}/next`, o.id, a.action.text, a.action.ask, a.action.caution ?? ""]);
 
     const link = staged.claims.find((c) => c.id === `${o.id}/link`) ?? staged.claims.find((c) => c.id === `${o.id}/notes` && /Warm potential:/i.test(c.text));
@@ -154,7 +158,7 @@ async function write(q: Db, src: Sources) {
     await run("insert into action(id,org_id,text,caution,status) values($1,$2,$3,$4,'waiting') on conflict(id) do nothing", [`${id}/next`, id, `Ask staff what ${s.name} actually did at ${ev.name}`, "The flyer shows a logo. It does not show a payment, a tier or an introduction."]);
   }
 
-  for (const d of src.dates) await run("insert into key_date values($1,null,$2,$3,$4,$5)", [`course/${slug(d.label)}`, d.label, d.day, d.kind, d.cell]);
+  for (const d of src.dates) await run("insert into key_date(id,org_id,label,day,kind,cell) values($1,null,$2,$3,$4,$5)", [`course/${slug(d.label)}`, d.label, d.day, d.kind, d.cell]);
   for (const p of src.peerCells ? stagePeers(src.peerCells) : []) await run("insert into peer_cell values($1,$2,$3,$4,$5)", [p.peer, p.category, p.text, p.cell, p.ord]);
   for (const m of src.metrics) await run("insert into metric values($1,$2,$3,$4,$5,$6)", [slug(`${m.org}-${m.year}-${m.label}`), m.org, m.year, m.label, m.value, m.source]);
   for (const [i, p] of staged.process.entries()) await run("insert into process_note values($1,$2,$3,$4)", [p.label, p.text, p.cell, i]);

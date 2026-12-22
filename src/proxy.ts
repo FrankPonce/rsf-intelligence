@@ -1,0 +1,15 @@
+import crypto from "node:crypto";
+import { NextResponse, type NextRequest } from "next/server";
+
+/** Only the hosted copy asks for a passcode. Every page, photo and file sits behind it. */
+export const sign = (code: string) => crypto.createHmac("sha256", code).update("rsf-viewer-v1").digest("hex");
+export const same = (a: string, b: string) => { const x = crypto.createHash("sha256").update(a).digest(), y = crypto.createHash("sha256").update(b).digest(); return crypto.timingSafeEqual(x, y); };
+export function proxy(req: NextRequest) {
+  if (!process.env.RSF_HOSTED) return NextResponse.next();
+  const code = process.env.RSF_PASSCODE, at = req.nextUrl.pathname;
+  if (code && same(req.cookies.get("rsf")?.value ?? "", sign(code))) { const r = NextResponse.next(); r.headers.set("x-robots-tag", "noindex, nofollow"); return r; }
+  if (at === "/login") return NextResponse.next();
+  if (at.startsWith("/api/") || req.method !== "GET") return Response.json({ error: "Enter the passcode first." }, { status: 401 });
+  return NextResponse.redirect(new URL("/login", req.url));
+}
+export const config = { matcher: ["/((?!_next/static|_next/image|brand/|favicon.ico).*)"] };

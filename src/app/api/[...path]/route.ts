@@ -2,29 +2,30 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { ACTOR, db, exportDir, sourceDir } from "@/db/client";
 import * as m from "@/db/mutations";
+import { guard, HOSTED } from "@/app/guard";
 import { getProspects } from "@/db/queries";
 import * as r from "@/db/records";
 import * as e from "@/research/engine";
 import { checkDocLink } from "@/research/doclink";
 import { exportCycle, exportDoc, exportDraft, exportSheet } from "@/export/create";
+import * as pe from "@/db/people";
+import * as so from "@/db/sources";
+import { mergeOrgs, undoMerge } from "@/db/merge";
+import { checkBackup, makeBackup, readBackup, restoreBackup } from "@/db/backup";
 import { commitImport, loadSources, previewImport } from "@/import/run";
 import type { Format } from "@/domain/compose";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ path: string[] }> };
-const TYPES: Record<string, string> = { docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
+const TYPES: Record<string, string> = { docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", pdf: "application/pdf", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
 
-/** The app has no sign-in yet, so it only answers this machine, and only its own pages may write. */
-function guard(req: Request, write: boolean) {
-  const host = (req.headers.get("host") ?? "").replace(/:\d+$/, ""), origin = req.headers.get("origin");
-  if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) throw new m.Refused("This app only runs locally.", 403);
-  if (write && (!req.headers.get("content-type")?.startsWith("application/json") || (origin && new URL(origin).host !== req.headers.get("host")))) throw new m.Refused("Request refused.", 403);
-}
+/** The hosted copy keeps nothing between visits, so the file travels in the answer instead of waiting on disk. */
+async function made(r: { id: string; file: string; reused: boolean }) { return Response.json(HOSTED ? { ...r, data: `data:${TYPES[r.file.split(".").pop()!]};base64,${(await fs.readFile(path.join(exportDir(), r.file))).toString("base64")}` } : r); }
 const missing = (): never => { throw new m.Refused("Not found.", 404); };
 async function handle(req: Request, ctx: Ctx) {
   try {
     const write = req.method !== "GET";
-    guard(req, write);
+    guard(req, write, /\/api\/exports$/.test(new URL(req.url).pathname));
     const p = (await ctx.params).path.map(decodeURIComponent), b = write ? await req.json().catch(() => { throw new m.Refused("The request was not valid JSON."); }) : {};
     const at = (method: string, root: string) => req.method === method && p[0] === root, id = p.slice(1).join("/");
     if (at("GET", "prospects")) { const x = (await getProspects()).find((o) => o.id === id); if (!x) throw new m.Refused("Not found.", 404); return Response.json(x); }
@@ -33,6 +34,17 @@ async function handle(req: Request, ctx: Ctx) {
       if (!x) throw new m.Refused("Not found.", 404);
       return new Response(new Uint8Array(await fs.readFile(path.join(exportDir(), x.file))), { headers: { "content-type": TYPES[x.file.split(".").pop()!], "content-disposition": `attachment; filename="${x.file}"` } });
     }
+    if (at("GET", "photos")) return new Response(new Uint8Array(await pe.photoFile(id)), { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=31536000, immutable" } });
+    if (at("GET", "backups")) return new Response(new Uint8Array(await readBackup(id)), { headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${id}"` } });
+    if (at("POST", "photos")) return Response.json(b.do === "find" ? await pe.findPhoto(id) : b.do === "decide" ? await pe.decidePhoto(id, b) : await pe.putPhoto(id, b));
+    if (at("POST", "individuals")) return Response.json(await pe.addIndividual(b));
+    if (at("POST", "awards")) return Response.json(id ? await pe.testAward(id, b) : await pe.saveAward(b));
+    if (at("POST", "files")) return Response.json(id ? await so.useFile(id, b) : await so.addFile(b));
+    if (at("POST", "facts")) return Response.json(await so.recheck(id, b));
+    if (at("POST", "sources")) return Response.json(await so.deleteSource(b));
+    if (at("POST", "merges")) return Response.json(id ? await undoMerge(Number(id), b) : await mergeOrgs(b));
+    if (at("POST", "schedule")) return Response.json(b.now === "dates" ? await e.refreshDates() : b.now === "round" ? await e.autoRound() : await e.saveSchedule(b));
+    if (at("POST", "backups")) return Response.json(!id ? await makeBackup(b.by) : b.do === "check" ? await checkBackup(id) : await restoreBackup(id, b));
     if (at("POST", "questions")) return Response.json(await m.answerQuestion(id, b));
     if (at("POST", "clearance")) return Response.json(await m.clearClaim(id, b));
     if (at("PUT", "shortlist")) return Response.json(await m.saveShortlist(b));
@@ -59,10 +71,10 @@ async function handle(req: Request, ctx: Ctx) {
     if (at("POST", "drafts")) return Response.json(await m.buildDraft(p[1], p[2] as Format));
     if (at("PUT", "drafts")) return Response.json(await m.saveDraft(p[1], p[2] as Format, b));
     if (at("POST", "exports")) {
-      if (b.kind === "draft") return Response.json(await exportDraft(String(b.orgId), b.format, b.wip === true));
-      if (b.kind === "lead-sheet" || b.kind === "recommendations") return Response.json(await exportCycle(b.kind));
-      if (b.kind === "longlist" || b.kind === "peer-analysis" || b.kind === "handoff") return Response.json(await exportSheet(b.kind, b.by));
-      if (b.kind === "document") return Response.json(await exportDoc(String(b.id), b.wip === true));
+      if (b.kind === "draft") return await made(await exportDraft(String(b.orgId), b.format, b.wip === true, b.pdf === true));
+      if (b.kind === "lead-sheet" || b.kind === "recommendations") return await made(await exportCycle(b.kind, b.pdf === true));
+      if (b.kind === "longlist" || b.kind === "peer-analysis" || b.kind === "handoff") return await made(await exportSheet(b.kind, b.by));
+      if (b.kind === "document") return await made(await exportDoc(String(b.id), b.wip === true, b.pdf === true));
       throw new m.Refused("Unknown export.");
     }
     throw new m.Refused("Not found.", 404);

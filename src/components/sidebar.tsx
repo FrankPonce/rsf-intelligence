@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, FileText, Folder, Home, Layers, MapPin, PenLine, Search, Share2, SquareCheck, Star, Users, Wallet } from "lucide-react";
+import { BarChart3, Database, FileText, Folder, Home, Layers, MapPin, PenLine, Search, Share2, SquareCheck, Star, Users, Wallet } from "lucide-react";
 type Counts = { longlist: number; shortlist: number; deep: number; passed: number; course: number; research: number; needs: number };
-export function Sidebar({ counts: c, demo }: { counts: Counts; demo: boolean }) {
+export function Sidebar({ counts: c, demo, hosted }: { counts: Counts; demo: boolean; hosted: boolean }) {
   const at = usePathname();
   const nav = [["/", "Overview", Home], ["/explore", "Explore", MapPin], ["/contacts", "Contacts", Users], ["/relationships", "Relationships", Share2], ["/studio", "Studio", Layers], ["/insights", "Insights", BarChart3]] as const;
-  const pipe = [["/needs", "Needs", Wallet, c.needs], ["/research", "Research", Search, c.research], ["/explore?view=list", "Longlist", Folder, c.longlist], ["/pipeline", "Shortlist", Star, c.shortlist], ["/explore?view=list&stage=deep", "Deep dives", SquareCheck, c.deep], ["/coursework", "Coursework", PenLine, ""], ["/deliverables", "Deliverables", FileText, `${c.passed}/${c.course}`]] as const;
+  const pipe = [["/needs", "Needs", Wallet, c.needs], ["/research", "Research", Search, c.research], ["/explore?view=list", "Longlist", Folder, c.longlist], ["/pipeline", "Shortlist", Star, c.shortlist], ["/explore?view=list&stage=deep", "Deep dives", SquareCheck, c.deep], ["/coursework", "Coursework", PenLine, ""], ["/deliverables", "Deliverables", FileText, `${c.passed}/${c.course}`], ["/data", "Files and backups", Database, ""]] as const;
   return (
     <aside className="side">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -14,7 +14,7 @@ export function Sidebar({ counts: c, demo }: { counts: Counts; demo: boolean }) 
       <nav aria-label="Main">{nav.map(([h, l, I]) => <Link key={h} href={h} aria-current={at === h ? "page" : undefined}><I size={21} aria-hidden />{l}</Link>)}</nav>
       <hr /><h2>Pipeline</h2>
       <nav className="pipe" aria-label="Pipeline">{pipe.map(([h, l, I, n]) => <Link key={h} href={h} aria-current={at === h ? "page" : undefined}><I size={19} aria-hidden />{l}{n !== "" && <span className="n">{n}</span>}</Link>)}</nav>
-      <div className="dusk"><div>{demo ? "Demo. Every record is fictional." : "RSF Externship"}</div></div>
+      <div className="dusk"><div>{demo ? "Demo. Every record is fictional." : hosted ? "Viewing copy" : "RSF Externship"}</div></div>
     </aside>
   );
 }

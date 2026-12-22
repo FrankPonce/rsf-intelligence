@@ -4,6 +4,7 @@ import type { Prospect } from "@/db/queries";
 import type { Section } from "@/domain/compose";
 import contract from "../../contracts/course.json";
 import { deck, type Slide } from "./deck";
+import { docPdf } from "./pdf";
 import { CRITERIA, type Ranked } from "@/domain/rules";
 
 const RED = "D92D27", INK = "191919";
@@ -26,6 +27,11 @@ export async function draftDocx(d: DraftSnapshot) {
   return Packer.toBuffer(doc);
 }
 
+export const draftPdf = (d: DraftSnapshot) => {
+  const bare = d.format === "email", gap = (s: DraftSnapshot["sections"][number]) => ({ heading: bare ? undefined : s.heading, body: s.body.trim() ? (s.key === "subject" ? `Subject: ${s.body}` : s.body) : `Missing: ${d.missing.find((m) => m.startsWith(s.heading)) ?? s.heading}`, missing: !s.body.trim() });
+  return docPdf({ title: bare ? null : d.audience === "internal" ? `${d.org}: ${d.label.toLowerCase()}` : "Reggie Stephens Foundation", parts: d.sections.filter((s) => s.body.trim() || d.wip).map(gap), wip: d.wip, foot: d.wip ? "Work in progress. Not ready to send." : d.audience === "internal" ? `Internal to RSF. Revision ${d.revision}.` : undefined });
+};
+
 /** Course documents carry the writer's own words and nothing else: no prompts, no app notes. */
 export type CourseSnapshot = { title: string; author: string; sections: { heading: string; body: string }[]; wip: boolean };
 export async function courseDocx(d: CourseSnapshot) {
@@ -36,7 +42,8 @@ export async function courseDocx(d: CourseSnapshot) {
     ...d.sections.flatMap((s) => [new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 100 }, children: [new TextRun({ text: s.heading, color: INK, bold: true })] }), ...(s.body ? para(s.body) : [new Paragraph({ children: [new TextRun({ text: "Not written yet", italics: true, color: RED })] })])]),
   ] }] }));
 }
-export const gapPptx = (s: { gap: string; rsf: string; peers: string; ai: string; action: string; wip: boolean }) => deck("Where RSF could gain most", "Gap assessment", [{ kind: "trio", title: s.gap || "Gap not written yet", cards: [{ head: "RSF today", body: s.rsf }, { head: "Three peers", body: s.peers }, { head: "AI in practice", body: s.ai }], band: s.action }], s.wip, false);
+export const coursePdf = (d: CourseSnapshot) => docPdf({ title: d.title, by: d.author, wip: d.wip, parts: d.sections.map((s) => ({ heading: s.heading, body: s.body || "Not written yet", missing: !s.body })) });
+export const gapPptx = (s: { gap: string; rsf: string; peers: string; ai: string; action: string; wip: boolean }, pdf = false) => deck("Where RSF could gain most", "Gap assessment", [{ kind: "trio", title: s.gap || "Gap not written yet", cards: [{ head: "RSF today", body: s.rsf }, { head: "Three peers", body: s.peers }, { head: "AI in practice", body: s.ai }], band: s.action }], s.wip, false, pdf);
 
 export type Sheet = { name: string; header: string[]; rows: (string | number | null)[][]; widths: number[] };
 export async function plainWorkbook(sheets: Sheet[]) {
@@ -49,12 +56,12 @@ export async function plainWorkbook(sheets: Sheet[]) {
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
-export const draftPptx = (d: DraftSnapshot) => deck("Reggie Stephens Foundation", `A conversation with ${d.org}`, d.sections.map((s) => ({ kind: "text" as const, title: s.heading, body: s.body || `Missing: ${d.missing.find((m) => m.startsWith(s.heading)) ?? ""}` })), d.wip);
+export const draftPptx = (d: DraftSnapshot, pdf = false) => deck("Reggie Stephens Foundation", `A conversation with ${d.org}`, d.sections.map((s) => ({ kind: "text" as const, title: s.heading, body: s.body || `Missing: ${d.missing.find((m) => m.startsWith(s.heading)) ?? ""}` })), d.wip, true, pdf);
 
 const claim = (p: Prospect, f: string) => { const c = p.claims.find((x) => x.field === f); return c ? [c.text, ...c.urls].join("\n") : ""; };
 export type BookSnapshot = { prospects: Prospect[]; shortlist: Ranked[]; processLink: string | null; process: { label: string; text: string }[] };
 
-export function recommendationsPptx(s: BookSnapshot & { peers: { peer: string; category: string; text: string }[] }) {
+export function recommendationsPptx(s: BookSnapshot & { peers: { peer: string; category: string; text: string }[] }, pdf = false) {
   const five = s.shortlist.map((r) => ({ r, p: s.prospects.find((p) => p.id === r.orgId)! }));
   const learn = s.peers.filter((x) => /could learn/i.test(x.category));
   const who = (p: Prospect) => p.action?.owner ? `Owner: ${p.action.owner}${p.action.due ? `, by ${p.action.due}` : ""}` : "Needs an owner";
@@ -71,7 +78,7 @@ export function recommendationsPptx(s: BookSnapshot & { peers: { peer: string; c
   ];
   // Eight questions to a slide keeps them readable from the back of a room.
   for (let i = 0; i < Math.max(1, asks.length); i += 8) slides.push({ kind: "table", title: i ? "More questions for RSF staff" : "Questions for RSF staff", rows: asks.length ? asks.slice(i, i + 8) : [["None", "No open questions."]] });
-  return deck("Who to approach next, and why", "Internal recommendations for RSF leadership", slides, false);
+  return deck("Who to approach next, and why", "Internal recommendations for RSF leadership", slides, false, true, pdf);
 }
 
 /** Lead Sheet in the course's 8-column order, plus both original orientations. Text cells only, never formulas. */

@@ -96,6 +96,31 @@ alter table person add column if not exists origin text not null default 'import
 alter table key_date add column if not exists origin text not null default 'import';
 alter table attestation add column if not exists link_state text;
 alter table attestation add column if not exists link_checked timestamptz;
+alter table org add column if not exists merged_into text;
+alter table claim add column if not exists stale text;
+alter table claim add column if not exists origin text not null default 'import';
+alter table claim add column if not exists base text;
+alter table claim add column if not exists src text;
+alter table gate add column if not exists src text;
+alter table amount add column if not exists src text;
+alter table key_date add column if not exists src text;
+alter table person add column if not exists src text;
+alter table candidate add column if not exists src text;
+alter table page add column if not exists facts text;
+alter table cycle add column if not exists kind text not null default 'round';
+alter table cycle add column if not exists auto boolean not null default false;
+create table if not exists award(
+  id text primary key, recipient text not null, funder text not null, amount int, year int, purpose text not null default '', url text not null, by_name text not null,
+  org_id text references org(id), candidate_id text, src text, at timestamptz not null default now());
+create table if not exists photo(
+  person_id text primary key, org_id text not null references org(id), jpg text, page_url text not null, image_url text, proof text not null, state text not null, by_name text not null, at timestamptz not null default now());
+create table if not exists doc(
+  id text primary key, name text not null, ext text not null, size int not null, passages jsonb not null, tables jsonb not null, confidential boolean not null default false, keep_until date,
+  by_name text not null, at timestamptz not null default now(), replaced_by text);
+create table if not exists merge(id serial primary key, from_id text not null references org(id), to_id text not null references org(id), moved jsonb not null, reason text not null, by_name text not null, at timestamptz not null default now(), undone_at timestamptz);
+create table if not exists schedule(
+  id int primary key check(id=1), on_rounds boolean not null default false, on_dates boolean not null default false, every_days int not null default 90, refresh_days int not null default 7,
+  calls int not null default 80, minutes int not null default 30, geography text not null default '', focus text not null default '', next_round timestamptz, next_dates timestamptz, note text not null default '', by_name text not null default '');
 create index if not exists job_next on job(cycle_id, state, priority);
 create index if not exists search_cycle on search(cycle_id, id);
 create index if not exists claim_org on claim(org_id) where current;

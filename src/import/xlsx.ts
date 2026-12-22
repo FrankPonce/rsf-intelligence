@@ -14,8 +14,8 @@ const MAX = 20_000_000;
  * (<x:workbook>), which is how the research workbook is saved, so tags are read with the prefix removed.
  * Formulas are ignored; only the last stored value is used.
  */
-export async function readCells(file: string): Promise<Cells> {
-  const zip = await JSZip.loadAsync(await fs.readFile(file));
+export async function readCells(from: string | Buffer): Promise<Cells> {
+  const file = typeof from === "string" ? from : "This file", zip = await JSZip.loadAsync(typeof from === "string" ? await fs.readFile(from) : from);
   const read = async (p: string) => {
     const f = zip.file(p);
     if (!f) return "";

@@ -7,22 +7,23 @@ import { domainOf, STRATEGIES } from "@/domain/research";
 import { PURPOSES } from "@/domain/needs";
 import { FIELDS } from "@/domain/coursework";
 import { addCandidate, snap } from "@/research/engine";
+import { linkAwards } from "./people";
 
-type In = Record<string, unknown>;
-const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
-const link = (v: unknown, what = "A link") => { const s = need(v, what); if (!/^https:\/\/[^\s/]+\.[^\s]+$/.test(s)) throw new Refused("Links must start with https://"); return s; };
-const day = (v: unknown, what: string) => { const s = need(v, what); if (!/^\d{4}-\d\d-\d\d$/.test(s) || Number.isNaN(Date.parse(s))) throw new Refused("Use a date like 2027-01-15."); return s; };
-const one = <T extends string>(v: unknown, of: readonly T[], what: string) => { if (!of.includes(v as T)) throw new Refused(`Choose ${what}.`); return v as T; };
-const whole = (v: unknown, what: string, min = 0) => { const n = Number(String(v ?? "").replace(/[$,\s]/g, "")); if (v === "" || v == null || !Number.isInteger(n) || n < min || n > 1e9) throw new Refused(`${what} must be a whole number${min ? ` of at least ${min}` : ""}.`); return n; };
-const orgName = async (q: Db, id: unknown) => { const o = (await q.query<{ name: string }>("select name from org where id=$1", [id])).rows[0]; if (!o) throw new Refused("That organization does not exist.", 404); return o.name; };
-const uid = (...x: unknown[]) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 16);
+export type In = Record<string, unknown>;
+export const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+export const link = (v: unknown, what = "A link") => { const s = need(v, what); if (!/^https:\/\/[^\s/]+\.[^\s]+$/.test(s)) throw new Refused("Links must start with https://"); return s; };
+export const day = (v: unknown, what: string) => { const s = need(v, what); if (!/^\d{4}-\d\d-\d\d$/.test(s) || Number.isNaN(Date.parse(s))) throw new Refused("Use a date like 2027-01-15."); return s; };
+export const one = <T extends string>(v: unknown, of: readonly T[], what: string) => { if (!of.includes(v as T)) throw new Refused(`Choose ${what}.`); return v as T; };
+export const whole = (v: unknown, what: string, min = 0) => { const n = Number(String(v ?? "").replace(/[$,\s]/g, "")); if (v === "" || v == null || !Number.isInteger(n) || n < min || n > 1e9) throw new Refused(`${what} must be a whole number${min ? ` of at least ${min}` : ""}.`); return n; };
+export const orgName = async (q: Db, id: unknown) => { const o = (await q.query<{ name: string }>("select name from org where id=$1", [id])).rows[0]; if (!o) throw new Refused("That organization does not exist.", 404); return o.name; };
+export const uid = (...x: unknown[]) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 16);
 
-async function addClaim(q: Db, orgId: string, id: string, field: string, text: string, urls: string[], cell: string) {
+export async function addClaim(q: Db, orgId: string, id: string, field: string, text: string, urls: string[], cell: string) {
   await q.query("insert into source(id,title,kind,audience,handling,digest) values('web','Public web page','web','internal','Public page read by the app or a researcher. Clear exact wording before using it outside RSF.','live') on conflict(id) do update set checked_at=now()");
-  const p = (await q.query<{ revision: number; text: string }>("select revision,text from claim where id=$1 and current", [id])).rows[0];
-  if (p?.text === text) return;
+  const p = (await q.query<{ revision: number; text: string; current: boolean }>("select revision,text,current from claim where id=$1 order by revision desc limit 1", [id])).rows[0];
+  if (p?.current && p.text === text) return;
   if (p) await q.query("update claim set current=false where id=$1", [id]);
-  await q.query("insert into claim(id,revision,org_id,field,text,urls,source_id,cell,audience) values($1,$2,$3,$4,$5,$6,'web',$7,'internal')", [id, (p?.revision ?? 0) + 1, orgId, field, text, JSON.stringify(urls), cell]);
+  await q.query("insert into claim(id,revision,org_id,field,text,urls,source_id,cell,audience,origin,src) values($1,$2,$3,$4,$5,$6,'web',$7,'internal','staff',$8)", [id, (p?.revision ?? 0) + 1, orgId, field, text, JSON.stringify(urls), cell, urls[0] ?? null]);
 }
 
 /** A sentence on a web page changes nothing until a person says what it means. */
@@ -37,19 +38,19 @@ export async function decideFinding(id: string, b: In) {
     if (use === "cap" || use === "range") {
       const max = whole(b.max, "The highest amount", 1), min = use === "range" && opt(b.min) ? whole(b.min, "The lowest amount") : null;
       if (min != null && min > max) throw new Refused("The lowest amount is above the highest.");
-      await q.query("insert into amount(id,org_id,kind,label,min,max,cell,origin) values($1,$2,$3,$4,$5,$6,$7,'staff')", [`${f.org_id}/amount/web-${id.slice(0, 10)}`, f.org_id, use === "cap" ? "program_cap" : "range", opt(b.label) ?? (use === "cap" ? "Program limit" : "Published range"), min, max, site]);
+      await q.query("insert into amount(id,org_id,kind,label,min,max,cell,origin,src) values($1,$2,$3,$4,$5,$6,$7,'staff',$8)", [`${f.org_id}/amount/web-${id.slice(0, 10)}`, f.org_id, use === "cap" ? "program_cap" : "range", opt(b.label) ?? (use === "cap" ? "Program limit" : "Published range"), min, max, site, f.url]);
     }
-    if (use === "date") await q.query("insert into key_date(id,org_id,label,day,kind,cell,origin) values($1,$2,$3,$4,$5,$6,'staff')", [`${f.org_id}/date/web-${id.slice(0, 10)}`, f.org_id, need(b.label, "What happens on this date"), day(b.day, "The date"), one(b.dateKind ?? "closes", ["opens", "closes"] as const, "opens or closes"), site]);
-    if (use === "rule") await addGate(q, f.org_id, need(b.label, "The rule in plain words"), one(b.state, ["pass", "fail", "unresolved"] as const, "whether RSF meets it"), `${who}: “${f.quote}”`, site, name);
+    if (use === "date") await q.query("insert into key_date(id,org_id,label,day,kind,cell,origin,src) values($1,$2,$3,$4,$5,$6,'staff',$7)", [`${f.org_id}/date/web-${id.slice(0, 10)}`, f.org_id, need(b.label, "What happens on this date"), day(b.day, "The date"), one(b.dateKind ?? "closes", ["opens", "closes"] as const, "opens or closes"), site, f.url]);
+    if (use === "rule") await addGate(q, f.org_id, need(b.label, "The rule in plain words"), one(b.state, ["pass", "fail", "unresolved"] as const, "whether RSF meets it"), `${who}: “${f.quote}”`, site, name, f.url);
     await q.query("update finding set state=$2, used_as=$3, by_name=$4, decided_at=now() where id=$1", [id, use === "dismiss" ? "dismissed" : "accepted", use, who]);
     const what = { dismiss: "Set aside a finding", fact: "Kept a fact", cap: "Recorded a program limit", range: "Recorded a giving range", date: "Recorded a date", rule: "Recorded an eligibility rule" }[use];
     await audit(q, "finding", f.org_id, `${name}: ${what.toLowerCase()}`, f.quote, b, who);
     return { summary: what };
   });
 }
-async function addGate(q: Db, orgId: string, rule: string, state: string, basis: string, cell: string, name: string) {
+async function addGate(q: Db, orgId: string, rule: string, state: string, basis: string, cell: string, name: string, src: string) {
   const id = `${orgId}/gate/${slug(rule).slice(0, 80)}`;
-  await q.query("insert into gate(id,org_id,rule,state,origin,basis,cell) values($1,$2,$3,$4,'staff',$5,$6) on conflict(id) do update set state=excluded.state, origin='staff', basis=excluded.basis, checked_at=now()", [id, orgId, rule, state, basis, cell]);
+  await q.query("insert into gate(id,org_id,rule,state,origin,basis,cell,src) values($1,$2,$3,$4,'staff',$5,$6,$7) on conflict(id) do update set state=excluded.state, origin='staff', basis=excluded.basis, checked_at=now()", [id, orgId, rule, state, basis, cell, src]);
   if (state !== "pass") await q.query("insert into question(id,org_id,kind,target,text,why) values($1,$2,'gate',$3,$4,$5) on conflict(id) do update set status='open'", [`q/${id}`, orgId, id, `Can RSF confirm: ${rule}?`, `${name} cannot move forward until this is settled.`]);
 }
 
@@ -71,6 +72,8 @@ export async function decideCandidate(id: string, b: In) {
       await addClaim(q, orgId, `${orgId}/notes`, "notes", [c.why, reason].filter(Boolean).join(" "), c.url ? [c.url] : [], "Research round");
     }
     await q.query("update candidate set state=$2, reason=$3, org_id=$4 where id=$1", [id, to, reason, orgId]);
+    const kept = orgId ?? (to === "duplicate" ? (await q.query<{ id: string }>("select o.id from candidate c join org o on o.id=c.twin where c.id=$1", [id])).rows[0]?.id : null);
+    if (kept) await linkAwards(q, id, kept);
     await audit(q, "candidate", orgId ?? c.name, `${to === "accepted" ? "Added to the long list" : to === "rejected" ? "Passed on" : "Marked as a duplicate"}: ${c.name}`, c.state, { to, reason }, who);
     return { orgId };
   });
@@ -82,7 +85,7 @@ export async function logSearch(b: In) {
   const name = opt(b.name), url = opt(b.url) ? link(b.url) : null;
   if (name && !found) throw new Refused("You named a prospect but said nothing was found.");
   return tx(async (q) => {
-    const cycle = (await q.query<{ id: string }>("select id from cycle where status='active'")).rows[0]?.id ?? null;
+    const cycle = (await q.query<{ id: string }>("select id from cycle where status='active' and kind='round'")).rows[0]?.id ?? null;
     const { rows: [s] } = await q.query<{ id: number }>("insert into search(cycle_id,strategy,provider,query,url,state,found,note,by_name) values($1,$2,'person',$3,$4,$5,$6,$7,$8) returning id", [cycle, strategy, query, url, found ? "ok" : "empty", found ? 1 : 0, opt(b.note) ?? "", who]);
     const n = name ? await addCandidate(q, { cycleId: cycle, searchId: s.id, strategy, name, url: url ?? undefined, domain: domainOf(url), why: opt(b.note) ?? "" }) : 0;
     await audit(q, "search", "research", `Searched “${query}”: ${found ? opt(b.note) ?? "found something" : "found nothing"}`, null, null, who);
@@ -105,7 +108,7 @@ export async function addPerson(orgId: string, b: In) {
   const name = need(b.name, "A name"), title = need(b.title, "A current title"), why = need(b.why, "Why this is the right person"), url = link(b.url, "The page that shows this person's role"), who = need(b.by, "Your name");
   await tx(async (q) => {
     const org = await orgName(q, orgId);
-    await q.query("insert into person(id,org_id,name,title,channel,why,url,cell,ord,origin) values($1,$2,$3,$4,$5,$6,$7,$8,(select coalesce(max(ord),-1)+1 from person where org_id=$2),'staff') on conflict(id) do update set title=excluded.title, channel=excluded.channel, why=excluded.why, url=excluded.url, origin='staff', cell=excluded.cell", [`${orgId}/person/${slug(name)}`, orgId, name, title, opt(b.channel), why, url, `Added by ${who}`]);
+    await q.query("insert into person(id,org_id,name,title,channel,why,url,cell,ord,origin,src) values($1,$2,$3,$4,$5,$6,$7,$8,(select coalesce(max(ord),-1)+1 from person where org_id=$2),'staff',$7) on conflict(id) do update set title=excluded.title, channel=excluded.channel, why=excluded.why, url=excluded.url, origin='staff', cell=excluded.cell", [`${orgId}/person/${slug(name)}`, orgId, name, title, opt(b.channel), why, url, `Added by ${who}`]);
     await audit(q, "person", orgId, `${org}: added ${name}, ${title}`, null, b, who);
   });
   return { ok: true };

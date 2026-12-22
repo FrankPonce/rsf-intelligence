@@ -7,9 +7,11 @@ import type { Need } from "@/domain/needs";
 import type { Snap } from "@/domain/research";
 import type { Item } from "@/research/providers";
 
-export type Claim = { id: string; revision: number; org_id: string; field: string; text: string; urls: string[]; cell: string; audience: string; source: string; handling: string; checked: string; cleared: { excerpt: string; revision: number; by: string } | null };
+export type Claim = { id: string; revision: number; org_id: string; field: string; text: string; urls: string[]; cell: string; audience: string; source: string; handling: string; checked: string; stale: string | null; origin: string; cleared: { excerpt: string; revision: number; by: string } | null };
 export type Gate = { id: string; rule: string; state: GateState; basis: string; cell: string; origin: string };
-export type Person = { id: string; org_id: string; name: string; title: string; channel: string | null; why: string; url: string | null; cell: string };
+export type Award = { id: string; recipient: string; funder: string; amount: number | null; year: number | null; purpose: string; url: string; by_name: string; org_id: string | null; candidate_id: string | null };
+export type Photo = { person_id: string; page_url: string; proof: string; state: string; at: string };
+export type Person = { photo?: Photo | null; id: string; org_id: string; name: string; title: string; channel: string | null; why: string; url: string | null; cell: string };
 export type Edge = { id: string; org_id: string; step: number; from_node: string; verb: string; to_node: string; state: string; note: string };
 export type Question = { id: string; org_id: string; org: string; kind: string; target: string | null; text: string; why: string; status: string; answer: Record<string, string> | null; answered_by: string | null; visibility: string | null };
 export type Action = { id: string; org_id: string; text: string; ask: string; caution: string; owner: string | null; due: string | null; status: string };
@@ -17,7 +19,7 @@ export type Offer = { id: string; label: string; kind: string; price: number; in
 export type KeyDate = { id: string; org_id: string | null; org: string | null; label: string; day: string; kind: string };
 export type Prospect = {
   id: string; name: string; kind: string; cohort: string; website: string | null; place: string | null; lat: number | null; lng: number | null; focus: string[]; need: string | null; decision: string;
-  ratings: Record<string, Rating>; lane: Lane; gates: Gate[]; amounts: (Amount & { cell: string })[]; size: ReturnType<typeof askSize>; people: Person[]; edges: Edge[]; claims: Claim[]; questions: Question[]; action: Action | null; offers: Offer[]; dates: KeyDate[]; history: Interaction[]; rank: number | null; rankReason: string;
+  ratings: Record<string, Rating>; lane: Lane; gates: Gate[]; amounts: (Amount & { cell: string })[]; size: ReturnType<typeof askSize>; people: Person[]; edges: Edge[]; claims: Claim[]; questions: Question[]; action: Action | null; offers: Offer[]; dates: KeyDate[]; history: Interaction[]; awards: Award[]; rank: number | null; rankReason: string;
 };
 
 const j = <T,>(rows: unknown[]) => rows as T[];
@@ -33,14 +35,14 @@ export const getProspects = cache(async (): Promise<Prospect[]> => {
   const q = await db(), sl = await getShortlist();
   // One connection, so these run in order; each is a small indexed read.
   const all = async <T,>(sql: string) => j<T>((await q.query(sql)).rows);
-  const orgs = await all<Prospect>("select * from org order by name");
-  const claims = await all<Claim>(`select c.id,c.revision,c.org_id,c.field,c.text,c.urls,c.cell,c.audience,s.title source,s.handling,to_char(s.checked_at,'YYYY-MM-DD') checked,
+  const orgs = await all<Prospect>("select * from org where merged_into is null order by name");
+  const claims = await all<Claim>(`select c.id,c.revision,c.org_id,c.field,c.text,c.urls,c.cell,c.audience,s.title source,s.handling,c.stale,c.origin,to_char(s.checked_at,'YYYY-MM-DD') checked,
     (select json_build_object('excerpt',x.excerpt,'revision',x.revision,'by',x.by_name) from clearance x where x.claim_id=c.id order by x.id desc limit 1) cleared
     from claim c join source s on s.id=c.source_id where c.current order by c.id`);
   const ratings = await all<{ org_id: string; criterion: string; value: Rating }>("select org_id,criterion,value from rating where current");
   const gates = await all<Gate & { org_id: string }>("select * from gate order by id");
   const amounts = await all<Amount & { org_id: string; cell: string }>("select * from amount order by id");
-  const people = await all<Person>("select * from person order by org_id,ord");
+  const photos = new Map((await getPhotos()).map((x) => [x.person_id, x])), people = (await all<Person>("select * from person order by org_id,ord")).map((x) => ({ ...x, photo: photos.get(x.id) ?? null })), awards = await getAwards();
   const edges = await all<Edge>("select * from edge order by org_id,step");
   const questions = await getQuestions();
   const actions = await all<Action>("select id,org_id,text,ask,caution,owner,to_char(due,'YYYY-MM-DD') due,status from action");
@@ -50,18 +52,20 @@ export const getProspects = cache(async (): Promise<Prospect[]> => {
     const g = by(gates, o.id), a = by(amounts, o.id), r = sl.rows.find((x) => x.orgId === o.id);
     return {
       ...o, ratings: Object.fromEntries(by(ratings, o.id).map((x) => [x.criterion, x.value])), gates: g, lane: laneFor(g), amounts: a, size: askSize(a), people: by(people, o.id), edges: by(edges, o.id),
-      claims: by(claims, o.id), questions: by(questions, o.id), action: by(actions, o.id)[0] ?? null, offers: by(offers, o.id), dates: by(dates, o.id), history: by(history, o.id), rank: r?.rank ?? null, rankReason: r?.reason ?? "",
+      claims: by(claims, o.id), questions: by(questions, o.id), action: by(actions, o.id)[0] ?? null, offers: by(offers, o.id), dates: by(dates, o.id), history: by(history, o.id), awards: by(awards, o.id), rank: r?.rank ?? null, rankReason: r?.reason ?? "",
     };
   });
 });
 
+export const getAwards = cache(async () => j<Award>((await (await db()).query("select id,recipient,funder,amount,year,purpose,url,by_name,org_id,candidate_id from award order by year desc nulls last,funder")).rows));
+export const getPhotos = cache(async () => j<Photo>((await (await db()).query("select person_id,page_url,proof,state,extract(epoch from at)::int::text as at from photo")).rows));
 export const getQuestions = cache(async () => {
   const q = await db();
-  return j<Question>((await q.query("select q.id,q.org_id,o.name org,q.kind,q.target,q.text,q.why,q.status,q.answer,q.answered_by,q.visibility from question q join org o on o.id=q.org_id order by q.id")).rows);
+  return j<Question>((await q.query("select q.id,q.org_id,o.name org,q.kind,q.target,q.text,q.why,q.status,q.answer,q.answered_by,q.visibility from question q join org o on o.id=q.org_id where o.merged_into is null order by q.id")).rows);
 });
 export const getDates = cache(async () => {
   const q = await db();
-  return j<KeyDate>((await q.query("select d.id,d.org_id,o.name org,d.label,to_char(d.day,'YYYY-MM-DD') as day,d.kind from key_date d left join org o on o.id=d.org_id order by d.day")).rows);
+  return j<KeyDate>((await q.query("select d.id,d.org_id,o.name org,d.label,to_char(d.day,'YYYY-MM-DD') as day,d.kind from key_date d left join org o on o.id=d.org_id where o.merged_into is null order by d.day")).rows);
 });
 
 /** Eligibility first, then the shortlist, then introductions, then sponsors. */
@@ -90,7 +94,7 @@ export const getCourse = cache(async () => {
 
 export const getCounts = cache(async () => {
   const ps = await getProspects(), course = await getCourse(), inst = ps.filter((p) => p.cohort === "institution");
-  return { longlist: inst.length, shortlist: inst.filter((p) => p.rank).length, deep: inst.filter((p) => p.claims.some((c) => c.field === "funds")).length, research: (await (await db()).query<{ n: number }>("select ((select count(*) from candidate where state='new')+(select count(*) from finding where state='new'))::int n")).rows[0].n, needs: (await getNeeds()).filter((x) => !x.closed).length, passed: course.filter((c) => c.state === "passed").length, course: course.length };
+  return { longlist: inst.length, shortlist: inst.filter((p) => p.rank).length, deep: inst.filter((p) => p.claims.some((c) => c.field === "funds")).length, research: (await (await db()).query<{ n: number }>("select ((select count(*) from candidate where state='new')+(select count(*) from finding where state='new')+(select count(*) from claim where current and stale is not null))::int n")).rows[0].n, needs: (await getNeeds()).filter((x) => !x.closed).length, passed: course.filter((c) => c.state === "passed").length, course: course.length };
 });
 
 export async function shortlistCheck(rows: Ranked[]) {
@@ -106,7 +110,7 @@ export type CandidateRow = { id: string; name: string; program: string | null; p
 export type FindingRow = { id: string; org_id: string; org: string; kind: string; quote: string; url: string; state: string; used_as: string | null; by_name: string | null; rank: number | null };
 export const getResearch = cache(async () => {
   const q = await db(), all = async <T,>(sql: string, a: unknown[] = []) => j<T>((await q.query(sql, a)).rows), sl = await getShortlist();
-  const cycles = await all<CycleRow>("select id,name,purpose,geography,focus,call_cap,minute_cap,cost_cap_cents,status,rubric,to_char(as_of,'YYYY-MM-DD') as day from cycle order by created_at desc"), cur = cycles[0]?.status === "active" ? cycles[0] : null;
+  const cycles = await all<CycleRow>("select id,name,purpose,geography,focus,call_cap,minute_cap,cost_cap_cents,status,rubric,to_char(as_of,'YYYY-MM-DD') as day from cycle where kind='round' order by created_at desc"), cur = cycles[0]?.status === "active" ? cycles[0] : null;
   const rank = new Map(sl.rows.map((r) => [r.orgId, r.rank]));
   const findings = (await all<FindingRow>("select f.id,f.org_id,o.name org,f.kind,f.quote,f.url,f.state,f.used_as,f.by_name from finding f join org o on o.id=f.org_id order by f.at,f.id")).map((f) => ({ ...f, rank: rank.get(f.org_id) ?? null }));
   const w: Record<string, number> = { conflict: 0, gone: 1, changed: 2, rule: 3, date: 4, amount: 5 };

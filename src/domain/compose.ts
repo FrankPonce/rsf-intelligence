@@ -18,11 +18,11 @@ type Gen = { key: string; heading: string; body: string; missing?: string; claim
 export function compose(p: Prospect, format: Format, actor: string): { sections: Gen[]; missing: string[] } {
   const audience = FORMATS.find((f) => f.key === format)!.audience;
   const usable = claimsFor(audience, p.claims), person = p.people[0], a = p.action;
-  const get = (...fields: string[]) => usable.filter((c) => fields.includes(c.id.split("/").pop()!));
+  const get = (...fields: string[]) => usable.filter((c) => fields.includes(c.field ?? c.id.split("/").pop()!));
   const list = (xs: string[]) => xs.map((x) => "• " + x.replace(/\n/g, " ")).join("\n");
   const out: Gen[] = [];
   if (audience === "external") {
-    const facts = get("funds", "framing", "precedent", "opening", "sponsor", "scale");
+    const facts = get("funds", "framing", "precedent", "opening", "sponsor", "scale", "web");
     const why: Gen = { key: "why", heading: format === "email" ? "Why we're writing" : "Why this fits", body: facts.map((f) => f.text).join(" "), claimIds: facts.map((f) => f.id), missing: facts.length ? undefined : "No facts are cleared for outside use yet. Clear at least one in the evidence panel." };
     const ask: Gen = { key: "ask", heading: "What we're asking", body: !a?.ask ? "" : format === "email" ? `We would like to ask for ${a.ask[0].toLowerCase()}${a.ask.slice(1)}` : a.ask, missing: a?.ask ? undefined : a?.status === "suppressed" ? "Staff said not to contact them." : "There is no approved ask yet. Answer the open staff question first." };
     if (format === "email") out.push(

@@ -67,14 +67,14 @@ export function checkShortlist(rows: Ranked[], candidates: Candidate[]) {
 }
 
 export type Audience = "internal" | "external";
-export type ClaimForUse = { id: string; text: string; audience: string; revision: number; cleared: { excerpt: string; revision: number } | null };
+export type ClaimForUse = { id: string; text: string; audience: string; revision: number; field?: string; stale?: string | null; cleared: { excerpt: string; revision: number } | null };
 
-/** Outside readers only get wording a named person cleared, for the exact revision they cleared. */
-export function claimsFor(audience: Audience, claims: ClaimForUse[]): { id: string; text: string }[] {
-  if (audience === "internal") return claims.map((c) => ({ id: c.id, text: c.text }));
+/** Outside readers only get wording a named person cleared, for the exact revision they cleared, while its source still stands. */
+export function claimsFor(audience: Audience, claims: ClaimForUse[]): { id: string; text: string; field?: string }[] {
+  if (audience === "internal") return claims.map((c) => ({ id: c.id, text: c.text, field: c.field }));
   return claims
-    .filter((c) => c.audience !== "confidential" && c.cleared && c.cleared.revision === c.revision)
-    .map((c) => ({ id: c.id, text: c.cleared!.excerpt }));
+    .filter((c) => c.audience !== "confidential" && !c.stale && c.cleared && c.cleared.revision === c.revision)
+    .map((c) => ({ id: c.id, text: c.cleared!.excerpt, field: c.field }));
 }
 
 export type SponsorAnswer = { participated: "yes" | "no" | "unsure"; followUp: "yes" | "no" | "unsure"; contribution?: string; coordinator?: string };

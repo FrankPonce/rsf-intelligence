@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import Pptx from "pptxgenjs";
+import { PdfDeck } from "./pdf";
 
 /** Deck styling after reggiestephens.org: black and red blocks, heavy uppercase headings, square corners. Impact and Arial ship with Office, so nothing needs installing. */
 export type Slide = { notes?: string } & (
@@ -19,8 +20,8 @@ export function fitSize(text: string, w: number, h: number, max: number, min = 1
   return min;
 }
 
-export async function deck(title: string, sub: string, slides: Slide[], wip: boolean, withCover = true) {
-  const P = (Pptx as unknown as { default?: typeof Pptx }).default ?? Pptx, x = new P();
+export async function deck(title: string, sub: string, slides: Slide[], wip: boolean, withCover = true, pdf = false) {
+  const P = (Pptx as unknown as { default?: typeof Pptx }).default ?? Pptx, x = (pdf ? new PdfDeck() : new P()) as InstanceType<typeof P>;
   x.layout = "LAYOUT_WIDE"; x.title = title;
   const relief = `image/jpeg;base64,${(await readFile(join(process.cwd(), "public/brand/relief-cover.jpg"))).toString("base64")}`;
   // RSF's own photos live outside the shared code. Without them the deck still works, on terrain and black.
@@ -28,7 +29,7 @@ export async function deck(title: string, sub: string, slides: Slide[], wip: boo
   const [action, player] = await Promise.all([photo("dunk.jpg"), photo("player.jpg")]);
   type S = ReturnType<typeof x.addSlide>;
   const box = (p: S, X: number, y: number, w: number, h: number, color: string, transparency = 0) => p.addShape("rect", { x: X, y, w, h, fill: { color, transparency }, line: { color, width: 0, transparency: 100 } });
-  const slashes = (p: S, X: number, y: number, h: number) => { for (let i = 0; i < 3; i++) p.addShape("parallelogram", { x: X + i * h * 0.5, y, w: h * 0.62, h, fill: { color: HOT }, line: { color: HOT, width: 0, transparency: 100 } }); };
+  const slashes = (p: S, X: number, y: number, h: number) => { for (let i = 0; i < 3; i++) p.addShape("parallelogram", { x: X + i * h * 0.5, y, w: h * 0.5, h, fill: { color: HOT }, line: { color: HOT, width: 0, transparency: 100 } }); };
   const head = (p: S, t: string, X: number, y: number, w: number, h: number, color: string, max: number) => p.addText(t.toUpperCase(), { x: X, y, w, h, margin: 0, fontFace: HEAD, fontSize: fitSize(t.toUpperCase(), w, h, max, 16, 0.56), color, valign: "top" });
   const text = (p: S, t: string, X: number, y: number, w: number, h: number, color: string, max: number, more: object = {}) => p.addText(t, { x: X, y, w, h, margin: 0, fontFace: BODY, fontSize: fitSize(t, w, h, max), color, valign: "top", ...more });
   const banner = (p: S, t: string) => { box(p, 0, 0, 13.333, 1.35, INK); box(p, 0, 1.35, 13.333, 0.09, HOT); head(p, t, 0.7, 0.36, 10.4, 0.75, "FFFFFF", 36); slashes(p, 11.75, 0.42, 0.55); };

@@ -8,7 +8,7 @@ import { EDGE_LABEL } from "@/domain/compose";
 import { ActionForm, Answer } from "./answer";
 import { day } from "@/domain/format";
 import { BY, Fold, Form, type FieldSpec } from "./form";
-import { KindIcon, Lane, Rate, send, useSend } from "./ui";
+import { Face, KindIcon, Lane, Rate, send, useSend } from "./ui";
 
 const FIELD: Record<string, string> = { notes: "Scoring notes", news: "Recent news", funds: "What they fund", scale: "Giving scale", precedent: "Similar grants made", opening: "Why now", link: "Existing link to RSF", contacts: "Contact research", framing: "Framing", sponsor: "Event association", web: "From a web page" };
 
@@ -16,9 +16,10 @@ export function ClaimCard({ c, clear = true }: { c: Claim; clear?: boolean }) {
   const [open, setOpen] = useState(false), { busy, run, status } = useSend(), fresh = c.cleared && c.cleared.revision === c.revision;
   return <div className="claim">
     <strong>{FIELD[c.field] ?? c.field}</strong><p className="pre">{c.text}</p>
+    {c.stale && <Recheck c={c} />}
     <p className="src">{c.source}, {c.cell}. Checked {day(c.checked)}.{c.revision > 1 && ` Revision ${c.revision}.`} {c.urls.map((u, i) => <span key={u}><a href={u} target="_blank" rel="noreferrer">{new URL(u).hostname.replace("www.", "")}</a>{i < c.urls.length - 1 ? ", " : ""}</span>)}</p>
     {c.cleared && <p className="small">{fresh ? <><span className="tag green">Cleared for outside use</span> “{c.cleared.excerpt}” ({c.cleared.by})</> : <span className="tag sand">Changed since it was cleared</span>}</p>}
-    {clear && !open && <div><button className="btn small" onClick={() => setOpen(true)}>{c.cleared ? "Change cleared wording" : "Clear wording for outside use"}</button></div>}
+    {clear && !open && !c.stale && c.audience !== "confidential" && <div><button className="btn small" onClick={() => setOpen(true)}>{c.cleared ? "Change cleared wording" : "Clear wording for outside use"}</button></div>}
     {open && <form className="stack" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); run(async () => { await send("POST", `clearance/${c.id}`, { excerpt: f.get("excerpt"), by: f.get("by"), revision: c.revision }); return "Wording cleared"; }).then((ok) => ok && setOpen(false)); }}>
       <label className="f">Exact wording an outside reader may see<textarea name="excerpt" rows={3} required defaultValue={fresh ? c.cleared!.excerpt : ""} placeholder="Rewrite the research note as a sentence you would send" /></label>
       <label className="f">Cleared by<input name="by" required /></label>
@@ -26,6 +27,9 @@ export function ClaimCard({ c, clear = true }: { c: Claim; clear?: boolean }) {
     {status}
   </div>;
 }
+
+/** Shown when the source moved. Until someone answers, this fact stays out of anything sent outside RSF. */
+export const Recheck = ({ c }: { c: Pick<Claim, "id" | "text" | "revision" | "stale"> }) => <div className="note stack" style={{ gap: 8 }}><strong>Check this again</strong><p>{c.stale}</p><Fold label="Answer"><Form path={`facts/${c.id}`} submit="Save" extra={{ revision: c.revision }} fields={[{ name: "to", label: "Does it still hold?", type: "pick", options: [["right", "Still right"], ["change", "Correct it"]] }, { name: "text", label: "What is true now", type: "area", rows: 3, value: c.text, show: (v) => v.to === "change" }, BY]} /></Fold></div>;
 
 /** A closed card still says the one thing that matters; opening it shows the rest. */
 function Card({ icon: I, title, tag, sand, peek, open, children }: { icon: LucideIcon; title: string; tag?: string; sand?: boolean; peek?: string; open?: boolean; children: React.ReactNode }) {
@@ -48,12 +52,12 @@ export function Dossier({ p, onClose }: { p: Prospect; onClose?: () => void }) {
       <div className="name"><i><KindIcon kind={p.kind} size={22} /></i><h2 tabIndex={-1} id="dossier-title">{p.name}</h2></div>
     </div>
     <div className="body">
-      <div className="row meta">{p.place && <span><MapPin size={15} aria-hidden />{p.place}</span>}<span style={{ textTransform: "capitalize" }}><KindIcon kind={p.kind} size={15} />{p.cohort === "sponsor" ? "Past event logo" : p.kind}</span>{p.rank && <span className="tag solid">Priority {p.rank}</span>}</div>
+      <div className="row meta">{p.place && <span><MapPin size={15} aria-hidden />{p.place}</span>}<span style={{ textTransform: "capitalize" }}><KindIcon kind={p.kind} size={15} />{p.cohort === "sponsor" ? "Past event logo" : p.kind === "individual" ? "Individual donor" : p.kind}</span>{p.rank && <span className="tag solid">Priority {p.rank}</span>}</div>
       <div className="row tags">{inst && <Lane lane={p.lane} />}{p.focus.map((f) => <span className="tag" key={f}>{f}</span>)}</div>
-      {inst && <p>Could support <b>{(p.need ?? "a program not set yet").toLowerCase()}</b>. Ask: <b>{p.size.text.toLowerCase()}</b>.</p>}
+      {(inst || p.kind === "individual") && <p>Could support <b>{(p.need ?? "a program not set yet").toLowerCase()}</b>. Ask: <b>{p.size.text.toLowerCase()}</b>.</p>}
       {a && <Card icon={Target} title="Next step" tag={a.owner ?? (a.status === "waiting" || a.status === "suppressed" ? undefined : "No owner")} peek={a.text} open={!inst}><strong>{a.text}</strong>{a.ask && <p>{a.ask}</p>}{a.caution && <p className="small mute">{a.caution}</p>}<ActionForm key={a.status + a.owner + a.due} {...a} /></Card>}
-      {inst && <Card icon={Users} title="People and route" tag={lead ? `${p.people.length} named` : "No contact"} sand={!lead} peek={lead ? `${lead.name}, ${lead.title}${route ? `. Through ${route}` : ""}` : route ? `Through ${route}` : "This would be direct outreach"}>
-        {p.people.map((x) => <div key={x.id}><strong>{x.name}</strong>, {x.title}<p className="small mute">{x.why} {x.channel}</p></div>)}
+      {(inst || p.kind === "individual") && <Card icon={Users} title="People and route" tag={lead ? `${p.people.length} named` : "No contact"} sand={!lead} peek={lead ? `${lead.name}, ${lead.title}${route ? `. Through ${route}` : ""}` : route ? `Through ${route}` : "This would be direct outreach"}>
+        {p.people.map((x) => <div key={x.id} className="who-row"><Face x={x} /><div><strong>{x.name}</strong>, {x.title}<p className="small mute">{x.why} {x.channel}</p></div></div>)}
         {p.edges.map((e) => <div key={e.id} className={`edge ${e.state}`}><span>{e.from_node} <em>{e.verb}</em> {e.to_node}</span><span className="small mute">{EDGE_LABEL[e.state]}{e.note && `. ${e.note}`}</span></div>)}
         {!p.edges.length && <p className="mute">No existing link to RSF was found. This would be direct outreach.</p>}
         <Fold label="Add a person"><Form path={`people/${p.id}`} submit="Add person" fields={PERSON} /></Fold>
@@ -66,8 +70,9 @@ export function Dossier({ p, onClose }: { p: Prospect; onClose?: () => void }) {
         {!!p.gates.length && <strong>Eligibility rules</strong>}
         {p.gates.map((g) => <div key={g.id}><span className={`tag ${g.state === "pass" ? "green" : g.state === "fail" ? "red" : "sand"}`}>{g.state === "pass" ? "Met" : g.state === "fail" ? "Not met" : "To confirm"}</span> {g.rule}<p className="small mute">{g.origin === "staff" ? g.basis : `“${g.basis}” (${g.cell})`}</p></div>)}
       </Card>}
-      <Card icon={FileText} title="Evidence" tag={`${p.claims.length} ${p.claims.length === 1 ? "source" : "sources"}`} peek={inst ? `${p.size.basis}. Mission ${(p.ratings.mission ?? "unknown").toLowerCase()}, geography ${(p.ratings.geography ?? "unknown").toLowerCase()}` : p.offers.length ? `${p.offers[0].year} event prices and flyer` : p.claims[0]?.text ?? "No research recorded yet"}>
+      <Card icon={FileText} title="Evidence" sand={p.claims.some((c) => c.stale)} tag={p.claims.some((c) => c.stale) ? `${p.claims.filter((c) => c.stale).length} to recheck` : `${p.claims.length} ${p.claims.length === 1 ? "source" : "sources"}`} peek={inst ? `${p.size.basis}. Mission ${(p.ratings.mission ?? "unknown").toLowerCase()}, geography ${(p.ratings.geography ?? "unknown").toLowerCase()}` : p.offers.length ? `${p.offers[0].year} event prices and flyer` : p.claims[0]?.text ?? "No research recorded yet"}>
         {inst && <><p>{p.size.basis}.</p><strong>Seven ratings</strong><div style={{ display: "grid", gap: 6 }}>{CRITERIA.map((c) => <div className="row between" key={c.key}><span>{c.label}</span><Rate v={p.ratings[c.key]} /></div>)}<p className="small mute">{p.decision}</p></div><Fold label="Change a rating"><Form path={`ratings/${p.id}`} submit="Save rating" fields={RATE} /></Fold></>}
+        {!!p.awards.length && <div><strong>Grants to similar nonprofits</strong><ul className="list tight">{p.awards.map((w) => <li key={w.id}><span>{w.recipient}{w.year ? `, ${w.year}` : ""}: {w.amount ? `$${w.amount.toLocaleString()}` : "amount not listed"}{w.purpose && `, for ${w.purpose}`}</span><a className="small mute" href={w.url} target="_blank" rel="noreferrer">{new URL(w.url).hostname.replace("www.", "")}</a></li>)}</ul></div>}
         {p.offers.map((o) => <div key={o.id}><strong>{o.label}: ${o.price.toLocaleString()} ({o.year} only)</strong><p className="small mute">{o.kind === "entry" ? "Player ticket. " : "Sponsorship. "}{o.includes}.</p></div>)}
         {p.claims.map((c) => <ClaimCard c={c} key={c.id + c.revision} />)}{!p.claims.length && <p className="mute">No research recorded yet.</p>}
       </Card>

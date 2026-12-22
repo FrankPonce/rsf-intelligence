@@ -6,16 +6,22 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { DATASET } from "@/db/client";
 import { getCounts } from "@/db/queries";
+import { cookies } from "next/headers";
+import { HOSTED } from "./guard";
+import { same, sign } from "@/proxy";
+import { startClock } from "@/research/engine";
 import { Sidebar } from "@/components/sidebar";
 
 export const metadata: Metadata = { title: "RSF Intelligence", description: "Who RSF should approach next, and why", robots: "noindex" };
 export const dynamic = "force-dynamic";
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const counts = await getCounts();
+  // The passcode page shares this layout, so nothing is read from the database until someone is in.
+  if (HOSTED && !same((await cookies()).get("rsf")?.value ?? "", sign(process.env.RSF_PASSCODE ?? crypto.randomUUID()))) return <html lang="en"><body suppressHydrationWarning>{children}</body></html>;
+  const counts = await getCounts(); startClock();
   return (
     <html lang="en">{/* Browser extensions add classes to body before React loads; that is not an app error. */}<body suppressHydrationWarning>
-      <div className="shell"><Sidebar counts={counts} demo={DATASET === "demo"} /><main className="main">{children}</main></div>
+      <div className="shell"><Sidebar counts={counts} demo={DATASET === "demo"} hosted={HOSTED} /><main className="main">{children}</main></div>
     </body></html>
   );
 }

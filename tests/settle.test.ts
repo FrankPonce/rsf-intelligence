@@ -49,7 +49,7 @@ describe("what the funder says about time and programs", () => {
 describe("the label on each funder", () => {
   const g = (state: Gate["state"], x: Partial<Gate> = {}) => ({ ...gate("A rule"), state, ...x });
   it("says when, whether, or what to ask", () => {
-    expect(standing([g("pass")], T).text).toBe("Good to go"); expect(standing([g("pass"), g("pass", { day: "2027-06-01", edge: "closes" })], T).text).toBe("Due Jun 1"); expect(standing([g("pass", { day: "2027-02-01", edge: "opens", whole: true })], T).text).toBe("Opens Feb 2027");
+    expect(standing([g("pass")], T).text).toBe("Find the way in"); expect(standing([{ rule: "Applications accepted online", state: "pass" }], T).text).toBe("Good to go"); expect(standing([g("pass"), g("pass", { day: "2027-06-01", edge: "closes" })], T).text).toBe("Due Jun 1"); expect(standing([g("pass", { day: "2027-02-01", edge: "opens", whole: true })], T).text).toBe("Opens Feb 2027");
     expect(standing([g("fail", { how: "invited" })], T).key).toBe("intro"); expect(standing([g("fail")], T).key).toBe("no"); expect(standing([g("pass"), g("unresolved")], T)).toMatchObject({ key: "ask", tone: "" }); expect(standing([], T).key).toBe("ask");
   });
 });

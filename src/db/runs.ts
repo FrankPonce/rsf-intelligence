@@ -28,9 +28,11 @@ async function read() {
 }
 
 const urls = (xs: Fact[]) => [...new Set(xs.map((x) => x.url))].slice(0, 6);
-export async function putGate(q: Db, org: string, name: string, g: Cand["gates"][number]) {
+/** The page behind a rule, so whoever acts on it can open it. */
+const decides = (g: Cand["gates"][number], facts: Fact[]) => facts.find((f) => g.facts.includes(f.id))?.url ?? null;
+export async function putGate(q: Db, org: string, name: string, g: Cand["gates"][number], facts: Fact[] = []) {
   const id = `${org}/gate/${slug(g.rule).slice(0, 80)}`;
-  await q.query("insert into gate(id,org_id,rule,state,origin,basis,cell,how,day,edge,whole,step) values($1,$2,$3,$4,'research',$5,'Research round',$6,$7,$8,$9,$10) on conflict do nothing", [id, org, g.rule, g.state, g.reason, g.how ?? null, g.day ?? null, g.edge ?? null, g.whole ?? false, g.step ?? null]);
+  await q.query("insert into gate(id,org_id,rule,state,origin,basis,cell,how,day,edge,whole,step,src) values($1,$2,$3,$4,'research',$5,'Research round',$6,$7,$8,$9,$10,$11) on conflict(id) do update set state=excluded.state,basis=excluded.basis,how=excluded.how,day=excluded.day,edge=excluded.edge,whole=excluded.whole,step=excluded.step,src=excluded.src,checked_at=now() where gate.origin='research'", [id, org, g.rule, g.state, g.reason, g.how ?? null, g.day ?? null, g.edge ?? null, g.whole ?? false, g.step ?? null, decides(g, facts)]);
   if (g.state === "unresolved") await q.query("insert into question(id,org_id,kind,target,text,why) values($1,$2,'gate',$3,$4,$5) on conflict do nothing", [`q/${id}`, org, id, g.step || `Can RSF confirm: ${g.rule}?`, g.reason || `${name} is waiting on this.`]);
 }
 export async function putPeople(q: Db, org: string, c: Pick<Cand, "facts" | "dossier">) {
@@ -48,14 +50,18 @@ export async function putLinks(q: Db, org: string, c: Pick<Run["cands"][number],
 /** Fills gaps in the longlist and the course files. It never changes a rating, the order of the shortlist, or anything a person wrote. */
 async function fill(q: Db, r: Run) {
   const sum = { rules: 0, open: 0, people: 0, sizes: 0, notes: 0 }, one = async <T,>(sql: string, a: unknown[] = []) => (await q.query<T>(sql, a)).rows, day = r.ended!.slice(0, 10);
+  // Rules that came from RSF's own notes are named in every round, which is how they are told apart from ones research wrote.
+  const rsfs = new Set((await one<{ data: Run }>("select data from intel")).flatMap((x) => x.data.cands.flatMap((c) => [...(c.asks ?? []).map((a) => a.id), ...c.gates.flatMap((g) => g.id ?? [])])));
   for (const c of r.cands.filter((x) => x.org)) {
     const org = c.org!, o = (await one<{ name: string }>("select name from org where id=$1 and cohort='institution' and merged_into is null", [org]))[0]; if (!o) continue;
     for (const g of c.gates.filter((x) => x.id)) {
-      const { affectedRows } = await q.query("update gate set state=$2,origin='research',basis=$3,cell='Research round',how=$4,day=$5,edge=$6,whole=$7,step=$8,checked_at=now() where id=$1 and origin<>'staff' and (state='unresolved' or origin='research')", [g.id, g.state, g.reason, g.how ?? null, g.day ?? null, g.edge ?? null, g.whole ?? false, g.step ?? null]); if (!affectedRows) continue;
+      const { affectedRows } = await q.query("update gate set state=$2,origin='research',basis=$3,cell='Research round',how=$4,day=$5,edge=$6,whole=$7,step=$8,src=$9,checked_at=now() where id=$1 and origin<>'staff' and (state='unresolved' or origin='research')", [g.id, g.state, g.reason, g.how ?? null, g.day ?? null, g.edge ?? null, g.whole ?? false, g.step ?? null, decides(g, c.facts)]); if (!affectedRows) continue;
       if (g.state === "unresolved") { sum.open++; if (g.step) await q.query("update question set text=$2 where target=$1 and status='open'", [g.id, g.step]); }
       else { sum.rules++; await q.query("update question set status='answered',answer=$2,answered_by=$3,visibility='internal',answered_at=now() where target=$1 and status='open'", [g.id, JSON.stringify({ result: g.state, evidence: `${g.reason}${g.step ? ` ${g.step}` : ""}` }), RESEARCH]); }
     }
-    await putLinks(q, org, c); const had = c.gates.some((g) => g.id); for (const g of c.gates.filter((x) => !x.id && !(had && x.state === "pass" && (!x.how || x.how === "proof")))) await putGate(q, org, o.name, g);
+    // What this round no longer says goes, so an answer that was wrong last time cannot linger beside the right one. Rules RSF wrote stay.
+    const keep = c.gates.map((g) => g.id ?? `${org}/gate/${slug(g.rule).slice(0, 80)}`); for (const g of await one<{ id: string }>("select id from gate where org_id=$1 and origin='research' and cell='Research round'", [org])) if (!keep.includes(g.id) && !rsfs.has(g.id)) { await q.query("delete from question where target=$1 and status='open'", [g.id]); await q.query("delete from gate where id=$1", [g.id]); }
+    await putLinks(q, org, c); const had = c.gates.some((g) => g.id); for (const g of c.gates.filter((x) => !x.id && !(had && x.state === "pass" && (!x.how || x.how === "proof")))) await putGate(q, org, o.name, g, c.facts);
     await q.query("update org set website=coalesce(website,$2),place=coalesce(place,$3) where id=$1", [org, c.site, c.city || null]);
     if (!(await one("select 1 from person where org_id=$1", [org])).length) { await putPeople(q, org, c); sum.people++; }
     const chief = c.dossier?.person; if (chief) for (const p of await one<{ id: string; name: string; why: string }>("select id,name,why from person where org_id=$1 and origin='import'", [org])) if (p.name.toLowerCase() === chief.name.toLowerCase() && sentences(p.why) < 2) await q.query("update person set why=$2,origin='research' where id=$1", [p.id, plain(chief.why)]);

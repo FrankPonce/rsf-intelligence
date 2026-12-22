@@ -9,6 +9,14 @@ A read-only copy for RSF, behind a passcode. Changes made here do not appear the
 
 It needs `RSF_HOSTED=1` and `RSF_PASSCODE` set in Vercel. A link ending in `/login#passcode` signs in by itself, so treat that link like a key. To shut everyone out, change `RSF_PASSCODE` and deploy again. Deploy from this folder, not from GitHub: the private database is not in the repository.
 
+## The open demo
+
+[rsf-intelligence-demo.vercel.app](https://rsf-intelligence-demo.vercel.app) needs no passcode because it holds only the fictional records. It is a separate Vercel project with `RSF_HOSTED=1` and `RSF_PUBLIC=1`. In that mode the app opens `hosted/demo.tar.gz` and nothing else.
+
+1. Run `npm run hosted:demo`
+2. Copy the project to a clean folder without `data/` and without `hosted/db.tar.gz`
+3. Deploy from that folder
+
 Pushing to GitHub does not deploy. Those builds would have no database, so `vercel.json` turns them off.
 
 ## Ready to go, and AI wording

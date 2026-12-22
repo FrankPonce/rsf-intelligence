@@ -20,11 +20,13 @@ export function sameGroup(a: string, b: string) {
   if (x.length < 4 || y.length < 4 || vague(x) || vague(y)) return false; if (x === y) return true;
   const [s, l] = x.length < y.length ? [x, y] : [y, x]; return !CHAINS.test(s) && (s.includes(" ") || s.length > 7) && l.startsWith(s + " ");
 }
+/** Being written about is not knowing someone. A story counts only when it names who could make the introduction. */
+const PRESS = /\b(news(paper| outlet| site| station)?|article|featured|interview(ed)?|profiled?|reporter|magazine|podcast|press|story (on|about)|covered)\b/i;
 const usd = (n: number) => "$" + n.toLocaleString("en-US"), end = (t: string) => t.replace(/[.\s]*$/, ".");
 
 /** Every way from RSF to one funder, best first. Boards say which groups a person sits on. */
 export function trace(f: Near, net: Tie[], boards: Map<string, { org: string; title: string; url: string }[]>): Link[] {
-  const out: Link[] = [], src = (...u: (string | null | undefined)[]) => [...new Set(u.filter((x): x is string => !!x))], groups = net.filter((t) => t.kind === "org"), mine = net.filter((t) => t.kind === "person"), find = (n: string) => groups.filter((t) => sameGroup(t.name, n)).sort((a, b) => Number(b.sure) - Number(a.sure))[0];
+  const out: Link[] = [], src = (...u: (string | null | undefined)[]) => [...new Set(u.filter((x): x is string => !!x))], groups = net.filter((t) => t.kind === "org" && !(t.from === "site" && PRESS.test(t.text))), mine = net.filter((t) => t.kind === "person"), find = (n: string) => groups.filter((t) => sameGroup(t.name, n)).sort((a, b) => Number(b.sure) - Number(a.sure))[0];
   const add = (l: Link) => { if (!out.some((x) => x.path.join() === l.path.join())) out.push(l); }, us = (t: Tie) => (t.sure ? "documented" : "possible") as Link["state"];
   const d = find(f.name); if (d) add({ path: ["RSF", f.name], state: us(d), way: "direct", note: end(d.text), urls: src(d.url) });
   const people = f.people.filter((p, i, a) => p.name.trim().includes(" ") && a.findIndex((y) => personKey(y.name) === personKey(p.name)) === i);

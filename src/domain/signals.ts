@@ -1,0 +1,78 @@
+/** Reasons to get in touch now: a birthday coming up, something they said they care about, an event that works. No I/O. */
+import { entityKey } from "./research";
+export type SignalKind = "milestone" | "interest" | "took part" | "gives" | "change" | "event";
+/** `stated` means they said it themselves or their own site did. Being seen at an event once is only "took part". */
+export type Signal = { id: string; kind: SignalKind; text: string; quote: string; url: string; read: string; year: number | null; person: string | null; stated: boolean };
+export const SIGNALS: Record<SignalKind, string> = { milestone: "Anniversary", interest: "Cares about", "took part": "Took part in", gives: "Already gives", change: "What is new", event: "Their event" };
+
+const s = (v: unknown, n = 300) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""), flat = (t: string) => t.normalize("NFKC").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
+/** Family, faith, health, politics and home life are nobody's business here, even when a page prints them. */
+export const PRIVATE = /\b(wife|husband|spouse|partner of \d+ years|married|divorc\w*|son|sons|daughters?|children|grand(children|kids|son|daughter)|pregnan\w*|church|synagogue|mosque|temple|faith|christian|catholic|jewish|muslim|religio\w*|bible|pray\w*|cancer|diagnos\w*|illness|disease|surgery|disabilit\w*|depress\w*|addict\w*|recovery from|died|death|passed away|republican|democrat\w*|campaign for|voted|gay|lesbian|lives (in|on|with)|home address|net worth|arrest\w*|lawsuit)\b/i;
+const FOUNDED = /\b(?:founded|established|started|began|incorporated|formed|created|opened|since|serving [\w ,]{0,40} since)\b[^.]{0,40}?\b(1[89]\d\d|20[012]\d)\b/i;
+export const foundedIn = (t: string) => { const m = t.match(FOUNDED); return m ? Number(m[1]) : null; };
+/** The next birthday people really mark: every tenth, every twenty-fifth, and the fifteenth. */
+export function milestone(year: number, today: string): { n: number; year: number } | null { const y0 = Number(today.slice(0, 4)) + (today.slice(5) > "10-01" ? 1 : 0); for (let y = y0; y <= y0 + 1; y++) { const n = y - year; if (n >= 10 && (n % 10 === 0 || n % 25 === 0 || n === 15)) return { n, year: y }; } return null; }
+export const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+
+/** One suggested signal, kept only if the page says it word for word, about this organization or this person. */
+export function provenSignal(r: Record<string, unknown>, page: { url: string; text: string; read: string }, org: string, people: string[], own: boolean, id: string): Signal | { why: string } {
+  const kind = (r.kind === "founded" ? "milestone" : r.kind === "took_part" ? "took part" : r.kind) as SignalKind, quote = s(r.quote, 500), text = s(r.text, 240), body = flat(page.text), at = body.indexOf(flat(quote)); if (!(kind in SIGNALS) || quote.length < 12 || text.length < 8) return { why: "incomplete" };
+  if (at < 0) return { why: "quote is not on the page" }; if (PRIVATE.test(`${quote} ${text}`)) return { why: "private" };
+  for (const y of text.match(/\d[\d,]*/g) ?? []) if (!flat(quote).includes(y)) return { why: "number is not in the quote" };
+  const near = body.slice(Math.max(0, at - 700), at + flat(quote).length + 200), name = s(r.name, 80), known = name ? people.find((p) => flat(p) === flat(name)) ?? (body.includes(flat(name)) ? name : null) : null;
+  // The passage itself has to be about them. A name somewhere else on the page is not enough.
+  if (name && (!known || !near.includes(flat(name).split(" ").at(-1)!))) return { why: "the person is not named near it" };
+  // "Committed to improving lives" is on every staff page. And a founder who died is not somebody to go fishing with.
+  if (kind === "interest" && (/\b(improv\w* lives|better lives|strengthen\w* (the |our |local )?communit|making a difference|giving back|serving (the|our|her|his|their) communit)/i.test(quote) || (/\b(was|were|had|shared|loved|enjoyed)\b/i.test(quote) && !/\b(is|are|loves?|enjoys?|serves|plays|coaches|runs)\b/i.test(quote)))) return { why: "not a real interest" };
+  if (!name && ["interest", "took part"].includes(kind)) return { why: "no person" };
+  // Old news is not news. A change needs to be from this year or last, when it gives a year at all.
+  const years = (`${quote} ${text}`.match(/\b(19|20)\d\d\b/g) ?? []).map(Number); if (kind === "change" && years.length && Math.max(...years) < Number(page.read.slice(0, 4)) - 1) return { why: "old news" };
+  const words = entityKey(org).split(" ").filter((w) => w.length > 3).slice(0, 2); if (!own && !words.every((w) => near.includes(w))) return { why: "not about them" };
+  const year = kind === "milestone" ? foundedIn(quote) : null; if (kind === "milestone" && (!year || !(own && /\b(we|our|us|the (company|foundation|organization|firm|club|bank|credit union))\b/i.test(quote)) && !words.every((w) => flat(quote).includes(w)))) return { why: "no founding year" };
+  return { id, kind, text, quote, url: page.url, read: page.read, year, person: known, stated: kind !== "took part" && (own || /["“”]|\b(says?|said|loves?|enjoys?|passion\w*|avid)\b/i.test(quote)) };
+}
+
+export type Held = { name: string; org: string; took: number; cost: number; year: string; url: string };
+const TYPES: [string, RegExp][] = [["Golf tournament", /golf/i], ["Run, walk or ride", /\b(run|walk|race|5k|10k|ride|marathon|triathlon|jog)\b/i], ["Dinner or gala", /gala|dinner|ball\b|banquet|feast|luncheon|breakfast|brunch|barbecue|bbq|crab/i], ["Auction", /auction/i], ["Food or wine festival", /wine|beer|food|chili|festival|taste|fair\b/i], ["Fishing or boating", /fish|boat|regatta|sail/i], ["Concert or show", /concert|music|show|theat|film|comedy/i], ["Tournament or games", /tournament|bowling|poker|casino|bingo|game|cup\b/i]];
+export const eventType = (name: string) => TYPES.find(([, r]) => r.test(name))?.[0] ?? null;
+const mid = (x: number[]) => { const a = [...x].sort((p, q) => p - q); return a[Math.floor(a.length / 2)]; };
+export type EventRow = { type: string; count: number; kept: number; share: number; best: Held[] };
+/** What groups like RSF really kept from each kind of event. The middle one, so one huge gala does not set the bar. */
+export function eventTable(held: Held[]): EventRow[] {
+  const by = new Map<string, Held[]>(); for (const h of held) { const t = eventType(h.name); if (t && h.took >= 1000) by.set(t, [...(by.get(t) ?? []), h]); }
+  return [...by].filter(([, v]) => v.length >= 3).map(([type, v]) => ({ type, count: v.length, kept: Math.round(mid(v.map((h) => h.took - h.cost)) / 100) * 100, share: Math.round(mid(v.map((h) => h.cost / h.took)) * 100), best: [...v].sort((a, b) => b.took - b.cost - (a.took - a.cost)).slice(0, 3) })).sort((a, b) => b.kept - a.kept);
+}
+
+export type Part = { key: string; label: string; weight: number; value: number; why: string };
+export const PARTS: Record<string, [string, number]> = { money: ["What it could bring", 20], doable: ["RSF can do it", 20], mission: ["Fits RSF's work", 15], people: ["A way to the right person", 15], timing: ["Why now", 10], proof: ["How much is known", 10], lasting: ["Could last", 10] };
+/** Seven plain questions, added up. It says what to look at first. It is not a chance of getting the money. */
+export function priority(x: { max: number | null; funders: number; mission?: string; hours: number; unasked: number; fresh: boolean; event: boolean; warm: "direct" | "step" | "none"; named: boolean; day: string | null; signal: boolean; unknown: number; conditions: number; precedents: number; repeat: boolean }, today: string): { total: number; parts: Part[] } {
+  const clip = (n: number) => Math.max(0, Math.min(100, Math.round(n))), days = x.day ? (Date.parse(x.day) - Date.parse(today)) / 864e5 : null, usd = (n: number) => "$" + n.toLocaleString("en-US");
+  const v: Record<string, [number, string]> = {
+    money: [clip((x.max ? 28 * (Math.log10(x.max) - 2.4) + 20 : 30) + (x.funders > 1 ? 12 : 0)), x.max ? `Up to ${usd(x.max)} from one funder${x.funders > 1 ? `, and ${x.funders} could pay` : ""}` : "No gift size is known"],
+    doable: [clip(108 - x.hours * 0.75 - x.unasked * 10 - (x.fresh ? 8 : 0) - (x.event ? 15 : 0)), `About ${x.hours} hours at most${x.unasked ? `, and ${x.unasked === 1 ? "a partner" : `${x.unasked} partners`} to ask` : ""}`],
+    mission: [{ Strong: 95, Partial: 60, Unknown: 35, Weak: 15 }[x.mission ?? "Unknown"] ?? 35, { Strong: "They pay for work like RSF's", Partial: "Part of what they pay for", Unknown: "Not clear what they pay for", Weak: "Not what they usually pay for" }[x.mission ?? "Unknown"] ?? ""],
+    people: [clip((x.warm === "direct" ? 75 : x.warm === "step" ? 50 : 15) + (x.named ? 25 : 0)), `${x.warm === "direct" ? "RSF already knows them" : x.warm === "step" ? "Someone RSF knows can introduce them" : "No shared contact found"}${x.named ? ", and there is a name to write to" : ""}`],
+    timing: [clip((days !== null && days > 10 ? (days <= 150 ? 80 : 55) : 25) + (x.signal ? 20 : 0)), days !== null && days > 10 ? (days <= 150 ? "A date in the next few months" : "A date later in the year") : x.signal ? "Something they said or are celebrating" : "No date to work toward"],
+    proof: [clip(100 - (x.conditions ? (x.unknown / x.conditions) * 70 : 60) - (x.precedents ? 0 : 20)), x.unknown ? `${x.unknown} thing${x.unknown > 1 ? "s" : ""} nobody has confirmed` : "Every rule has an answer on file"],
+    lasting: [clip((x.repeat ? 70 : 45) + (x.funders > 1 ? 20 : 0) + (x.event ? 0 : 10)), x.repeat ? "They give every year" : "Not known if they give again"],
+  };
+  const parts = Object.entries(PARTS).map(([key, [label, weight]]) => ({ key, label, weight, value: v[key][0], why: v[key][1] })); return { total: Math.round(parts.reduce((a, p) => a + p.value * p.weight, 0) / 100), parts };
+}
+const RIGHT = [/communit|philanthrop|grant|giving|charitable|social impact|foundation (director|manager)|partnership/i, /executive director|program (director|officer|manager)|contact for grant/i, /president|chief executive|\bceo\b|owner|founder/i, /director|manager|secretary|trustee|chair/i];
+/** The person whose job this is, not the most famous name. When the rules or the first question name somebody, it is them. */
+export const rightPerson = <T extends { title: string; email?: string; name?: string }>(xs: T[], said = ""): T | null => xs.filter((x) => x.name && x.name.length > 5 && said.includes(x.name)).sort((a, b) => said.indexOf(a.name!) - said.indexOf(b.name!))[0] ?? [...xs].map((x) => ({ x, n: RIGHT.findIndex((r) => r.test(x.title)) })).filter((y) => y.n >= 0).sort((a, b) => a.n - b.n || Number(!!b.x.email) - Number(!!a.x.email))[0]?.x ?? null;
+
+type Gift = { to: string; amount: number };
+export type Habits = { newcomers: number; of: number; first: number | null; again: number | null; trend: number | null; year: string; text: string };
+/** Two years of gifts side by side: do they ever take on somebody new, what does a first gift look like, and is the total growing? */
+export function habits(now: { grants: Gift[]; total: number; period: string }, before: { grants: Gift[]; total: number; period: string }): Habits | null {
+  const had = new Set(before.grants.map((g) => entityKey(g.to))), sum = new Map<string, number>(); for (const g of now.grants) sum.set(entityKey(g.to), (sum.get(entityKey(g.to)) ?? 0) + g.amount); if (sum.size < 5 || had.size < 5) return null;
+  const all = [...sum], fresh = all.filter(([k]) => !had.has(k)).map(([, v]) => v), old = all.filter(([k]) => had.has(k)).map(([, v]) => v), first = fresh.length >= 3 ? mid(fresh) : null, again = old.length >= 3 ? mid(old) : null, trend = before.total > 0 ? Math.round((now.total / before.total - 1) * 100) : null, usd = (n: number) => "$" + n.toLocaleString("en-US");
+  return { newcomers: fresh.length, of: all.length, first, again, trend, year: now.period.slice(0, 4), text: [`${fresh.length} of the ${all.length} groups they paid in ${now.period.slice(0, 4)} were not paid the year before.`, first ? `A first gift was usually around ${usd(first)}${again && again > first * 1.2 ? `, and groups they already knew got around ${usd(again)}` : ""}.` : "", trend !== null && Math.abs(trend) >= 10 ? `Their giving ${trend > 0 ? "grew" : "fell"} ${Math.abs(trend)}% in a year.` : ""].filter(Boolean).join(" ") };
+}
+
+const TOPICS = { golf: ["Golf", /\bgolf\w*/i], chess: ["Chess", /\bchess\b/i], fishing: ["Fishing", /\bfish(ing|es|erman)\b|\bangl(er|ing)\b/i], swimming: ["Swimming", /\bswim\w*|\bsurf(s|ing|er)\b/i], hiking: ["Hiking", /\bhik(es?|ing|er)\b|\bcamping\b|\boutdoors\b/i], birds: ["Birdwatching", /\bbird(watch\w*|ing|er)\b/i], cycling: ["Cycling", /\bcycl(ing|ist)\b|\bbik(es|ing)\b/i], sailing: ["Sailing", /\bsail(s|ing|or)?\b|\bboating\b/i], running: ["Running", /\brunn(ing|er)\b|\b(half )?marathon(s|er)?\b|\brun\/walk\b|\b(5|10)k\b|\brace\b/i], football: ["Football", /\bfootball\b/i], sports: ["Sports", /\b(basketball|baseball|soccer|tennis|softball|volleyball|coaches)\b/i], travel: ["Travel", /\btravel(s|ing)?\b/i], cooking: ["Cooking", /\bbak(es|ing)\b|\bcook(s|ing)\b/i], music: ["Music", /\b(music|jazz|concerts?|choir|sings|guitar|piano)\b/i], art: ["Art", /\b(art|arts|painting|photography|museum)\b/i], animals: ["Animals", /\b(spca|humane society|animals?|dogs?|horses?)\b/i], reading: ["Reading", /\b(literacy|reading|books?|library)\b/i], law: ["Law", /\b(law school|moot court|legal aid)\b/i], service: ["Community service", /\b(community service|volunteer(s|ing)?|rotar(y|ian)|kiwanis)\b/i] } as const satisfies Record<string, readonly [string, RegExp]>;
+export type Topic = keyof typeof TOPICS;
+/** What somebody enjoys, in the order the page says it with general volunteering last, so each one can have its own picture. */
+export const topics = (text: string): { key: Topic; label: string }[] => (Object.entries(TOPICS) as [Topic, readonly [string, RegExp]][]).map(([key, [label, r]]) => ({ key, label, at: text.search(r) })).filter((x) => x.at >= 0).sort((a, b) => Number(a.key === "service") - Number(b.key === "service") || a.at - b.at).slice(0, 5).map(({ key, label }) => ({ key, label }));

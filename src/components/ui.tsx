@@ -3,6 +3,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BriefcaseBusiness, CalendarDays, Landmark, Search, UserRound } from "lucide-react";
 import type { Standing } from "@/domain/settle";
+import type { Shown } from "@/domain/door";
+import { day } from "@/domain/format";
 import { WARM } from "@/domain/ties";
 import type { Rating } from "@/domain/rules";
 
@@ -45,3 +47,5 @@ export const Lane = ({ s }: { s: Standing }) => <span className={`tag ${s.tone}`
 // eslint-disable-next-line @next/next/no-img-element
 export const Face = ({ x, big, any }: { x: { id: string; name: string; photo?: { state: string; at: string } | null }; big?: boolean; any?: boolean }) => x.photo && (x.photo.state === "shown" || (any && x.photo.state === "suggested")) ? <img className={`ini ${big ? "big" : ""}`} src={`/api/photos/${x.id.split("/").map(encodeURIComponent).join("/")}?v=${x.photo.at}`} alt={big ? `Photo of ${x.name}` : ""} /> : <span className={`ini ${big ? "big" : ""}`} aria-hidden>{initials(x.name)}</span>;
 export const initials = (n: string) => n.split(" ").map((w) => w[0]).filter(Boolean).slice(0, 2).join("");
+/** One action, why, the page that decided it, when that was read, and what is still unknown. */
+export const Next = ({ m }: { m: Shown }) => <div className={`move ${m.kind}`}><strong>{m.verb}</strong><p>{m.text}</p><p className="small mute">{m.why} {m.src && <a href={m.src} target="_blank" rel="noreferrer">{new URL(m.src).hostname.replace("www.", "")}</a>}{m.checked && `, checked ${day(m.checked)}`}</p>{m.left && <p className="small"><b>Still to find out:</b> {m.left}</p>}</div>;

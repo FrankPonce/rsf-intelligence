@@ -4,7 +4,7 @@ import "@fontsource/barlow-condensed/800-italic.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import type { Metadata } from "next";
-import { DATASET } from "@/db/client";
+import { DATASET, PUBLIC } from "@/db/client";
 import { getCounts } from "@/db/queries";
 import { cookies } from "next/headers";
 import { HOSTED } from "./guard";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   // The passcode page shares this layout, so nothing is read from the database until someone is in.
-  if (HOSTED && !same((await cookies()).get("rsf")?.value ?? "", sign(process.env.RSF_PASSCODE ?? crypto.randomUUID()))) return <html lang="en"><body suppressHydrationWarning>{children}</body></html>;
+  if (HOSTED && !PUBLIC && !same((await cookies()).get("rsf")?.value ?? "", sign(process.env.RSF_PASSCODE ?? crypto.randomUUID()))) return <html lang="en"><body suppressHydrationWarning>{children}</body></html>;
   const counts = await getCounts(); startClock();
   return (
     <html lang="en">{/* Browser extensions add classes to body before React loads; that is not an app error. */}<body className={HOSTED ? "viewing" : undefined} suppressHydrationWarning>

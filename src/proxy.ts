@@ -8,7 +8,8 @@ export const same = (a: string, b: string) => { const x = crypto.createHash("sha
 const go = (at: string) => { const r = NextResponse.next(); if (/^\/(photos|brand|vendor)\//.test(at)) r.headers.set("cache-control", "private, max-age=86400"); return r; };
 export function proxy(req: NextRequest) {
   const code = process.env.RSF_PASSCODE, at = req.nextUrl.pathname;
-  if (!process.env.RSF_HOSTED) return go(at);
+  // The open copy holds fictional records only (see src/db/client.ts), so there is nothing to lock.
+  if (!process.env.RSF_HOSTED || process.env.RSF_PUBLIC) return at === "/login" ? NextResponse.redirect(new URL("/", req.url)) : go(at);
   if (code && same(req.cookies.get("rsf")?.value ?? "", sign(code))) { const r = go(at); r.headers.set("x-robots-tag", "noindex, nofollow"); return r; }
   if (at === "/login") return NextResponse.next();
   if (at.startsWith("/api/") || req.method !== "GET") return Response.json({ error: "Enter the passcode first." }, { status: 401 });

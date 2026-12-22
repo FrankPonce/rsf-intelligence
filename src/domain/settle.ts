@@ -19,7 +19,7 @@ export function datesIn(text: string, today: string): { day: string; sure: boole
 
 const s = (v: unknown, n = 300) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
 const ASKS = /applica|applic|request|unsolicited|accept/i;
-const LETTER = "Send a short letter or call, and ask how they take requests.";
+export const LETTER = "Send a short letter or call, and ask how they take requests.";
 /** Where they give and what they give to. A "no" here can be disproved but never waved away as one program's rule. */
 export const core = (rule: string) => /place|geograph|region|\bcount(y|ies)\b|\bcity\b|located|based in|residents|\bserv(es?|ing)\b|focus|program area|mission|-(only|focused|based)/i.test(rule);
 const SPORTS = ["soccer", "hockey", "tennis", "golf", "baseball", "softball", "swim", "lacrosse", "volleyball", "rugby", "cricket", "skat", "surf", "rowing", "gymnast", "wrestl"];
@@ -74,7 +74,9 @@ export function distinct(gates: Gate[]): Gate[] {
 export const aside = (g: Gate): Gate | null => (core(g.rule) && g.state === "fail" && g.how !== "invited" ? g : g.how === "invited" ? { ...g, state: "pass", how: "step", step: g.step || "Ask how to be invited." } : g.state === "pass" || g.id ? g : null);
 /** The next deadline on file, for a funder whose rules never mentioned one. */
 export function nextDate(facts: Fact[], shut: string[], today: string, ours: string[] = []): Gate | null {
-  const mine = facts.filter((f) => ours.includes(f.id)).map((f) => f.data.program).filter(Boolean), can = facts.filter((f) => (f.kind === "deadline" || (f.kind === "apply" && f.from === "return")) && !shut.includes(f.id) && (!f.data.program || mine.includes(f.data.program) || /cycle|round|general/i.test(f.data.program)) && !/scholar|student|nominat|award|event|sponsor|audit|report|school|teacher|consult|workshop|needed by|must be needed/i.test(`${f.data.program} ${f.text}`)).flatMap((f) => [...(f.data.day && f.data.day >= today ? [{ day: f.data.day, sure: true }] : []), ...datesIn(f.quote || f.text, today).filter((d) => !d.whole)].map((d) => ({ ...d, f }))).sort((a, b) => a.day.localeCompare(b.day))[0];
+  const mine = facts.filter((f) => ours.includes(f.id)).map((f) => f.data.program).filter(Boolean), all = facts.filter((f) => (f.kind === "deadline" || (f.kind === "apply" && f.from === "return")) && !shut.includes(f.id) && (!f.data.program || mine.includes(f.data.program) || /cycle|round|general/i.test(f.data.program)) && !/scholar|student|nominat|award|event|sponsor|audit|report|school|teacher|consult|workshop|needed by|must be needed/i.test(`${f.data.program} ${f.text}`)).flatMap((f) => [...(f.data.day && f.data.day >= today ? [{ day: f.data.day, sure: true }] : []), ...datesIn(f.quote || f.text, today).filter((d) => !d.whole)].map((d) => ({ ...d, f }))), core = (p?: string) => (p ?? "").toLowerCase().replace(/\b(grants?|program|fund|large|small)\b/g, "").trim(),
+    // Last year's date is a guess. Once this program's real one is published, the guess goes.
+    can = all.filter((x) => x.sure || !all.some((y) => y.sure && core(y.f.data.program) === core(x.f.data.program))).sort((a, b) => a.day.localeCompare(b.day))[0];
   return can ? { rule: "When to apply", state: "pass", how: "date", reason: can.f.text, facts: [can.f.id], day: can.day, edge: "closes", sure: can.sure } : null;
 }
 /** What a skeptic says was missed counts only if it cites a real restriction and nobody has dealt with it yet. */
@@ -108,7 +110,8 @@ export function finish(gates: Gate[], facts: Fact[], shut: string[], pick: strin
   gates = gates.map((g) => (!g.id && g.state === "fail" && g.how === "invited" && spare(g) ? aside(g)! : g));
   let out = gates.filter((g) => { if (g.id || g.state !== "unresolved" || core(g.rule)) return true; const own = about(g); return !(sound && ((own.length && other(own)) || spare(g))); });
   if (out.some((g) => g.state === "fail")) return out;
-  const next = nextDate(facts, shut, today, pick), at = out.findIndex((g) => g.day && g.edge !== "opens");
+  // A deadline cited by a rule RSF already meets belongs to the program RSF would use, whoever picked another one first.
+  const next = nextDate(facts, shut, today, [...pick, ...out.filter((g) => g.state === "pass").flatMap((g) => g.facts)]), at = out.findIndex((g) => g.day && g.edge !== "opens");
   if (next && at < 0 && !out.some((g) => g.day)) out = [...out, next];
   else if (next && at >= 0 && next.day! < out[at].day!) out = out.map((g, i) => (i === at ? { ...g, day: next.day, sure: next.sure, whole: undefined, reason: next.reason, facts: next.facts } : g));
   const way = facts.some((f) => f.kind === "apply" || (f.kind === "deadline" && !shut.includes(f.id))) || out.some((g) => ASKS.test(g.rule) || g.how === "step" && ASKS.test(g.step ?? ""));
@@ -119,6 +122,10 @@ export function finish(gates: Gate[], facts: Fact[], shut: string[], pick: strin
 export const reopen = (was: Gate): Gate => ({ ...was, state: "unresolved", how: "ask" });
 
 export type Standing = { text: string; tone: "" | "green" | "red" | "aqua"; key: "go" | "dated" | "intro" | "ask" | "no"; day: string | null };
+/** A published way to ask: a form, a portal, an address for proposals, or a deadline to send one by. */
+const WAY = /\bappl(y|ication|ications|icants?)\b|online form|portal|submit|letter of (intent|inquiry)|proposal|\brequests?\b/i;
+export const UNREAD = "Open their website or call to see how they take requests.";
+export const wayIn = <T extends Seen & { basis?: string; reason?: string }>(gates: T[]) => gates.find((g) => g.state === "pass" && g.step !== UNREAD && WAY.test(`${g.rule} ${g.basis ?? g.reason ?? ""} ${g.step ?? ""}`) && !/tax return|solicited/i.test(g.basis ?? g.reason ?? ""));
 type Seen = Pick<Gate, "rule" | "state"> & { how?: string | null; step?: string | null; day?: string | null; edge?: string | null; whole?: boolean | null };
 const short = (d: string, whole?: boolean | null) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", whole ? { month: "short", year: "numeric", timeZone: "UTC" } : { month: "short", day: "numeric", timeZone: "UTC" });
 /** What a busy person needs to know in three words. */
@@ -127,5 +134,5 @@ export function standing(gates: Seen[], today: string): Standing {
   if (lane === "blocked") return no.every((g) => g.how === "invited" || /invit|did not ask|unsolicited/i.test(g.rule)) ? { text: "Invitation only", tone: "", key: "intro", day: null } : { text: "Not a fit", tone: "red", key: "no", day: null };
   if (lane === "provisional") return { text: gates.length ? "Ask them first" : "No rules published", tone: "", key: "ask", day: null };
   const next = gates.filter((g) => g.day && g.day >= today).sort((a, b) => a.day!.localeCompare(b.day!))[0];
-  return next ? { text: `${next.edge === "opens" ? "Opens" : "Due"} ${short(next.day!, next.whole)}`, tone: "green", key: "dated", day: next.day! } : { text: gates.some((g) => g.step === LETTER) ? "Write to them" : "Good to go", tone: "green", key: "go", day: null };
+  return next ? { text: `${next.edge === "opens" ? "Opens" : "Due"} ${short(next.day!, next.whole)}`, tone: "green", key: "dated", day: next.day! } : gates.some((g) => g.step === LETTER) ? { text: "Write to them", tone: "green", key: "go", day: null } : wayIn(gates) ? { text: "Good to go", tone: "green", key: "go", day: null } : { text: "Find the way in", tone: "", key: "ask", day: null };
 }

@@ -5,8 +5,10 @@ export const FLOW: { title: string; by: "AI" | "Code" | "AI, checked by code"; w
   { title: "Find businesses", by: "AI, checked by code", what: "Local sponsors, employers and company giving pages", said: /neighbour sites|open searches/ },
   { title: "Investigate", by: "AI, checked by code", what: "Opens the page most likely to change the order", said: /stopped changing|Reached the|Nothing left/ },
   { title: "Trace links", by: "Code", what: "From who RSF knows to each funder", said: /^\d+s Warm links/ },
-  { title: "Settle rules", by: "AI, checked by code", what: "Every open rule gets an answer, a date or a step", said: /open rules:/ },
+  { title: "Answer rules", by: "AI, checked by code", what: "Each rule ends one of three ways: RSF qualifies, it opens on a date, or somebody has to ask", said: /open rules:/ },
   { title: "Audit", by: "AI, checked by code", what: "A skeptic looks for a missed rule and sends it back", said: /Audit of/ },
+  { title: "Find a reason", by: "AI, checked by code", what: "Anniversaries, public interests and what events really earn", said: /^\d+s Signals:/ },
+  { title: "Test ideas", by: "AI, checked by code", what: "Every idea is researched, argued against and scored", said: /Opportunities:/ },
   { title: "Write it up", by: "AI, checked by code", what: "Plans for the leaders, then the course files", said: /Course files:/ },
 ];
 export const flow = (log: string[]) => FLOW.map(({ said, ...f }) => ({ ...f, made: (log.filter((l) => said.test(l)).at(-1) ?? "").replace(/^\d+s /, "").replace(/ Not good enough to keep.*$/, "") }));

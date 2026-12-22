@@ -81,7 +81,7 @@ function shield(kind: "interstate" | "us" | "state") {
 }
 
 /** Turns the plain dark basemap into shaded relief: land ridges, the seafloor under the bay, lit roads. */
-function relief(m: maplibregl.Map) {
+export function relief(m: maplibregl.Map) {
   const paint = (id: string, k: string, v: unknown) => { if (m.getLayer(id)) m.setPaintProperty(id, k as never, v as never); };
   const layers = m.getStyle().layers;
   paint("background", "background-color", "#2a2a2b");

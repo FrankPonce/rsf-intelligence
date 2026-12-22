@@ -7,7 +7,9 @@ import { commitImport, loadSources } from "@/import/run";
 export type Db = Pick<PGlite, "query" | "exec">;
 /** A viewing copy on the web: the database is loaded from a saved file into memory and never written back. */
 const HOSTED = !!process.env.RSF_HOSTED;
-export const DATASET: "demo" | "private" = HOSTED ? "private" : process.env.RSF_DATASET === "demo" || !fs.existsSync(path.resolve("data/private/annotations.json")) ? "demo" : "private";
+/** The open portfolio copy. It can only ever open the fictional records, whatever else is set. */
+export const PUBLIC = HOSTED && !!process.env.RSF_PUBLIC;
+export const DATASET: "demo" | "private" = PUBLIC ? "demo" : HOSTED ? "private" : process.env.RSF_DATASET === "demo" || !fs.existsSync(path.resolve("data/private/annotations.json")) ? "demo" : "private";
 export const ACTOR = process.env.RSF_ACTOR || "Researcher";
 export const sourceDir = (d = DATASET) => (d === "demo" ? path.resolve("fixtures/demo") : path.resolve("data/private"));
 export const exportDir = (d = DATASET) => process.env.RSF_EXPORT_DIR ?? (HOSTED ? "/tmp/exports" : path.resolve("data/exports", d));
@@ -17,7 +19,7 @@ const g = globalThis as unknown as { __rsf?: Promise<PGlite> };
 export const dbDir = () => process.env.RSF_DB_DIR ?? path.resolve("data/db", DATASET);
 async function open(from?: Blob) {
   const dir = HOSTED ? "memory://" : dbDir();
-  if (HOSTED) from ??= new Blob([new Uint8Array(fs.readFileSync(path.join(process.cwd(), "hosted/db.tar.gz")))]);
+  if (HOSTED) from ??= new Blob([new Uint8Array(fs.readFileSync(path.join(process.cwd(), PUBLIC ? "hosted/demo.tar.gz" : "hosted/db.tar.gz")))]);
   if (!dir.startsWith("memory:")) fs.mkdirSync(dir, { recursive: true });
   const pg = new PGlite(dir, from ? { loadDataDir: from } : {});
   try {

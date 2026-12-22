@@ -1,5 +1,5 @@
-data
-build-pack
+/data
+/build-pack
 .cache
 .claude
 .impeccable
@@ -7,6 +7,6 @@ build-pack
 .env*
 .next*
 node_modules
-tests
-fixtures
+/tests
+/fixtures
 AGENTS.md

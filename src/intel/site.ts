@@ -6,7 +6,7 @@ export type Page = { url: string; text: string; links: Link[]; pdf: boolean; rea
 const TYPES = /^(text\/(html|plain)|application\/(xhtml\+xml|pdf))/i, last = new Map<string, Promise<void>>(), rules = new Map<string, Promise<string[]>>();
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** One request at a time per site, a second apart. */
-async function turn<T>(h: string, f: () => Promise<T>): Promise<T> { const before = last.get(h) ?? Promise.resolve(); let free!: () => void; last.set(h, new Promise((r) => (free = r))); await before; try { return await f(); } finally { setTimeout(free, 1000); } }
+export async function turn<T>(h: string, f: () => Promise<T>): Promise<T> { const before = last.get(h) ?? Promise.resolve(); let free!: () => void; last.set(h, new Promise((r) => (free = r))); await before; try { return await f(); } finally { setTimeout(free, 1000); } }
 
 /** What the site asks robots not to read. A site without the file allows everything. */
 export function robots(t: string): string[] {
@@ -61,5 +61,14 @@ export function promising(links: Link[], topic: Topic, base: string, n: number, 
   return links.filter((l) => host(l.url) === d && !skip.has(l.url) && !/\.(jpe?g|png|gif|svg|webp|zip|mp4|ics|docx?|xlsx?)(\?|$)|\/(login|cart|donate|tag|category|feed|wp-json)\b/i.test(l.url))
     .map((l) => ({ l, s: (WANT[topic].test(l.text) ? 3 : 0) + (WANT[topic].test(decodeURIComponentSafe(new URL(l.url).pathname)) ? 2 : 0) - new URL(l.url).pathname.split("/").length * 0.2 })).filter((x) => x.s > 1).sort((a, b) => b.s - a.s)
     .filter((x) => { const k = x.l.url.replace(/[/?]+$/, ""); return !seen.has(k) && !!seen.add(k); }).slice(0, n).map((x) => x.l);
+}
+/** The pages where asking for money starts: a grants page, then each program it lists. News and lists of past winners do not count. */
+export function doors(links: Link[], base: string | string[], skip: Set<string>, n: number): Link[] {
+  const all = [base].flat(), d = host(all[0]).split(".").slice(-2).join("."), gates = all.map((u) => new URL(u).pathname.replace(/\/$/, "")).filter((p) => p.length > 1 && /grant|fund|giv|appl/i.test(p)), key = (u: string) => u.replace(/[/?]+$/, ""), seen = new Set([...skip].map(key));
+  return links.filter((l) => host(l.url).split(".").slice(-2).join(".") === d && !/\.(jpe?g|png|gif|svg|webp|zip|mp4|ics|docx?|xlsx?)(\?|$)/i.test(l.url)).map((l) => {
+    const p = new URL(l.url).pathname, path = decodeURIComponentSafe(p).replace(/[-_/.]+/g, " "), both = `${l.text} ${path}`, child = gates.some((at) => p.startsWith(at + "/"));
+    if (/\b(news|blog|press|careers?|jobs?|login|log in|sign in|awarded|recipients?|grantees?|winners?|annual report|donate|gift|stories|events?|admissions?|scholarship recipients)\b/i.test(both)) return { l, s: 0 };
+    return { l, s: (/\bgrants?\b/i.test(l.text) ? 4 : 0) + (/\bgrants?\b/i.test(path) ? 2 : 0) + (/\b(funding|sponsorship|donation|charitable|community giving|in kind)\b/i.test(both) ? 2 : 0) + (/\b(appl(y|ication)|request|guidelines?|eligib\w+|how to)\b/i.test(both) ? 2 : 0) + (child ? 3 : 0) + (/youth|sport|player|girls|athlet|communit|nonprofit/i.test(l.text) ? 0.5 : 0) - p.split("/").length * 0.1 };
+  }).filter((x) => x.s >= 3).sort((a, b) => b.s - a.s).filter((x) => { const k = key(x.l.url); return !seen.has(k) && !!seen.add(k); }).slice(0, n).map((x) => x.l);
 }
 const decodeURIComponentSafe = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };

@@ -9,11 +9,12 @@
     "research": "tsx scripts/research.ts",
     "research:compare": "tsx scripts/compare.ts",
     "hosted:save": "tsx scripts/save-hosted.ts",
+    "hosted:demo": "tsx scripts/save-hosted.ts demo",
     "app": "next build && next start -H localhost -p 4310",
     "demo": "cross-env RSF_DATASET=demo next dev -H localhost -p 4311",
     "build": "next build",
     "start": "next start -H localhost -p 4310",
-    "fixtures": "tsx scripts/make-demo-fixture.ts && node scripts/make-demo-research.mjs",
+    "fixtures": "tsx scripts/make-demo-fixture.ts && node scripts/make-demo-research.mjs && tsx scripts/make-demo-ideas.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

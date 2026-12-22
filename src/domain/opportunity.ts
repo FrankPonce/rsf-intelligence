@@ -1,0 +1,134 @@
+/**
+ * What could RSF do to become a strong candidate, and is it worth the effort?
+ * The model suggests, researches and argues against. This file decides what survives. No I/O.
+ */
+import type { Fact, Gate, Raw } from "./facts";
+import { entityKey } from "./research";
+import { core } from "./settle";
+import type { EventRow, Part, Signal } from "./signals";
+import { priority } from "./signals";
+
+/** What RSF would actually be asking for. Joining somebody else's event costs a tenth of running one. */
+export const HOWS = { grant: "Grant", sponsor: "Sponsorship", join: "Join their event", host: "New event", milestone: "Anniversary gift", inkind: "Goods or space", staff: "Staff giving and volunteering" } as const;
+export type How = keyof typeof HOWS;
+export type Route = "now" | "adapt" | "partner" | "relationship";
+/** met = true today. if = true once the plan happens. unknown = nobody has said. no = this plan cannot fix it. */
+export type State = "met" | "if" | "unknown" | "no";
+export type Who = "rsf" | "funder" | "partner";
+export type Condition = { rule: string; state: State; text: string; facts: string[]; who: Who };
+export type Partner = { name: string; city: string; site: string | null; facts: Fact[]; does: string; ran: boolean; known: string | null; unread?: string };
+export type Size = { text: string; max: number | null; basis: string; from: string };
+export type Opening = { cand: string; org: string | null; funder: string; program: string; today: string; conditions: Condition[]; size: Size; day: string | null; verdict: "pitch" | "ask" | "drop"; why: string; ask: string; mission: string; warm: "direct" | "step" | "none"; repeat: boolean; habit: string; person: { name: string; title: string; email?: string; url: string } | null };
+export type Kind = "ask" | "meet" | "agree" | "price" | "plan" | "apply" | "join" | "run" | "host";
+export type Step = { kind: Kind; who: Who; text: string };
+export type Similar = { funder: string; to: string; amount: number; year: string; purpose: string; url: string };
+export type Idea = { title: string; what: string; builds_on: string; route: Route; partners: string[]; questions: string[]; prices: string[]; words: string[]; from: string[]; how: How; hook: string; cites: string[] };
+export type Opportunity = { id: string; title: string; what: string; builds_on: string; route: Route; partners: Partner[]; openings: Opening[]; steps: Step[]; hours: [number, number]; prices: string[]; similar: Similar[]; verdict: "pitch" | "ask" | "drop"; why: string; stop: string; points: number; parts: Part[]; how: How; hook: string; signals: Signal[]; events: EventRow | null; note: { subject: string; body: string } | null; facts: Fact[]; trail: string[] };
+
+const s = (v: unknown, n = 300) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""), xs = <T = Raw,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
+const plainer = (t: string) => t.replace(/\s*\[[^\]]*\]/g, "").replace(/\s*[—–]\s*/g, ", ").trim();
+
+/** An idea has to grow out of something RSF already runs, and may only name groups that exist on the list it was given. */
+/** "Community Foundation" could be anybody, so a plan that says it has not named a partner. */
+const PLAIN = /^((the|of|for|and|community|youth|children|county|city|school|center|club|group|services?|sports?|education|arts?|health|family|santa cruz|monterey|salinas) ?)+$/;
+export function propose(r: Raw, programs: string[], groups: string[], from: string, signals: Set<string> = new Set()): Idea[] {
+  return xs(r.ideas).flatMap((x): Idea[] => {
+    const at = entityKey(s(x.builds_on)), builds_on = programs.find((p) => entityKey(p) === at) ?? programs.find((p) => at.length > 4 && (entityKey(p).includes(at) || at.includes(entityKey(p)))), title = plainer(s(x.title, 80)), what = plainer(s(x.what, 420)); if (!builds_on || title.length < 5 || what.length < 20) return [];
+    const said = entityKey(`${title} ${what}`), partners = [...new Map([...groups.filter((g) => { const k = entityKey(g); return k.length > 8 && !PLAIN.test(k) && ` ${said} `.includes(` ${k} `); }), ...xs<string>(x.with).map((y) => groups.find((g) => entityKey(g) === entityKey(s(y)))).filter((g): g is string => !!g && !PLAIN.test(entityKey(g)))].map((g) => [entityKey(g), g])).values()].slice(0, 2), want = (["now", "adapt", "partner", "relationship"] as const).find((y) => y === x.route) ?? "adapt";
+    // "With a partner" and no real partner to name is not a plan yet, so it stands or falls on what RSF can do alone.
+    return [{ title, what, builds_on, route: want === "partner" && !partners.length ? "adapt" : partners.length && want !== "relationship" ? "partner" : want, partners, questions: xs<string>(x.questions).map((y) => s(y, 200)).filter((y) => y.length > 10).slice(0, 3), prices: xs<string>(x.prices).map((y) => plainer(s(y, 70))).filter(Boolean).slice(0, 5), words: xs<string>(x.words).map((y) => s(y, 24).toLowerCase()).filter((y) => /^[a-z][a-z -]{3,}$/.test(y)).slice(0, 5), from: [from],
+      how: (Object.keys(HOWS) as How[]).find((y) => y === x.how) ?? "grant", ...((c) => ({ cites: c, hook: c.length ? plainer(s(x.hook, 240)) : "" }))(xs<string>(x.signals).map(String).filter((y) => signals.has(y))) }];
+  }).slice(0, 3);
+}
+/** An idea that names one funder's own program, place or people is for that funder. Offering it to another makes no sense. */
+export function tied(i: Pick<Idea, "title" | "what" | "how" | "route" | "cites">, names: string[]): boolean {
+  const said = ` ${entityKey(`${i.title} ${i.what}`)} `; return i.route === "relationship" || i.cites.length > 0 || !["grant", "sponsor"].includes(i.how) || names.some((n, at) => { const k = entityKey(n), w = k.split(" "); return k.length > 4 && !PLAIN.test(k) && (said.includes(` ${k} `) || (at === 0 && w[0].length > 5 && !PLAIN.test(w[0]) && said.includes(` ${w[0]} `) && w.length > 1)); });
+}
+/** The same activity suggested for two funders is one piece of work with two ways to pay for it. */
+export function merge(ideas: Idea[], groups: unknown): Idea[] {
+  const used = new Set<number>(), out: Idea[] = [];
+  for (const g of xs<unknown>(groups)) {
+    const at = [...new Set(xs<unknown>((g as Raw)?.same ?? g).map(Number))].filter((n) => ideas[n - 1] && !used.has(n)), first = ideas[at[0] - 1]; if (!first) continue;
+    const mine = at.filter((n) => ideas[n - 1].builds_on === first.builds_on && ideas[n - 1].how === first.how && !ideas[n - 1].cites.length === !first.cites.length && !(first.cites.length && n !== at[0])); mine.forEach((n) => used.add(n)); const all = mine.map((n) => ideas[n - 1]), uniq = <T,>(v: T[]) => [...new Set(v)], partners = uniq(all.flatMap((x) => x.partners)).slice(0, 3);
+    out.push({ ...first, route: partners.length ? "partner" : first.route, partners, questions: uniq(all.flatMap((x) => x.questions)).slice(0, 5), prices: uniq(all.flatMap((x) => x.prices)).slice(0, 6), words: uniq(all.flatMap((x) => x.words)).slice(0, 7), from: uniq(all.flatMap((x) => x.from)) });
+  }
+  return [...out, ...ideas.filter((_, i) => !used.has(i + 1))];
+}
+
+/** Rules a new plan can never change: where RSF is, and doors that only open from the inside. */
+export const fixed = (g: Gate) => g.state === "fail" && g.how !== "invited" && /\b(based|located|headquarter|office|home county|same rule as|gives money to outside)\b/i.test(`${g.rule} ${g.reason}`);
+/**
+ * One plan against one funder's rules. A claim needs a citation. What RSF does not do yet, or what rests on a partner
+ * who has not been asked, can never read as already true.
+ */
+export function weigh(r: Raw, ids: { funder: Set<string>; mine: Set<string>; partner: Set<string> }, gates: Gate[], partnered: boolean): Condition[] {
+  const has = (x: string) => ids.funder.has(x) || ids.mine.has(x) || ids.partner.has(x);
+  const out = xs(r.conditions).flatMap((c): Condition[] => {
+    const rule = plainer(s(c.rule, 160)), facts = xs<string>(c.facts).map(String).filter(has), text = plainer(s(c.text, 260)); if (rule.length < 4 || !text) return [];
+    let state = (["met", "if", "unknown", "no"] as const).find((x) => x === c.state) ?? "unknown"; const who = (["rsf", "funder", "partner"] as const).find((x) => x === c.who) ?? "funder";
+    if (state !== "unknown" && !facts.length) state = "unknown";
+    if (state === "met" && (facts.some((x) => ids.partner.has(x)) || who === "partner")) state = "if";
+    // "Met" means RSF's own facts show it. The funder's rule alone only says what is being asked.
+    if (state === "met" && !facts.some((x) => ids.mine.has(x))) state = "if";
+    // Sending the letter and minding the date are jobs on the list, not doubts about whether RSF fits.
+    if (state === "unknown" && CHORE.test(rule)) state = "if";
+    return [{ rule, state, text, facts, who: who === "partner" && !partnered ? "rsf" : who }];
+  }).slice(0, 7);
+  // What the engine already proved wrong stays wrong, whatever the plan says about it.
+  for (const g of gates.filter(fixed)) if (!out.some((c) => c.state === "no")) out.unshift({ rule: g.rule, state: "no", text: g.reason, facts: g.facts, who: "funder" });
+  // An open rule nobody mentioned is still open.
+  for (const g of gates.filter((x) => x.state !== "pass" && !fixed(x))) if (!out.some((c) => c.facts.some((f) => g.facts.includes(f)) || near(c.rule, g.rule))) out.push({ rule: g.rule, state: "unknown", text: g.reason, facts: g.facts, who: g.how === "invited" ? "funder" : /^RSF\b/.test(g.rule) ? "rsf" : "funder" });
+  return out;
+}
+const CHORE = /how to ask|letter first|pre-?application|deadline|when to apply|application (window|timing|date)|open dates|complete submission|submit|proposal (format|with)|register for|conversation with|commitment/i;
+const near = (a: string, b: string) => { const w = (t: string) => new Set(entityKey(t).split(" ").filter((x) => x.length > 3)), x = w(a), y = w(b), n = [...x].filter((k) => y.has(k)).length; return n > 0 && n / Math.min(x.size, y.size) >= 0.5; };
+
+/** Hours come from this table and the steps, never from the model. They are our estimate and are always shown as one. */
+export const HOURS: Record<Kind, [number, number]> = { ask: [0.5, 1], meet: [1, 3], agree: [2, 5], price: [1, 2], plan: [3, 6], apply: [6, 14], join: [8, 16], run: [10, 24], host: [70, 140] };
+export const total = (steps: Step[]): [number, number] => { const t = steps.reduce(([a, b], x) => [a + HOURS[x.kind][0], b + HOURS[x.kind][1]], [0, 0]); return [Math.max(1, Math.round(t[0])), Math.max(1, Math.round(t[1]))]; };
+/** The cheapest question that could end it comes first, then partners, then prices, then writing. */
+export function sequence(o: { openings: Opening[]; partners: Partner[]; prices: string[]; how?: How; route?: Route }): Step[] {
+  const live = o.openings.filter((x) => x.verdict !== "drop"), out: Step[] = [];
+  for (const x of live.filter((y) => y.verdict === "ask").slice(0, 3)) out.push({ kind: "ask", who: "funder", text: x.ask.replace(/[.\s]*$/, x.ask.trim().endsWith("?") ? "" : ".") });
+  for (const p of o.partners.slice(0, 2)) out.push({ kind: "agree", who: "partner", text: `Ask ${p.name} whether they would run it with RSF. Nobody has asked them yet.` });
+  if (o.prices.length) out.push({ kind: "price", who: "rsf", text: `Get prices for ${listed(o.prices.slice(0, 4).map((x) => x.replace(/^[A-Z](?=[a-z ])/, (c) => c.toLowerCase())))}.` });
+  if (live.length) out.push({ kind: "plan", who: "rsf", text: "Write one page: who it serves, where, when, and what it costs." });
+  for (const x of [...live].sort((a, b) => (a.day ?? "9").localeCompare(b.day ?? "9")).slice(0, 3)) out.push({ kind: o.how && o.how !== "grant" ? "meet" : "apply", who: "rsf", text: `Send it to ${x.person ? `${x.person.name}, ${x.person.title}, at ` : ""}${x.funder}${x.day && (o.how ?? "grant") === "grant" ? ` by ${new Date(x.day + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""}.` });
+  if (live.length && o.how === "join") out.push({ kind: "join", who: "rsf", text: "Bring players and a table to their event." }); else if (live.length && o.how === "host") out.push({ kind: "host", who: "rsf", text: "Run the event: venue, insurance, sign-ups, volunteers and the day itself." }); else if (live.length && o.route && ["adapt", "partner"].includes(o.route)) out.push({ kind: "run", who: "rsf", text: "Set up and run the new part of the program." });
+  return out;
+}
+const listed = (x: string[]) => (x.length < 2 ? x.join("") : `${x.slice(0, -1).join(", ")} and ${x.at(-1)}`);
+
+/** What one opening comes to: a rule it cannot meet ends it, an unanswered one makes it a question, and small money for a lot of work is a no. */
+export function verdict(c: Condition[], size: Size, funder: string, fresh: boolean, r: Raw = {}, goods = false): Pick<Opening, "verdict" | "why" | "ask"> {
+  const no = c.find((x) => x.state === "no"), open = [...c.filter((x) => x.state === "unknown"), ...c.filter((x) => x.state === "if")], first = open.find((x) => x.who === "funder" && core(x.rule)) ?? open.find((x) => x.who === "funder") ?? open[0];
+  if (no) return { verdict: "drop", why: no.text, ask: "" };
+  if (!c.length) return { verdict: "drop", why: "Nothing on file shows this funder would pay for it.", ask: "" };
+  if (!goods && size.max !== null && size.max < (fresh ? 3000 : 1000)) return { verdict: "drop", why: `At most ${size.text.replace(/^Up to /, "")}, which is too little for ${fresh ? "starting something new" : "the work of asking"}.`, ask: "" };
+  const q = plainer(s(r.ask, 240));
+  if (first) return { verdict: "ask", why: first.text, ask: q.length > 15 && /^(ask|call|email|write|check|confirm)\b/i.test(q) ? q : `Ask ${first.who === "funder" ? funder : "RSF's staff"}: ${first.rule.replace(/[.?\s]*$/, "")}?` };
+  return { verdict: "pitch", why: "Every rule on file is met today.", ask: "" };
+}
+/** Gifts already made nearby for the same kind of work, from tax returns. This is what the money really looks like. */
+export function similar(all: (Similar & { here: boolean })[], words: string[]): Similar[] {
+  const w = words.filter((x) => !/^(youth|sports?|kids|children|program|training|school|community|education|students?|girls|boys|general|support)$/.test(x)); if (!w.length) return [];
+  const re = new RegExp(`\\b(${w.map((x) => x.replace(/[-\s]+/g, "[- ]?")).join("|")})`, "i"), seen = new Set<string>();
+  return all.filter((x) => x.here && re.test(`${x.to} ${x.purpose}`) && x.amount >= 500).sort((a, b) => b.year.localeCompare(a.year) || b.amount - a.amount).filter((x) => { const k = entityKey(x.funder) + entityKey(x.to); return !seen.has(k) && !!seen.add(k); }).slice(0, 5).map(({ funder, to, amount, year, purpose, url }) => ({ funder, to, amount, year, purpose, url }));
+}
+/** One line about all of it. A partner nobody has asked is never called a partner. */
+const GOODS: Partial<Record<How, string>> = { inkind: "Goods or space, not money", staff: "Depends on who takes part", join: "Depends on the event" };
+export function finishOne(o: Omit<Opportunity, "steps" | "hours" | "verdict" | "why" | "stop" | "points" | "parts">, today: string): Opportunity {
+  const dead = o.partners.length > 0 && o.partners.every((p) => !p.ran), openings = o.openings.map((x) => (GOODS[o.how] ? { ...x, size: { text: GOODS[o.how]!, max: null, basis: "", from: "unknown" as const } } : x)).map((x) => (dead && x.verdict !== "drop" ? { ...x, verdict: "drop" as const, why: `It needs ${o.partners.map((p) => p.name).join(" or ")}, and nothing the app could read shows them running anything like it.` } : x));
+  const live = openings.filter((x) => x.verdict !== "drop"), steps = sequence({ ...o, openings }), hours = total(steps), best = live.find((x) => x.verdict === "ask") ?? live[0], top = Math.max(0, ...live.map((x) => x.size.max ?? 0));
+  // An event has to beat what groups nearby really kept from one. Everything else has to beat the hours.
+  const poor = o.how === "host" && o.events && o.events.kept / hours[1] < 150 ? `Groups nearby kept about $${o.events.kept.toLocaleString("en-US")} from ${/^[aeiou]/i.test(o.events.type) ? "an" : "a"} ${o.events.type.toLowerCase()}, for roughly ${hours[1]} hours of RSF's time.` : "", thin = !poor && live.length > 0 && live.every((x) => x.size.max !== null) && live.reduce((a, x) => a + x.size.max!, 0) / hours[1] < 100 ? `About ${hours[1]} hours of work for $${top.toLocaleString("en-US")} at most.` : "";
+  const verdict = !live.length || poor || thin ? "drop" : live.every((x) => x.verdict === "pitch") && !o.partners.length ? "pitch" : "ask", c = live.flatMap((x) => x.conditions), rank = ["Strong", "Partial", "Unknown", "Weak"], first = <T,>(f: (x: Opening) => T) => live.map(f);
+  const p = priority({ max: top || null, funders: live.length, mission: first((x) => x.mission).sort((a, b) => rank.indexOf(a) - rank.indexOf(b))[0], hours: hours[1], unasked: o.partners.length, fresh: ["adapt", "partner"].includes(o.route), event: o.how === "host", warm: first((x) => x.warm).includes("direct") ? "direct" : first((x) => x.warm).includes("step") ? "step" : "none", named: live.some((x) => x.person), day: first((x) => x.day).filter((d): d is string => !!d && d >= today).sort()[0] ?? null, signal: o.signals.length > 0, unknown: c.filter((x) => x.state === "unknown").length, conditions: c.length, precedents: o.similar.length + (o.events ? 1 : 0), repeat: live.some((x) => x.repeat) }, today);
+  return { ...o, openings, steps, hours, verdict, why: poor || thin || (verdict === "drop" ? openings[0]?.why ?? "No funder fits it." : best.why), stop: verdict === "ask" ? best.why : "", points: verdict === "drop" ? 0 : p.total, parts: p.parts };
+}
+/** Why this one and not the next best for the same funder, from the same seven numbers. */
+export function beats(o: Opportunity, all: Opportunity[]): string {
+  const at = new Set(o.openings.filter((x) => x.verdict !== "drop").map((x) => x.cand)), next = all.filter((x) => x !== o && x.id !== o.id && x.openings.some((y) => at.has(y.cand))).sort((a, b) => b.points - a.points)[0]; if (!next) return "";
+  if (next.verdict === "drop") return `“${next.title}” was looked at too and dropped: ${next.why}`; if (next.points > o.points) return `“${next.title}” scores higher for them (${next.points}).`;
+  const gap = o.parts.map((p) => ({ p, d: (p.value - (next.parts.find((q) => q.key === p.key)?.value ?? 0)) * p.weight })).sort((a, b) => b.d - a.d)[0]; return `Ahead of “${next.title}” (${next.points})${gap && gap.d > 0 ? `, mostly on “${gap.p.label.toLowerCase()}”: ${gap.p.why.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}` : ""}.`;
+}

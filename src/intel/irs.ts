@@ -6,14 +6,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { decode } from "@/domain/research";
 
-export type Grant = { to: string; city: string; state: string; purpose: string; amount: number };
+export type Grant = { to: string; city: string; state: string; purpose: string; amount: number; zip?: string; person?: boolean };
 export type Person = { name: string; title: string };
 export type Filing = { id: string; ein: string; name: string; type: string; period: string; city: string; state: string; phone: string; website: string | null; people: Person[]; grants: Grant[]; count: number; total: number; median: number | null; preselected: boolean; apply: { who: string; how: string; deadline: string; limits: string } | null; revenue: number | null; expenses: number | null; assets: number | null; mission: string; attached: boolean };
 export type Listed = { ein: string; name: string; city: string; ntee: string; foundation: string; subsection: string; status: string; ruling: string; assets: number };
 
+const COAST = "Santa Cruz,Aptos,Capitola,Soquel,Scotts Valley,Watsonville,Felton,Ben Lomond,Boulder Creek,Freedom,Davenport,La Selva Beach,Monterey,Salinas,Seaside,Marina,Sand City,Pacific Grove,Carmel,Carmel by the Sea,Carmel Valley,Pebble Beach,Castroville,Pajaro,Moss Landing,Soledad,King City,Gonzales,Greenfield,Del Rey Oaks".split(",").map((x) => x.toLowerCase());
+/** Towns share names: mail for the Live Oak here goes to Santa Cruz, and "Live Oak, CA" is in Sutter County. A ZIP code settles it when the return gives one. */
+export const local = (city: string, zip = "") => (/^\d{5}/.test(zip) ? /^(939\d\d|950(0[1345678]|1[0279]|18|33|39|41|6\d|7[367]))/.test(zip) : COAST.includes(city.toLowerCase().replace(/-/g, " ").replace(/[^a-z ]/g, "").trim()));
+const GROUP = /\b(inc|foundation|fund|school|college|university|district|center|centre|club|church|ministr\w*|association|council|society|project|program|services?|ymca|ywca|academy|institute|trust|league|city|county|community|youth|boys|girls|house|home|hospital|museum|library|alliance|network|group|corps|partners\w*|coalition|team|sports?|arts?|theat\w+|nest|camp|campus|of|the|for|and)\b/i;
+/** A student who got a scholarship is private. They are never counted as a local group or named as a way in. */
+export const isPerson = (to: string, purpose = "") => /scholar|tuition|student/i.test(purpose) && !GROUP.test(to) && /^[A-Z][\p{L}'.-]+( [A-Z][\p{L}'.-]*){1,3}$/u.test(to);
+
 export const DIR = path.resolve(process.env.RSF_IRS_DIR ?? "data/irs");
 const FILES = { "eo_ca.csv": "https://www.irs.gov/pub/irs-soi/eo_ca.csv", "index_2025.csv": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv", "index_2026.csv": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv" };
-const XML = (id: string) => `https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/${id}_public.xml`;
+export const XML = (id: string) => `https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/${id}_public.xml`;
 export const filingUrl = (ein: string) => `https://projects.propublica.org/nonprofits/organizations/${Number(ein)}`;
 
 /** Three public files, about 210 MB, kept for 30 days. */
@@ -49,8 +56,8 @@ const VAGUE = /\b(see|schedule|attach|statement|various|list(ed|ing)?)\b/i;
 
 export function parseFiling(id: string, x: string): Filing {
   const head = block(x, "ReturnHeader"), filer = block(head, "Filer"), body = block(x, "ReturnData"), pf = /<IRS990PF[ >]/.test(body);
-  const raw = pf ? blocks(body, "GrantOrContributionPdDurYrGrp").map((g) => ({ to: biz(g, "RecipientBusinessName") || tag(g, "RecipientPersonNm"), city: tag(g, "CityNm"), state: tag(g, "StateAbbreviationCd"), purpose: tag(g, "GrantOrContributionPurposeTxt"), amount: num(tag(g, "Amt")) ?? 0 }))
-    : blocks(body, "RecipientTable").map((g) => ({ to: biz(g, "RecipientBusinessName"), city: tag(g, "CityNm"), state: tag(g, "StateAbbreviationCd"), purpose: tag(g, "PurposeOfGrantTxt"), amount: num(tag(g, "CashGrantAmt")) ?? 0 }));
+  const raw = pf ? blocks(body, "GrantOrContributionPdDurYrGrp").map((g) => ({ to: biz(g, "RecipientBusinessName") || tag(g, "RecipientPersonNm"), ...(!biz(g, "RecipientBusinessName") && tag(g, "RecipientPersonNm") ? { person: true } : {}), city: tag(g, "CityNm"), zip: tag(g, "ZIPCd").slice(0, 5), state: tag(g, "StateAbbreviationCd"), purpose: tag(g, "GrantOrContributionPurposeTxt"), amount: num(tag(g, "Amt")) ?? 0 }))
+    : blocks(body, "RecipientTable").map((g) => ({ to: biz(g, "RecipientBusinessName"), city: tag(g, "CityNm"), zip: tag(g, "ZIPCd").slice(0, 5), state: tag(g, "StateAbbreviationCd"), purpose: tag(g, "PurposeOfGrantTxt"), amount: num(tag(g, "CashGrantAmt")) ?? 0 }));
   const grants = raw.filter((g) => g.to && g.amount > 0 && !VAGUE.test(g.to)).map((g) => ({ ...g, to: title(g.to), city: title(g.city || ""), purpose: g.purpose.toLowerCase() })), sizes = grants.map((g) => g.amount).sort((a, b) => a - b), app = block(body, "ApplicationSubmissionInfoGrp");
   const people = [...blocks(body, "OfficerDirTrstKeyEmplGrp"), ...blocks(body, "Form990PartVIISectionAGrp")].map((p) => ({ name: title(tag(p, "PersonNm")), title: title(tag(p, "TitleTxt")) })).filter((p) => /\s/.test(p.name));
   return {

@@ -5,7 +5,7 @@ Run on 22 December 2026 with `npm run research`, starting only from RSF's public
 | | Result |
 |---|---|
 | Looked at | 18,058 California grantmakers, 15,444 tax returns, 459 web pages |
-| Gives in Santa Cruz or Monterey County | 624 |
+| Gives in Santa Cruz or Monterey County | 616 |
 | Investigated and judged | 66 |
 | Workbook names it also found | 9 of 17 (7 of 8 foundations, 2 of 8 companies, 0 of 1 events) |
 | Workbook top five | 4 of 5 found, 2 of them in its own top five |

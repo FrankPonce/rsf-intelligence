@@ -55,6 +55,8 @@ const SIDE = /sponsor|\bevent|audit|\bmatch|emergency|grad night|raffle|ticket/i
 /** An amount only sizes the ask if RSF could apply to that program. Everything else stays visible but does not count. */
 export function sizeOf(facts: Fact[], shut: Set<string>, past: { count: number; median: number | null; low: number | null; high: number | null }, pick: string[] = []) {
   // A community foundation can run a dozen programs. The one RSF would apply to decides, when somebody has said which.
+  // Ten dollars is the price of a license or a race entry, never the size of a gift.
+  facts = facts.filter((f) => f.kind !== "amount" || (f.data.max ?? 250) >= 250);
   const chosen = facts.find((f) => pick.includes(f.id) && f.kind === "amount" && ["range", "program_cap"].includes(f.data.amount!) && f.data.max && !shut.has(f.id) && !AVERAGE.test(f.text) && !(f.data.min && f.data.max / f.data.min > 20));
   if (chosen) { const { min, max, program } = chosen.data; return { text: min && min < max! ? `${money(min)} to ${money(max!)}` : `Up to ${money(max!)}`, max: max!, basis: `${program ? `${program}. ` : ""}${chosen.text}`, from: "their rules" as const }; }
   const own = facts.filter((f) => f.kind === "amount" && !shut.has(f.id) && !AVERAGE.test(f.text)), main = own.filter((f) => !(f.data.amount === "program_cap" && SIDE.test(`${f.data.program} ${f.data.who}`))), range = main.find((f) => f.data.amount === "range" && f.data.max);

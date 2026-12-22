@@ -7,10 +7,10 @@ import { recommendSponsorAsk, type Ranked, type SponsorAnswer } from "@/domain/r
 import { compose, FORMATS, mergeSections, stillMissing, type Format, type Section } from "@/domain/compose";
 
 export class Refused extends Error { constructor(message: string, public status = 400) { super(message); } }
-const need = (v: unknown, what: string) => { if (typeof v !== "string" || !v.trim()) throw new Refused(`${what} is required.`); return v.trim(); };
+export const need = (v: unknown, what: string) => { if (typeof v !== "string" || !v.trim()) throw new Refused(`${what} is required.`); return v.trim(); };
 const prospect = async (id: string): Promise<Prospect> => { const p = (await getProspects()).find((x) => x.id === id); if (!p) throw new Refused("That record does not exist.", 404); return p; };
 
-async function tx<T>(fn: (q: Awaited<ReturnType<typeof db>>) => Promise<T>) {
+export async function tx<T>(fn: (q: Awaited<ReturnType<typeof db>>) => Promise<T>) {
   const pg = await db();
   return pg.transaction((t) => fn(t as unknown as typeof pg)) as Promise<T>;
 }
@@ -155,7 +155,7 @@ export async function addNote(b: { kind: string; subject?: string; text: string 
 export async function attest(id: string, b: { by: string; link?: string }) {
   if (b.link && !/^https:\/\//.test(b.link)) throw new Refused("Links must start with https://");
   await tx(async (q) => {
-    await q.query("insert into attestation values($1,$2,$3,now()) on conflict(requirement) do update set by_name=excluded.by_name, link=excluded.link, at=now()", [id, need(b.by, "Your name"), b.link || null]);
+    await q.query("insert into attestation(requirement,by_name,link,at) values($1,$2,$3,now()) on conflict(requirement) do update set by_name=excluded.by_name, link=excluded.link, link_state=case when attestation.link is distinct from excluded.link then null else attestation.link_state end, at=now()", [id, need(b.by, "Your name"), b.link || null]);
     await audit(q, "submitted", id, `${id} recorded as submitted`, null, b, b.by);
   });
   return { ok: true };
@@ -181,4 +181,3 @@ export async function recordExport(subject: string, format: string, ext: string,
   });
   return { id, file, revision: n + 1, reused: false };
 }
-export { getShortlist };

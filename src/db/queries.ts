@@ -2,6 +2,10 @@ import { cache } from "react";
 import { db } from "./client";
 import { askSize, checkShortlist, laneFor, type Amount, type Lane, type Ranked, type Rating, type GateState } from "@/domain/rules";
 import { courseStatus } from "@/domain/course";
+import type { Written } from "@/domain/coursework";
+import type { Need } from "@/domain/needs";
+import type { Snap } from "@/domain/research";
+import type { Item } from "@/research/providers";
 
 export type Claim = { id: string; revision: number; org_id: string; field: string; text: string; urls: string[]; cell: string; audience: string; source: string; handling: string; checked: string; cleared: { excerpt: string; revision: number; by: string } | null };
 export type Gate = { id: string; rule: string; state: GateState; basis: string; cell: string; origin: string };
@@ -77,16 +81,52 @@ export const getCourse = cache(async () => {
     shortlist: sl.rows, people: ps.flatMap((p) => p.people.map((x) => ({ ...x, orgId: p.id }))), claims: ps.flatMap((p) => p.claims.map((c) => ({ orgId: p.id, field: c.field, text: c.text }))),
     peers: await n("select count(distinct peer)::int n from peer_cell"), process: [], counterarguments: await n("select count(*)::int n from audit where kind='counterargument'"),
     exports: (await q.query<{ format: string }>("select distinct format from export where not wip")).rows.map((r) => r.format),
-    attestations: (await q.query<{ requirement: string; by_name: string; link: string | null }>("select requirement,by_name,link from attestation")).rows,
+    attestations: (await q.query<{ requirement: string; by_name: string; link: string | null; link_state: string | null }>("select requirement,by_name,link,link_state from attestation")).rows,
+    writing: await getWriting(), comparables: await getComparables(), practices: await getPractices(),
+    searches: (await q.query<{ strategy: string; state: string }>("select distinct strategy,state from search")).rows,
+    frozen: (await q.query<{ rubric: { body: string | null }[] }>("select rubric from cycle")).rows.some((c) => c.rubric.every((x) => x.body)), undecided: await n("select count(*)::int n from candidate where state='new'"),
   });
 });
 
 export const getCounts = cache(async () => {
   const ps = await getProspects(), course = await getCourse(), inst = ps.filter((p) => p.cohort === "institution");
-  return { longlist: inst.length, shortlist: inst.filter((p) => p.rank).length, deep: inst.filter((p) => p.claims.some((c) => c.field === "funds")).length, passed: course.filter((c) => c.state === "passed").length, course: course.length };
+  return { longlist: inst.length, shortlist: inst.filter((p) => p.rank).length, deep: inst.filter((p) => p.claims.some((c) => c.field === "funds")).length, research: (await (await db()).query<{ n: number }>("select ((select count(*) from candidate where state='new')+(select count(*) from finding where state='new'))::int n")).rows[0].n, needs: (await getNeeds()).filter((x) => !x.closed).length, passed: course.filter((c) => c.state === "passed").length, course: course.length };
 });
 
 export async function shortlistCheck(rows: Ranked[]) {
   const ps = await getProspects(), r = checkShortlist(rows, ps), name = (s: string) => ps.reduce((t, p) => t.startsWith(p.id + " ") ? p.name + t.slice(p.id.length) : t, s);
   return { errors: r.errors.map(name), warnings: r.warnings.map(name) };
 }
+
+export type CycleRow = { id: string; name: string; purpose: string; geography: string; focus: string; call_cap: number; minute_cap: number; cost_cap_cents: number; status: string; rubric: { key: string; label: string; body: string | null }[]; day: string };
+export type PassRow = { n: number; state: string; calls: number; ms: number; cost_cents: number; candidates: number; findings: number; stop_reason: string | null; before: { name: string; lane: string }[] | null; after: { name: string; lane: string }[] | null };
+export type JobRow = { id: string; pass: number; label: string; state: string; attempts: number; result: string | null };
+export type SearchRow = { id: number; strategy: string; provider: string; query: string; url: string | null; state: string; found: number; items: Item[]; note: string; by_name: string; day: string };
+export type CandidateRow = { id: string; name: string; program: string | null; place: string | null; url: string | null; strategy: string; why: string; state: string; reason: string | null; twin: string | null; org_id: string | null };
+export type FindingRow = { id: string; org_id: string; org: string; kind: string; quote: string; url: string; state: string; used_as: string | null; by_name: string | null; rank: number | null };
+export const getResearch = cache(async () => {
+  const q = await db(), all = async <T,>(sql: string, a: unknown[] = []) => j<T>((await q.query(sql, a)).rows), sl = await getShortlist();
+  const cycles = await all<CycleRow>("select id,name,purpose,geography,focus,call_cap,minute_cap,cost_cap_cents,status,rubric,to_char(as_of,'YYYY-MM-DD') as day from cycle order by created_at desc"), cur = cycles[0]?.status === "active" ? cycles[0] : null;
+  const rank = new Map(sl.rows.map((r) => [r.orgId, r.rank]));
+  const findings = (await all<FindingRow>("select f.id,f.org_id,o.name org,f.kind,f.quote,f.url,f.state,f.used_as,f.by_name from finding f join org o on o.id=f.org_id order by f.at,f.id")).map((f) => ({ ...f, rank: rank.get(f.org_id) ?? null }));
+  const w: Record<string, number> = { conflict: 0, gone: 1, changed: 2, rule: 3, date: 4, amount: 5 };
+  findings.sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || w[a.kind] - w[b.kind]);
+  return {
+    cycles, cur, passes: cur ? await all<PassRow>("select n,state,calls,ms,cost_cents,candidates,findings,stop_reason,before,after from pass where cycle_id=$1 order by n", [cur.id]) : [],
+    jobs: cur ? await all<JobRow>("select id,pass,label,state,attempts,result from job where cycle_id=$1 order by pass desc, case state when 'running' then 0 when 'queued' then 1 when 'paused' then 2 else 3 end, priority", [cur.id]) : [],
+    searches: await all<SearchRow>("select id,strategy,provider,query,url,state,found,items,note,by_name,to_char(at,'YYYY-MM-DD') as day from search order by id desc limit 200"),
+    candidates: await all<CandidateRow>("select id,name,program,place,url,strategy,why,state,reason,twin,org_id from candidate order by (state='new') desc, (twin is null) desc, at, name"), findings,
+  };
+});
+export type SnapRow = { id: number; name: string; day: string; data: Snap };
+export const getSnapshots = cache(async () => j<SnapRow>((await (await db()).query("select id,name,to_char(at,'YYYY-MM-DD') as day,data from snapshot order by id desc")).rows));
+export const getNeeds = cache(async () => j<Need>((await (await db()).query("select id,title,purpose,amount,uses,people,place,to_char(needed_by,'YYYY-MM-DD') needed_by,hours,outcome,by_name,closed from need order by closed, needed_by nulls last, title")).rows));
+export type Concept = { id: string; org_id: string; need_id: string; kind: string; plan: Record<string, number>; decision: string; reason: string; by_name: string };
+export const getConcepts = cache(async () => j<Concept>((await (await db()).query("select id,org_id,need_id,kind,plan,decision,reason,by_name from concept order by at desc")).rows));
+export type Interaction = { id: number; org_id: string; org: string; person: string | null; kind: string; day: string; by_name: string; note: string; outcome: string | null; amount: number | null };
+export const getInteractions = cache(async () => j<Interaction>((await (await db()).query("select i.id,i.org_id,o.name org,i.person,i.kind,to_char(i.day,'YYYY-MM-DD') as day,i.by_name,i.note,i.outcome,i.amount from interaction i join org o on o.id=i.org_id order by i.day desc,i.id desc")).rows));
+export type Comparable = { name: string; place: string; mission: string; revenue: string; role: string; why: string; question: string; url: string; picked: boolean; by_name: string; day: string };
+export const getComparables = cache(async () => j<Comparable>((await (await db()).query("select *,to_char(at,'YYYY-MM-DD') as day from comparable order by picked desc,name")).rows));
+export type Practice = { id: string; who: string; workflow: string; problem: string; result: string; needs: string; relevance: string; unmeasured: string; basis: string; url: string; by_name: string };
+export const getPractices = cache(async () => j<Practice>((await (await db()).query("select * from practice order by at")).rows));
+export const getWriting = cache(async (): Promise<Written> => Object.fromEntries((await (await db()).query<{ key: string; body: string; author: string; revision: number }>("select key,body,author,revision from writing")).rows.map((r) => [r.key, r])));

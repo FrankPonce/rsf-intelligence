@@ -54,6 +54,50 @@ create table if not exists metric(id text primary key, org text not null, year i
 create table if not exists process_note(label text primary key, text text not null, cell text not null, ord int not null);
 create table if not exists attestation(requirement text primary key, by_name text not null, link text, at timestamptz not null default now());
 create table if not exists audit(id serial primary key, at timestamptz not null default now(), actor text not null, kind text not null, subject text not null, summary text not null, before jsonb, after jsonb);
+create table if not exists cycle(
+  id text primary key, name text not null, purpose text not null, geography text not null, focus text not null, as_of date not null default current_date,
+  call_cap int not null, minute_cap int not null, cost_cap_cents int not null default 0, rubric jsonb not null, status text not null default 'active',
+  created_at timestamptz not null default now(), closed_at timestamptz);
+create table if not exists pass(
+  cycle_id text not null references cycle(id), n int not null, state text not null default 'running', calls int not null default 0, ms int not null default 0, cost_cents int not null default 0,
+  candidates int not null default 0, findings int not null default 0, before jsonb, after jsonb, stop_reason text, started_at timestamptz not null default now(), ended_at timestamptz, primary key(cycle_id, n));
+create table if not exists job(
+  id text primary key, cycle_id text not null references cycle(id), pass int not null, kind text not null, label text not null, input jsonb not null, priority int not null,
+  state text not null default 'queued', attempts int not null default 0, lease_until timestamptz, not_before timestamptz, result text, created_at timestamptz not null default now(), ended_at timestamptz);
+create table if not exists search(
+  id serial primary key, cycle_id text references cycle(id), job_id text, strategy text not null, provider text not null, query text not null, url text, state text not null,
+  found int not null default 0, items jsonb not null default '[]', note text not null default '', by_name text not null, at timestamptz not null default now());
+create table if not exists candidate(
+  id text primary key, cycle_id text references cycle(id), name text not null, program text, ein text, domain text, place text, url text, strategy text not null, search_id int references search(id),
+  why text not null default '', state text not null default 'new', reason text, twin text, org_id text references org(id), at timestamptz not null default now());
+create table if not exists page(
+  url text primary key, digest text, checked_at timestamptz not null default now(), changed_at timestamptz, state text not null, note text not null default '');
+create table if not exists finding(
+  id text primary key, org_id text not null references org(id), cycle_id text, pass int, kind text not null, quote text not null, url text not null, state text not null default 'new',
+  used_as text, by_name text, at timestamptz not null default now(), decided_at timestamptz);
+create table if not exists snapshot(id serial primary key, name text not null, at timestamptz not null default now(), actor text not null, data jsonb not null);
+create table if not exists need(
+  id text primary key, title text not null, purpose text not null, amount int not null, uses text not null, people text not null default '', place text not null default '', needed_by date, hours int,
+  outcome text not null default '', by_name text not null, updated_at timestamptz not null default now(), closed boolean not null default false);
+create table if not exists concept(
+  id text primary key, org_id text not null references org(id), need_id text not null references need(id), kind text not null, plan jsonb not null, decision text not null, reason text not null, by_name text not null, at timestamptz not null default now());
+create table if not exists interaction(
+  id serial primary key, org_id text not null references org(id), person text, kind text not null, day date not null, by_name text not null, note text not null, outcome text, amount int, at timestamptz not null default now());
+create table if not exists comparable(
+  name text primary key, place text not null, mission text not null, revenue text not null, role text not null, why text not null, question text not null default '', url text not null, picked boolean not null default false, by_name text not null, at timestamptz not null default now());
+create table if not exists practice(
+  id text primary key, who text not null, workflow text not null, problem text not null, result text not null, needs text not null, relevance text not null, unmeasured text not null, basis text not null, url text not null, by_name text not null, at timestamptz not null default now());
+create table if not exists writing(key text primary key, body text not null, author text not null, revision int not null, at timestamptz not null default now());
+create table if not exists writing_revision(key text not null, revision int not null, body text not null, author text not null, at timestamptz not null default now(), primary key(key, revision));
+alter table rating add column if not exists origin text not null default 'import';
+alter table rating add column if not exists reason text;
+alter table amount add column if not exists origin text not null default 'import';
+alter table person add column if not exists origin text not null default 'import';
+alter table key_date add column if not exists origin text not null default 'import';
+alter table attestation add column if not exists link_state text;
+alter table attestation add column if not exists link_checked timestamptz;
+create index if not exists job_next on job(cycle_id, state, priority);
+create index if not exists search_cycle on search(cycle_id, id);
 create index if not exists claim_org on claim(org_id) where current;
 create index if not exists edge_org on edge(org_id, step);
 `;

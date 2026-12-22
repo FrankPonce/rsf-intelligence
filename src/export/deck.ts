@@ -5,7 +5,7 @@ import Pptx from "pptxgenjs";
 /** Deck styling after reggiestephens.org: black and red blocks, heavy uppercase headings, square corners. Impact and Arial ship with Office, so nothing needs installing. */
 export type Slide = { notes?: string } & (
   | { kind: "text"; title: string; body: string }
-  | { kind: "trio"; title: string; numbered?: boolean; cards: { head: string; body: string; foot?: string }[] }
+  | { kind: "trio"; title: string; numbered?: boolean; band?: string; cards: { head: string; body: string; foot?: string }[] }
   | { kind: "profile"; rank: number; name: string; facts: [string, string][]; next: string; owner: string; rows: [string, string][] }
   | { kind: "table"; title: string; rows: [string, string][] });
 const RED = "D42C25", HOT = "EF4037", INK = "111112", COAL = "1E1E20", PALE = "F3F2F0", HEAD = "Impact", BODY = "Arial";
@@ -19,7 +19,7 @@ export function fitSize(text: string, w: number, h: number, max: number, min = 1
   return min;
 }
 
-export async function deck(title: string, sub: string, slides: Slide[], wip: boolean) {
+export async function deck(title: string, sub: string, slides: Slide[], wip: boolean, withCover = true) {
   const P = (Pptx as unknown as { default?: typeof Pptx }).default ?? Pptx, x = new P();
   x.layout = "LAYOUT_WIDE"; x.title = title;
   const relief = `image/jpeg;base64,${(await readFile(join(process.cwd(), "public/brand/relief-cover.jpg"))).toString("base64")}`;
@@ -33,6 +33,7 @@ export async function deck(title: string, sub: string, slides: Slide[], wip: boo
   const text = (p: S, t: string, X: number, y: number, w: number, h: number, color: string, max: number, more: object = {}) => p.addText(t, { x: X, y, w, h, margin: 0, fontFace: BODY, fontSize: fitSize(t, w, h, max), color, valign: "top", ...more });
   const banner = (p: S, t: string) => { box(p, 0, 0, 13.333, 1.35, INK); box(p, 0, 1.35, 13.333, 0.09, HOT); head(p, t, 0.7, 0.36, 10.4, 0.75, "FFFFFF", 36); slashes(p, 11.75, 0.42, 0.55); };
 
+  if (withCover) {
   const cover = x.addSlide(); cover.background = { color: INK };
   cover.addImage({ data: relief, x: 0, y: 0, w: 13.333, h: 7.5, altText: "Shaded relief of the Central Coast and Monterey Bay" });
   if (action) { cover.addImage({ data: action, x: 7.36, y: 0, w: 5.973, h: 6.72, altText: "An RSF player going up for a dunk" }); box(cover, 7.27, 0, 0.09, 6.72, HOT); }
@@ -42,19 +43,21 @@ export async function deck(title: string, sub: string, slides: Slide[], wip: boo
   text(cover, sub, 0.75, 5.2, 6, 0.9, "E9E7E4", 20);
   cover.addText("REGGIE STEPHENS FOUNDATION", { x: 0.75, y: 6.72, w: 7, h: 0.78, margin: 0, fontFace: HEAD, fontSize: 18, color: "FFFFFF", valign: "middle" });
   cover.addText("Terrain: USGS, NOAA, Mapzen", { x: 9.3, y: 6.72, w: 3.4, h: 0.78, margin: 0, fontFace: BODY, fontSize: 10, color: "FFFFFF", align: "right", valign: "middle" });
+  }
 
   for (const s of slides) {
     const p = x.addSlide(); p.background = { color: "FFFFFF" };
     if (s.kind === "trio") {
       p.background = { color: INK }; head(p, s.title, 0.7, 0.55, 10.4, 0.8, "FFFFFF", 40); slashes(p, 11.75, 0.62, 0.55);
-      const n = s.cards.length, w = (11.93 - (n - 1) * 0.25) / n, size = Math.min(...s.cards.map((c) => fitSize(c.body, w - 0.6, s.numbered ? 2.35 : 3.5, 24, 10)));
+      const n = s.cards.length, tall = s.band ? 3.75 : 5.1, body = s.numbered ? 2.35 : tall - 1.6, w = (11.93 - (n - 1) * 0.25) / n, size = Math.min(...s.cards.map((c) => fitSize(c.body, w - 0.6, body, 24, 10)));
       s.cards.forEach((c, i) => {
-        const X = 0.7 + i * (w + 0.25), lead = s.numbered && i === 0; box(p, X, 1.7, w, 5.1, lead ? RED : COAL); if (!lead) box(p, X, 1.7, w, 0.08, HOT);
+        const X = 0.7 + i * (w + 0.25), lead = s.numbered && i === 0; box(p, X, 1.7, w, tall, lead ? RED : COAL); if (!lead) box(p, X, 1.7, w, 0.08, HOT);
         let y = 2.0; if (s.numbered) { p.addText(String(i + 1), { x: X + 0.3, y, w: 1.2, h: 0.85, margin: 0, fontFace: HEAD, fontSize: 54, color: lead ? "FFFFFF" : HOT, valign: "middle" }); y += 1; }
         head(p, c.head, X + 0.3, y, w - 0.6, 0.75, "FFFFFF", 23);
-        p.addText(c.body, { x: X + 0.3, y: y + 0.85, w: w - 0.6, h: s.numbered ? 2.35 : 3.5, margin: 0, fontFace: BODY, fontSize: size, color: "FFFFFF", valign: "top" });
+        p.addText(c.body, { x: X + 0.3, y: y + 0.85, w: w - 0.6, h: body, margin: 0, fontFace: BODY, fontSize: size, color: "FFFFFF", valign: "top" });
         if (c.foot) p.addText(c.foot, { x: X + 0.3, y: 6.27, w: w - 0.6, h: 0.35, margin: 0, fontFace: BODY, bold: true, fontSize: 12, color: "FFFFFF", valign: "middle" });
       });
+      if (s.band) { box(p, 0.7, 5.7, 11.93, 1.1, RED); p.addText("FIRST STEP", { x: 1.0, y: 5.7, w: 2, h: 1.1, margin: 0, fontFace: HEAD, fontSize: 22, color: "FFFFFF", valign: "middle" }); text(p, s.band, 3.1, 5.7, 9.2, 1.1, "FFFFFF", 22, { bold: true, valign: "middle" }); }
     } else if (s.kind === "profile") {
       box(p, 0, 0, 4.5, 7.5, INK); box(p, 4.5, 0, 0.09, 7.5, HOT);
       p.addText(String(s.rank), { x: 0.6, y: 0.45, w: 1.5, h: 1.35, margin: 0, fontFace: HEAD, fontSize: 88, color: HOT, valign: "middle" });

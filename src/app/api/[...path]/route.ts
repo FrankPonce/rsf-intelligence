@@ -3,7 +3,10 @@ import path from "node:path";
 import { ACTOR, db, exportDir, sourceDir } from "@/db/client";
 import * as m from "@/db/mutations";
 import { getProspects } from "@/db/queries";
-import { exportCycle, exportDraft } from "@/export/create";
+import * as r from "@/db/records";
+import * as e from "@/research/engine";
+import { checkDocLink } from "@/research/doclink";
+import { exportCycle, exportDoc, exportDraft, exportSheet } from "@/export/create";
 import { commitImport, loadSources, previewImport } from "@/import/run";
 import type { Format } from "@/domain/compose";
 
@@ -17,6 +20,7 @@ function guard(req: Request, write: boolean) {
   if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) throw new m.Refused("This app only runs locally.", 403);
   if (write && (!req.headers.get("content-type")?.startsWith("application/json") || (origin && new URL(origin).host !== req.headers.get("host")))) throw new m.Refused("Request refused.", 403);
 }
+const missing = (): never => { throw new m.Refused("Not found.", 404); };
 async function handle(req: Request, ctx: Ctx) {
   try {
     const write = req.method !== "GET";
@@ -34,11 +38,33 @@ async function handle(req: Request, ctx: Ctx) {
     if (at("PUT", "shortlist")) return Response.json(await m.saveShortlist(b));
     if (at("PATCH", "actions")) return Response.json(await m.updateAction(id, b));
     if (at("POST", "notes")) return Response.json(await m.addNote(b));
+    if (at("POST", "cycles")) return Response.json(p[2] === "passes" ? await e.startPass(p[1], b) : p[2] === "stop" ? await e.stopPass(p[1]) : p[2] === "limits" ? await e.setLimits(p[1], b) : p[2] === "close" ? await e.closeCycle(p[1]) : p[2] === "read" ? await e.readPage(p[1], b) : p.length === 1 ? await e.startCycle(b) : missing(), { status: p[2] === "passes" ? 202 : 200 });
+    if (at("GET", "cycles")) { e.kick(); const { rows } = await (await db()).query("select n,state,calls,candidates,findings,(select count(*)::int from job j where j.cycle_id=p.cycle_id and j.pass=p.n and j.state in('queued','running')) as left from pass p where cycle_id=$1 order by n desc limit 1", [id]); return Response.json(rows[0] ?? { state: "none", left: 0 }); }
+    if (at("POST", "searches")) return Response.json(await r.logSearch(b));
+    if (at("POST", "candidates")) return Response.json(await r.decideCandidate(id, b));
+    if (at("POST", "findings")) return Response.json(await r.decideFinding(id, b));
+    if (at("POST", "ratings")) return Response.json(await r.rate(id, b));
+    if (at("POST", "people")) return Response.json(await r.addPerson(id, b));
+    if (at("POST", "interactions")) return Response.json(await r.logInteraction(id, b));
+    if (at("POST", "needs")) return Response.json(await r.saveNeed(id || null, b));
+    if (at("POST", "concepts")) return Response.json(await r.saveConcept(b));
+    if (at("POST", "comparables")) return Response.json(await r.saveComparable(b));
+    if (at("PATCH", "comparables")) return Response.json(await r.pickComparable(id, b));
+    if (at("POST", "practices")) return Response.json(await r.savePractice(b));
+    if (at("PUT", "writing")) return Response.json(await r.saveWriting(id, b));
+    if (at("POST", "snapshots")) return Response.json(await r.takeSnapshot(b));
+    if (at("POST", "links")) return Response.json(await checkDocLink(id));
     if (at("POST", "course")) return Response.json(await m.attest(id, b));
     if (at("POST", "imports")) { const src = await loadSources(sourceDir()), q = await db(); return Response.json(b.commit ? await commitImport(q, src, ACTOR) : await previewImport(q, src)); }
     if (at("POST", "drafts")) return Response.json(await m.buildDraft(p[1], p[2] as Format));
     if (at("PUT", "drafts")) return Response.json(await m.saveDraft(p[1], p[2] as Format, b));
-    if (at("POST", "exports")) return Response.json(b.kind === "draft" ? await exportDraft(String(b.orgId), b.format, b.wip === true) : b.kind === "lead-sheet" || b.kind === "recommendations" ? await exportCycle(b.kind) : (() => { throw new m.Refused("Unknown export."); })());
+    if (at("POST", "exports")) {
+      if (b.kind === "draft") return Response.json(await exportDraft(String(b.orgId), b.format, b.wip === true));
+      if (b.kind === "lead-sheet" || b.kind === "recommendations") return Response.json(await exportCycle(b.kind));
+      if (b.kind === "longlist" || b.kind === "peer-analysis" || b.kind === "handoff") return Response.json(await exportSheet(b.kind, b.by));
+      if (b.kind === "document") return Response.json(await exportDoc(String(b.id), b.wip === true));
+      throw new m.Refused("Unknown export.");
+    }
     throw new m.Refused("Not found.", 404);
   } catch (e) {
     if (e instanceof m.Refused) return Response.json({ error: e.message }, { status: e.status });

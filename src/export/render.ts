@@ -26,6 +26,29 @@ export async function draftDocx(d: DraftSnapshot) {
   return Packer.toBuffer(doc);
 }
 
+/** Course documents carry the writer's own words and nothing else: no prompts, no app notes. */
+export type CourseSnapshot = { title: string; author: string; sections: { heading: string; body: string }[]; wip: boolean };
+export async function courseDocx(d: CourseSnapshot) {
+  const para = (t: string) => t.split(/\n+/).filter((l) => l.trim()).map((l) => new Paragraph({ spacing: { after: 140, line: 300 }, children: [new TextRun(l.trim())] }));
+  return Packer.toBuffer(new Document({ creator: d.author, title: d.title, styles: { default: { document: { run: { font: "Arial", size: 22 } } } }, sections: [{ children: [
+    ...(d.wip ? [new Paragraph({ children: [new TextRun({ text: "WORK IN PROGRESS", bold: true, color: RED })] })] : []),
+    new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: d.title, bold: true, color: INK, size: 40 })] }), new Paragraph({ spacing: { after: 240 }, children: [new TextRun({ text: d.author, color: "666666" })] }),
+    ...d.sections.flatMap((s) => [new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 100 }, children: [new TextRun({ text: s.heading, color: INK, bold: true })] }), ...(s.body ? para(s.body) : [new Paragraph({ children: [new TextRun({ text: "Not written yet", italics: true, color: RED })] })])]),
+  ] }] }));
+}
+export const gapPptx = (s: { gap: string; rsf: string; peers: string; ai: string; action: string; wip: boolean }) => deck("Where RSF could gain most", "Gap assessment", [{ kind: "trio", title: s.gap || "Gap not written yet", cards: [{ head: "RSF today", body: s.rsf }, { head: "Three peers", body: s.peers }, { head: "AI in practice", body: s.ai }], band: s.action }], s.wip, false);
+
+export type Sheet = { name: string; header: string[]; rows: (string | number | null)[][]; widths: number[] };
+export async function plainWorkbook(sheets: Sheet[]) {
+  const wb = new ExcelJS.Workbook();
+  for (const s of sheets) {
+    const ws = wb.addWorksheet(s.name, { views: [{ state: "frozen", ySplit: 1 }] }); ws.addRow(s.header); for (const r of s.rows) ws.addRow(r.map((c) => c ?? ""));
+    s.widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    ws.eachRow((row, i) => row.eachCell((c) => { c.alignment = { wrapText: true, vertical: "top" }; c.font = { name: "Arial", size: 10, bold: i === 1 }; }));
+  }
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
 export const draftPptx = (d: DraftSnapshot) => deck("Reggie Stephens Foundation", `A conversation with ${d.org}`, d.sections.map((s) => ({ kind: "text" as const, title: s.heading, body: s.body || `Missing: ${d.missing.find((m) => m.startsWith(s.heading)) ?? ""}` })), d.wip);
 
 const claim = (p: Prospect, f: string) => { const c = p.claims.find((x) => x.field === f); return c ? [c.text, ...c.urls].join("\n") : ""; };

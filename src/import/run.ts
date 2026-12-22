@@ -111,9 +111,9 @@ async function write(q: Db, src: Sources) {
     const a = notes[o.id];
     await org(o.id, o.name, a?.kind ?? "company", "institution", o.website, a ?? {}, o.decision, "workbook", o.cell);
     for (const { key } of CRITERIA) {
-      const { rows: [p] } = await q.query<{ revision: number; value: string }>("select revision,value from rating where org_id=$1 and criterion=$2 and current", [o.id, key]);
+      const { rows: [p] } = await q.query<{ revision: number; value: string; origin: string }>("select revision,value,origin from rating where org_id=$1 and criterion=$2 and current", [o.id, key]);
       const v = o.ratings[key] ?? "Unknown";
-      if (p?.value === v) continue;
+      if (p?.value === v || p?.origin === "staff") continue;
       if (p) await run("update rating set current=false where org_id=$1 and criterion=$2", [o.id, key]);
       await run("insert into rating(org_id,criterion,value,revision) values($1,$2,$3,$4)", [o.id, key, v, (p?.revision ?? 0) + 1]);
     }
@@ -121,7 +121,7 @@ async function write(q: Db, src: Sources) {
   for (const c of staged.claims) await claim(c.id, c.orgId, c.field, c.text, c.urls, "workbook", c.cell, "internal");
 
   // Imported detail rows are rebuilt; rows a person has touched (origin 'staff') survive.
-  await q.exec("delete from gate where origin='import'; delete from edge where origin='import'; delete from amount; delete from person; delete from key_date; delete from offer; delete from peer_cell; delete from metric; delete from process_note;");
+  await q.exec("delete from gate where origin='import'; delete from edge where origin='import'; delete from amount where origin='import'; delete from person where origin='import'; delete from key_date where origin='import'; delete from offer; delete from peer_cell; delete from metric; delete from process_note;");
   for (const o of staged.orgs) {
     const a = notes[o.id];
     for (const g of a?.gates ?? []) {

@@ -9,7 +9,7 @@
     "demo": "cross-env RSF_DATASET=demo next dev -H localhost -p 4311",
     "build": "next build",
     "start": "next start -H localhost -p 4310",
-    "fixtures": "tsx scripts/make-demo-fixture.ts",
+    "fixtures": "tsx scripts/make-demo-fixture.ts && node scripts/make-demo-research.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

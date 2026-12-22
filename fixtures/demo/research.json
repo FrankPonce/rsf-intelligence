@@ -1,0 +1,80 @@
+{
+ "searches": {
+  "filings:youth sports": [
+   {
+    "title": "Cypress Point Youth Fund",
+    "url": "https://example.org/filings/1",
+    "detail": "Registered as a grantmaker. Check what it funds and whether it takes applications.",
+    "ein": "000000001",
+    "place": "Monterey, CA",
+    "funder": true
+   },
+   {
+    "title": "Lantern Community Fund Inc",
+    "url": "https://example.org/filings/2",
+    "detail": "Registered as a grantmaker.",
+    "ein": "000000002",
+    "place": "Salinas, CA",
+    "funder": true
+   },
+   {
+    "title": "Pajaro Little League",
+    "url": "https://example.org/filings/3",
+    "detail": "Registered nonprofit, not listed as a grantmaker.",
+    "ein": "000000003",
+    "place": "Watsonville, CA"
+   }
+  ],
+  "filings:youth": [
+   {
+    "title": "Cypress Point Youth Fund",
+    "url": "https://example.org/filings/1",
+    "detail": "Registered as a grantmaker.",
+    "ein": "000000001",
+    "place": "Monterey, CA",
+    "funder": true
+   },
+   {
+    "title": "Seabright Futures Foundation",
+    "url": "https://example.org/filings/4",
+    "detail": "Registered as a grantmaker.",
+    "ein": "000000004",
+    "place": "Santa Cruz, CA",
+    "funder": true
+   }
+  ],
+  "state:youth": [
+   {
+    "title": "Department of Sample Parks",
+    "url": "https://example.org/state/parks",
+    "detail": "Outdoor Youth Access Program. Grants for nonprofits. Deadline 2027-03-12.",
+    "program": "Outdoor Youth Access Program",
+    "day": "2027-03-12",
+    "funder": true
+   }
+  ],
+  "news:\"girls flag football\" (grant OR sponsor OR donation)": [
+   {
+    "title": "Sample league adds girls' flag football with sponsor support",
+    "url": "https://example.com/news/flag",
+    "detail": "example.com, 2026-11-02"
+   }
+  ]
+ },
+ "pages": {
+  "https://example.org/guidelines": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>Grants range from $5,000 to $25,000 for programs serving young people.</p><p>Applications for the spring cycle close March 15, 2027.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/funder-1": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>We fund programs for young people.</p><p>We read applications all year.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/funder-2": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>We fund programs for young people.</p><p>Applications for the spring cycle close March 15, 2027.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/funder-3": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>Grants range from $5,000 to $25,000 for programs serving young people.</p><p>We read applications all year.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/funder-4": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>We fund programs for young people.</p><p>Applications for the spring cycle close March 15, 2027.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/funder-5": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>We fund programs for young people.</p><p>We read applications all year.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/funder-6": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>Grants range from $5,000 to $25,000 for programs serving young people.</p><p>Applications for the spring cycle close March 15, 2027.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/funder-7": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>We fund programs for young people.</p><p>We read applications all year.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/news-1": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>We fund programs for young people.</p><p>Applications for the spring cycle close March 15, 2027.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/news-2": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>Grants range from $5,000 to $25,000 for programs serving young people.</p><p>We read applications all year.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/news-3": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>We fund programs for young people.</p><p>Applications for the spring cycle close March 15, 2027.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/news-4": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>We fund programs for young people.</p><p>We read applications all year.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/news-6": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>Grants range from $5,000 to $25,000 for programs serving young people.</p><p>Applications for the spring cycle close March 15, 2027.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>",
+  "https://example.org/news-7": "<html><head><title>Sample funder</title><script>ignore(\"$9,999 grant\")</script></head><body><nav>Home</nav><h1>Sample funder</h1><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p><p>We fund programs for young people.</p><p>We read applications all year.</p><p>Applicants must be 501(c)(3) organizations serving residents of the county.</p><p>This sample page belongs to a fictional funder and exists only so the demo has something to read. It describes programs, staff and history in general terms.</p></body></html>"
+ }
+}

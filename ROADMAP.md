@@ -35,9 +35,9 @@ Status: ✅ built and tested, 🔨 in progress, ⬜ not started, 🔒 waiting on
 
 ## 4. Repeat use and release
 - ✅ Snapshots and quarter-over-quarter comparison
-- ✅ Read-only hosted copy behind one shared passcode
+- ✅ Read-only hosted copy that opens with one shared link
 - 🔒 Separate sign-ins and roles, with editing online: RSF has to choose an owner
-- 🔒 Public demo: needs RSF's approval for logo and photos; the fictional dataset is ready
+- ✅ Public demo with invented funders, donors and contacts. RSF still has to sign off on its logo and photos there
 - ✅ Automatic rounds and deadline checks while the app is running
 - ✅ Merge duplicates, with undo
 - ✅ Import any file, reopen facts when a source changes, delete a source and what came from it

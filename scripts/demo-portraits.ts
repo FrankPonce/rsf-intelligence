@@ -1,0 +1,17 @@
+/** Drawn faces for the invented staff in the open demo, so nobody real stands in for them. */
+import sharp from "sharp";
+import type { Db } from "../src/db/client";
+const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const SKIN = ["#f1c9a5", "#e0ac7e", "#c68642", "#8d5524", "#6b3e1f", "#f5d6bd", "#b97a4b"], HAIR = ["#1b1512", "#3a2417", "#6a4326", "#a8763e", "#8c8c90", "#2b2b30", "#7a2e1d"], TOP = ["#c4262a", "#26262a", "#e6e2dc", "#2f4858", "#5a3d2b", "#7d8471"], BACK = ["#3a3f45", "#4b4038", "#2e4a4a", "#5a4a55", "#46513f", "#59483a"];
+function face(name: string) {
+  const at = (k: string, n: number) => hash(name + k) % n, skin = SKIN[at("s", 7)], hair = HAIR[at("h", 7)], top = TOP[at("t", 6)], back = BACK[at("b", 6)], style = at("y", 5), tall = 74 + at("f", 10);
+  const behind = style === 0 ? `<path d="M92 150C84 70 236 70 228 150L236 262H84Z" fill="${hair}"/>` : style === 1 ? `<circle cx="160" cy="140" r="82" fill="${hair}"/>` : style === 2 ? `<circle cx="160" cy="62" r="26" fill="${hair}"/>` : "";
+  const front = style === 4 ? `<path d="M100 128C98 74 222 74 220 128C206 104 188 100 160 100S114 104 100 128Z" fill="${hair}"/>` : `<path d="M98 142C88 62 232 62 222 142C214 112 196 ${at("p", 2) ? "116 150 92" : "96 168 118"} 98 142Z" fill="${hair}"/>`;
+  const glasses = at("g", 3) === 0 ? `<g fill="none" stroke="#1b1b1e" stroke-width="4"><circle cx="136" cy="156" r="16"/><circle cx="184" cy="156" r="16"/><path d="M152 155H168"/></g>` : "", beard = style === 4 && at("d", 2) ? `<path d="M104 164C106 246 214 246 216 164C206 194 188 188 160 188S114 194 104 164Z" fill="${hair}"/>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><rect width="320" height="320" fill="${back}"/><path d="M210 0H320V320H130Z" fill="#fff" opacity=".06"/>${behind}<path d="M32 330C36 258 100 244 160 244S284 258 288 330Z" fill="${top}"/><path d="M134 210H186V250C178 270 142 270 134 250Z" fill="${skin}"/><path d="M134 222C146 238 174 238 186 222V232C174 246 146 246 134 232Z" fill="#000" opacity=".16"/><ellipse cx="160" cy="154" rx="60" ry="${tall}" fill="${skin}"/>${beard}${front}<circle cx="136" cy="156" r="5.5" fill="#1b1512"/><circle cx="184" cy="156" r="5.5" fill="#1b1512"/><path d="M126 139Q136 133 146 139M174 139Q184 133 194 139" stroke="${hair}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M160 160L155 180H164" stroke="#000" stroke-opacity=".25" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M142 198Q160 ${208 + at("m", 8)} 178 198" stroke="${beard ? "#f3e4d8" : "#7a2f28"}" stroke-width="5" fill="none" stroke-linecap="round"/>${glasses}</svg>`;
+}
+export async function drawPortraits(q: Db) {
+  const { rows } = await q.query<{ id: string; org_id: string; name: string; url: string | null }>("select id,org_id,name,url from person order by id"); let n = 0;
+  for (const p of rows) { if (!/^\S+ \S+$/.test(p.name)) continue; const jpg = await sharp(Buffer.from(face(p.name))).jpeg({ quality: 82 }).toBuffer(); await q.query("insert into photo(person_id,org_id,jpg,page_url,image_url,proof,state,by_name) values($1,$2,$3,$4,null,'Drawn for the demo. This person does not exist.','shown','Demo') on conflict(person_id) do nothing", [p.id, p.org_id, jpg.toString("base64"), p.url ?? "https://example.org/staff"]); n++; }
+  return n;
+}

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link"; import dynamic from "next/dynamic"; import { useRouter } from "next/navigation"; import { useCallback, useEffect, useRef, useState } from "react"; import { Mic, Square } from "lucide-react"; import { myName, rememberName } from "./form"; import type { Look, Pin } from "./present-map";
+import Link from "next/link"; import dynamic from "next/dynamic"; import { useRouter } from "next/navigation"; import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"; import { Mic, Square } from "lucide-react"; import { myName, rememberName } from "./form"; import type { Look, Pin } from "./present-map";
 const Stage = dynamic(() => import("./present-map"), { ssr: false });
 type Shot = { file: string; caption?: string; aim: string };
 export type Slide = { kind: "cover"; title: string; sub: string } | { kind: "order"; title: string; rows: { n: number; name: string; need: string }[] } | { kind: "close"; title: string; rows: string[] }
@@ -56,15 +56,24 @@ function Figure({ t, run }: { t: string; run: boolean }) {
   useEffect(() => { const e = el.current; if (!e || !run || !/\d/.test(t) || matchMedia("(prefers-reduced-motion: reduce)").matches) return; let raf = 0; const t0 = performance.now(), f = (now: number) => { const k = Math.min(1, (now - t0) / 1100), v = 1 - (1 - k) ** 4; e.textContent = k === 1 ? t : t.replace(/\$?[\d,]+/g, (x) => (x[0] === "$" ? "$" : "") + Math.round(+x.replace(/[$,]/g, "") * v).toLocaleString("en-US")); if (k < 1) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => { cancelAnimationFrame(raf); e.textContent = t; }; }, [t, run]);
   return <strong ref={el} aria-label={t}>{t}</strong>;
 }
+/** Words sit in the middle of the slide. When there are more of them than the screen is tall, they shrink to fit instead of running off the top. */
+function Copy({ step, children }: { step: number; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), [k, setK] = useState(1);
+  useLayoutEffect(() => {
+    const el = box.current!, fit = () => { const inner = el.firstElementChild as HTMLElement, gap = parseFloat(getComputedStyle(inner).rowGap) || 0; let h = 0, n = 0; for (const c of inner.children as Iterable<HTMLElement>) { if (c.classList.contains("fold2")) { if (!c.classList.contains("on")) continue; h += (c.firstElementChild as HTMLElement).scrollHeight; } else h += c.offsetHeight; n++; } h += gap * Math.max(0, n - 1); setK(Math.min(1, (el.clientHeight - innerHeight * 0.05) / Math.max(1, h))); };
+    fit(); const o = new ResizeObserver(fit); o.observe(el); document.fonts?.ready.then(fit); return () => o.disconnect();
+  }, [step]);
+  return <div className="copy" ref={box}><div className="fit" style={{ transform: `scale(${k})` }}>{children}</div></div>;
+}
 function Face({ s, step, live }: { s: Slide; step: number; live?: boolean }) {
   const on = (n: number) => `beat ${step >= n ? "on" : ""}`;
   // eslint-disable-next-line @next/next/no-img-element
   const photo = (p: Shot) => <div className={`cut ${s.kind === "org" && step > 1 ? "aside" : ""}`}><img src={`/photos/${p.file}.jpg`} alt={p.caption ?? ""} style={{ objectPosition: p.aim }} />{p.caption && <p>{p.caption}</p>}</div>;
-  if (s.kind === "cover") return <section className="f-cover">{photo({ file: "hero", aim: "50% 30%" })}<div className="copy"><h1><Words t={s.title} /></h1><p>{s.sub}</p></div></section>;
-  if (s.kind === "order") return <section className="f-order"><div className="copy"><h1><Words t={s.title} /></h1><ol>{s.rows.map((r, n) => <li key={r.name} className={`${on(n + 1)} ${step === n + 1 ? "now" : ""}`} aria-hidden={step < n + 1}><b>{r.n}</b><span><strong>{r.name}</strong>{r.need && <em>{r.need}</em>}</span></li>)}</ol></div></section>;
-  if (s.kind === "close") return <section className="f-close">{photo({ file: "reggie", aim: "32% 50%" })}<div className="copy"><h1><Words t={s.title} /></h1><ul>{s.rows.map((r, n) => <li key={r} className={on(n + 1)} aria-hidden={step < n + 1}>{r}</li>)}</ul></div></section>;
-  return <section className="f-org">{photo(s.photo)}<div className="copy"><h1 className={s.title.length > 24 ? "long" : ""}><b>{s.n}</b><span><Words t={s.title} /></span></h1><p className="need">{[s.need, s.place].filter(Boolean).join(", ")}</p>
-    <div className={on(1)}><p className="lbl">First move: {s.verb[0].toLowerCase() + s.verb.slice(1)}</p><p className="ask">{s.ask}</p>{s.because && <p className="because">{s.because}</p>}</div>
-    <dl className={on(2)} aria-hidden={step < 2}><div><dt>{s.sized}</dt><dd><Figure t={s.size} run={!!live && step >= 2} /></dd></div>{s.next && <div><dt>{s.next.label}</dt><dd><strong>{s.next.day}</strong></dd></div>}</dl>
-    {(s.why || !!s.open.length) && <div className={on(3)} aria-hidden={step < 3}>{s.why && <p className="why">{s.why}</p>}{s.open.map((o) => <p key={o} className="ask1">{o}</p>)}</div>}</div></section>;
+  if (s.kind === "cover") return <section className="f-cover">{photo({ file: "hero", aim: "50% 30%" })}<Copy step={step}><h1><Words t={s.title} /></h1><p>{s.sub}</p></Copy></section>;
+  if (s.kind === "order") return <section className="f-order"><Copy step={step}><h1><Words t={s.title} /></h1><ol>{s.rows.map((r, n) => <li key={r.name} className={`${on(n + 1)} ${step === n + 1 ? "now" : ""}`} aria-hidden={step < n + 1}><b>{r.n}</b><span><strong>{r.name}</strong>{r.need && <em>{r.need}</em>}</span></li>)}</ol></Copy></section>;
+  if (s.kind === "close") return <section className="f-close">{photo({ file: "reggie", aim: "32% 50%" })}<Copy step={step}><h1><Words t={s.title} /></h1><ul>{s.rows.map((r, n) => <li key={r} className={on(n + 1)} aria-hidden={step < n + 1}>{r}</li>)}</ul></Copy></section>;
+  return <section className="f-org">{photo(s.photo)}<Copy step={step}><h1 className={s.title.length > 24 ? "long" : ""}><b>{s.n}</b><span><Words t={s.title} /></span></h1><p className="need">{[s.need, s.place].filter(Boolean).join(", ")}</p>
+    <div className={`fold2 ${on(1)}`}><div><p className="lbl">First move: {s.verb[0].toLowerCase() + s.verb.slice(1)}</p><p className="ask">{s.ask}</p>{s.because && <p className="because">{s.because}</p>}</div></div>
+    <div className={`fold2 ${on(2)}`} aria-hidden={step < 2}><dl><div><dt>{s.sized}</dt><dd><Figure t={s.size} run={!!live && step >= 2} /></dd></div>{s.next && <div><dt>{s.next.label}</dt><dd><strong>{s.next.day}</strong></dd></div>}</dl></div>
+    {(s.why || !!s.open.length) && <div className={`fold2 ${on(3)}`} aria-hidden={step < 3}><div>{s.why && <p className="case">{s.why}</p>}{s.open.map((o) => <p key={o} className="ask1">{o}</p>)}</div></div>}</Copy></section>;
 }

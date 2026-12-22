@@ -6,7 +6,7 @@
 npm run research
 ```
 
-This starts from RSF's public website, not from the workbook. It needs an AI key and about 20 minutes. The first run also downloads public tax returns and takes longer.
+This starts from RSF's public website, not from the workbook. It needs an AI key and 20 to 45 minutes. The first run also downloads public tax returns and takes longer.
 
 1. **Learns who RSF is** from its own pages: programs, partners, people and what they would need money for.
 2. **Follows the money.** It reads the tax returns of California grantmakers and keeps those that already pay for youth, school or sport work in Santa Cruz or Monterey County.

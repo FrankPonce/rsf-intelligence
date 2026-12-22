@@ -11,7 +11,7 @@ It needs `RSF_HOSTED=1` and `RSF_PASSCODE` set in Vercel. The link to share ends
 
 ## The open demo
 
-[rsf-intelligence-demo.vercel.app](https://rsf-intelligence-demo.vercel.app) needs no passcode because it holds only the fictional records. It is a separate Vercel project with `RSF_HOSTED=1` and `RSF_PUBLIC=1`. In that mode the app opens `hosted/demo.tar.gz` and nothing else.
+[rsf-intelligence-demo.vercel.app](https://rsf-intelligence-demo.vercel.app) needs no passcode because it holds only invented funders, donors, contacts, emails and needs, with drawn portraits. It is a separate Vercel project with `RSF_HOSTED=1` and `RSF_PUBLIC=1`. In that mode the app opens `hosted/demo.tar.gz` and nothing else.
 
 1. Run `npm run hosted:demo`
 2. Copy the project to a clean folder without `data/` and without `hosted/db.tar.gz`

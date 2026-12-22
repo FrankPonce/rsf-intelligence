@@ -25,7 +25,7 @@ The app makes a backup, then takes the results in. Winners lead Today, and one p
 
 It follows each site's robots rules, reads one page a second per site, and never opens LinkedIn. Public pages and RSF's public information go to the AI service. So do the names of longlisted funders, the wording of rules left open, the peer research in the workbook, and which funders and golf sponsors RSF has a tie to. Who reported a tie, notes and contacts already on file stay here. A shared name between two boards counts only at a group RSF knows, and is drawn as likely, never as confirmed.
 
-`npm run research -- resume data/intel/<run>.json from=donors` looks only for donors, and `from=signals` only for new reasons to call. Both take about four minutes and leave everything else as it was. The end of a full run says how many pages could not be read and why. When a site refuses an automated visit, the app does not try to get around it: open the page yourself and add what you see.
+`npm run research -- resume data/intel/<run>.json from=donors` looks only for donors, and `from=signals` only for new reasons to call. Signals take about four minutes and donors about ten, because each kept name is also checked against the local papers in case the person has died. Everything else stays as it was. The end of a full run says how many pages could not be read and why. When a site refuses an automated visit, the app does not try to get around it: open the page yourself and add what you see.
 
 ## Where the older research rounds look, and how often
 

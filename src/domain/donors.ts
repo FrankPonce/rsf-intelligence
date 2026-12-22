@@ -54,10 +54,12 @@ export function diedIn(text: string, name: string): boolean {
   if (gone.test(title) && title.includes(last)) return true;
   for (let i = t.indexOf(last); i >= 0; i = t.indexOf(last, i + 1)) if (t.slice(Math.max(0, i - 60), i).includes(first) && gone.test(t.slice(Math.max(0, i - 130), i + last.length + 110))) return true; return false;
 }
+/** "The shelter was funded by" looks back, sometimes twenty years. Who paid then may not be giving, or living, now. */
+export const longAgo = (quote: string) => /\b(was|were) (originally |first )?(funded|built|founded|established|created|made possible|paid for)\b/i.test(quote);
 const TIER = /^\D{0,45}\$ ?([\d,]+)(?:\.00)?(k)?(?:\s*(?:\+|-|to|and (?:up|above|over)|or more).{0,24})?\D{0,24}$/i;
 /** On a donor list the amount is a heading, and it holds for every name below it until the next one. */
 export function levelAbove(text: string, at: number): { label: string; amount: number } | null {
-  const lines = text.slice(Math.max(0, at - 6000), at).split("\n"); for (const l of lines.slice(0, -1).reverse()) { const t = flat(l), m = t.length < 80 ? t.match(TIER) : null; if (m) { const n = Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1); return n >= 25 ? { label: t.replace(/[:\s]+$/, "").replace(/^([^(]*)\)$/, "$1"), amount: n } : null; } } return null;
+  const lines = text.slice(Math.max(0, at - 6000), at).split("\n"); for (const l of lines.slice(0, -1).reverse()) { const t = flat(l), m = t.length < 80 ? t.match(TIER) : null; if (m) { const n = Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1); return n >= 25 ? { label: t.replace(/[:\s]+$/, "").replace(/^([^(]*)\)$/, "$1").trim(), amount: n } : null; } } return null;
 }
 /** One suggested donor, kept only when the page itself prints the name, the gift and the group. */
 export function provenGift(r: Record<string, unknown>, page: { url: string; text: string; read: string; pdf?: boolean }, o: { org: string | null; youth: boolean; skip: (name: string) => boolean; now: number }, id: string): { name: string; people: string[]; role: string; proof: Proof } | { why: string } {
@@ -73,6 +75,7 @@ export function provenGift(r: Record<string, unknown>, page: { url: string; text
   if (low(to).includes(low(who[0].last)) && !o.org) return { why: "their own project" };
   // In a sentence the verb has to be there. On a list the heading does that job, and the page is the group's own.
   if (kind === "gift" && !/\b(gave|gives?|giving|donat\w*|gift(ed|s)?|contribut\w*|pledg\w*|endow\w*|fund(ed|s)|established|underw\w+|philanthrop\w*|match(ed|ing)|support(ed|s))\b/i.test(quote)) return { why: "no gift in the quote" };
+  if (!o.org && longAgo(quote)) return { why: "too long ago" };
   // A paper here also prints statewide news. The gift has to be near here.
   if (!o.org && !HERE.test(`${to} ${page.text.slice(Math.max(0, at - 1500), at + 1500)}`)) return { why: "not near here" };
   // A name inside a story on a sponsor page is often somebody the group helped. Then the passage itself has to say they gave.

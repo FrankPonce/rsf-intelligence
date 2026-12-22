@@ -23,7 +23,7 @@ describe("proof", () => {
     const why = (r: Record<string, unknown>, t: string, x = {}) => { const v = gift(r, t, x); return "why" in v ? v.why : ""; };
     expect(why({ name: "Ana Vega", how: "list", quote: "Ana Vega, donor" }, "Nothing here")).toMatch(/not on the page/); expect(why({ name: "Ana Vega", how: "list", quote: "In memory of Ana Vega" }, "In memory of Ana Vega")).toMatch(/private/);
     expect(why({ name: "Ana Vega", how: "gift", to: "Yes on 9", quote: "Ana Vega gave to the ballot measure" }, "Ana Vega gave to the ballot measure Yes on 9")).toMatch(/private/); expect(why({ name: "Ana Vega", how: "gift", to: "Desert School", quote: "Ana Vega gave $900 to Desert School" }, "Ana Vega gave $900 to Desert School", { org: null })).toMatch(/not near/);
-    expect(why({ name: "Ana Vega", how: "list", quote: "Ana Vega" }, "Ana Vega", { skip: () => true })).toMatch(/RSF/);
+    expect(why({ name: "Ana Vega", how: "gift", to: "Harbor House", quote: "Harbor House was funded through donors including Ana Vega" }, "In Aptos, Harbor House was funded through donors including Ana Vega", { org: null })).toMatch(/long ago/); expect(why({ name: "Ana Vega", how: "list", quote: "Ana Vega" }, "Ana Vega", { skip: () => true })).toMatch(/RSF/);
   });
 });
 describe("households", () => {

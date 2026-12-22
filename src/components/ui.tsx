@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BriefcaseBusiness, CalendarDays, Landmark, Search, UserRound } from "lucide-react";
 import type { Rating } from "@/domain/rules";
@@ -20,8 +20,11 @@ export function useSend() {
   }
   return { busy, run, status: <div aria-live="polite">{error && <p className="err">{error}</p>}{done && <p className="ok">{done}</p>}</div> };
 }
+/** RSF's own photos behind each heading. Explore keeps its map and Overview its hero. */
+const SHOT: Record<string, string> = { pipeline: "champions", contacts: "team", relationships: "team", calendar: "player", research: "flag", needs: "training", insights: "reggie", studio: "coaching", deliverables: "champions", coursework: "coaching", data: "player", log: "training" };
 export function Head({ title, sub, children, search = true }: { title: string; sub: string; children?: React.ReactNode; search?: boolean }) {
-  return <header className="head"><div><h1>{title}</h1><p>{sub}</p></div><div className="right">{children}{search && <SearchBox />}</div></header>;
+  const shot = SHOT[usePathname().split("/")[1]];
+  return <>{shot && <div className="shot" aria-hidden style={{ backgroundImage: `url(/photos/${shot}.jpg)`, backgroundPositionY: shot === "reggie" ? "6%" : undefined }} />}<header className="head"><div><h1>{title}</h1><p>{sub}</p></div><div className="right">{children}{search && <SearchBox />}</div></header></>;
 }
 function SearchBox() {
   const router = useRouter(), ref = useRef<HTMLInputElement>(null);

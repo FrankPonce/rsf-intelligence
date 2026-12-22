@@ -56,7 +56,7 @@ function layout(m: maplibregl.Map, items: Prospect[], selected: string | null): 
     const c = m.project([p.lng!, p.lat!]), on = names.find((n) => c.x > n.at[0] && c.x < n.at[2] && c.y > n.at[1] && c.y < n.at[3] - 13 * k);
     return { p, lng: on?.lng ?? p.lng!, lat: on?.lat ?? p.lat!, joined: !!on };
   });
-  const first = (p: Prospect) => (p.rank ? 0 : p.id === selected ? 1 : 2), near = (q: { lng: number; lat: number }) => TOWNS.reduce((a, b) => (Math.hypot(a[1] - q.lng, a[2] - q.lat) <= Math.hypot(b[1] - q.lng, b[2] - q.lat) ? a : b));
+  const first = (p: Prospect) => (p.id === selected ? -1 : p.rank ? 0 : (p.cohort === "found" && p.decision === "top") ? 1 : 2), near = (q: { lng: number; lat: number }) => TOWNS.reduce((a, b) => (Math.hypot(a[1] - q.lng, a[2] - q.lat) <= Math.hypot(b[1] - q.lng, b[2] - q.lat) ? a : b));
   here.sort((a, b) => first(a.p) - first(b.p) || (a.p.rank ?? 99) - (b.p.rank ?? 99) || a.p.name.localeCompare(b.p.name));
   for (const q of here) if (!q.joined && first(q.p) < 2) { const c = m.project([q.lng, q.lat]); taken.push([c.x - 8, c.y - 8, c.x + 8, c.y + 8]); }
   // Every shortlisted name shows. Around each town one other name shows, and a count stands for the rest.
@@ -138,11 +138,11 @@ export default function MapView({ items, selected, onPick, onMore }: { items: Pr
     {pins.map((g, i) => createPortal(<>
       <svg aria-hidden>{g.tags.map((t) => <line key={t.id} x1={0} y1={0} x2={t.n ? t.x + t.w / 2 : t.x} y2={t.y} className={t.id === selected ? "on" : ""} />)}</svg>
       <span className={`dot ${g.tags.some((t) => t.id === selected) ? "on" : ""}`} />{g.town && <span className="city">{g.town}</span>}
-      {g.tags.map((t) => t.p ? <button key={t.id} className={`tagpin ${t.p.rank ? "top" : ""}`} style={{ left: t.x, top: t.y - t.h / 2, height: t.h }} aria-pressed={selected === t.id} onClick={(e) => { e.stopPropagation(); onPick(t.id); }}><i><KindIcon kind={t.p.kind} size={20 * size} /></i><span>{t.lines.map((l) => <span key={l}>{l} </span>)}</span></button>
+      {g.tags.map((t) => t.p ? <button key={t.id} className={`tagpin ${t.p.rank ? "top" : t.p.cohort === "found" ? "fresh" : ""}`} style={{ left: t.x, top: t.y - t.h / 2, height: t.h }} aria-pressed={selected === t.id} onClick={(e) => { e.stopPropagation(); onPick(t.id); }}><i><KindIcon kind={t.p.kind} size={20 * size} /></i><span>{t.lines.map((l) => <span key={l}>{l} </span>)}</span></button>
         : <button key={t.id} className="more" style={{ left: t.x, top: t.y - t.h / 2, height: t.h, width: t.w }} aria-label={`${t.n} more nearby, shown as a list`} onClick={(e) => { e.stopPropagation(); onMore(t.places.length === 1 ? t.places[0] : ""); }}>{t.lines[0]}</button>)}
     </>, g.el, g.town ?? String(i)))}
     <button className="home glass" aria-label="Recenter the map" title="Recenter" onClick={() => { moved.current = false; const b = box.current!; map.current?.easeTo(home(b.clientWidth, b.clientHeight)); }}><Navigation size={18} aria-hidden /></button>
-    <div className="legend glass"><h2>Legend</h2>{([["foundation", "Foundation"], ["company", "Company"], ["event", "Event"]] as const).map(([k, l]) => <div key={k}><KindIcon kind={k} size={19 * size} />{l}</div>)}<div><i className="top" />Shortlisted</div><div><i />Other opportunity</div><p>Placed by city, not street address</p></div>
+    <div className="legend glass"><h2>Legend</h2>{([["foundation", "Foundation"], ["company", "Company"], ["event", "Event"]] as const).map(([k, l]) => <div key={k}><KindIcon kind={k} size={19 * size} />{l}</div>)}<div><i className="top" />Shortlisted</div>{items.some((i) => i.cohort === "found") && <div><i className="fresh" />New find</div>}<div><i />Other opportunity</div><p>Placed by city, not street address</p></div>
     {note && <p className="err glass mapnote" role="status">{note}</p>}
   </div>;
 }

@@ -1,4 +1,4 @@
-import fs from "node:fs/promises";
+import { aiOn, ask, MODEL, type Msg } from "@/intel/ai";
 import { ACTOR, audit, db } from "./client";
 import { buildDraft, getDraft, need, Refused, tx } from "./mutations";
 import { getProspects, type Prospect } from "./queries";
@@ -7,16 +7,7 @@ import { claimsFor } from "@/domain/rules";
 import type { Format } from "@/domain/compose";
 import { checksFor, invented, letterFacts, plain, prompt, recipient, tidy, wrap, type Letter } from "@/domain/letter";
 
-/** Any service with an OpenAI-style chat address works. The key stays on this computer and is read only when a letter is written. */
-const URL_ = () => (process.env.RSF_AI_URL ?? "https://inference.verda.com/v1").replace(/\/$/, ""), MODEL = () => process.env.RSF_AI_MODEL ?? "deepseek-4-1-flash-1214";
-export const aiOn = () => !process.env.RSF_HOSTED && !!(process.env.RSF_AI_KEY || process.env.RSF_AI_KEY_FILE);
-const key = async () => { try { return (process.env.RSF_AI_KEY ?? (await fs.readFile(process.env.RSF_AI_KEY_FILE!, "utf8"))).trim(); } catch { throw new Refused("The AI key file could not be read. Check RSF_AI_KEY_FILE.", 503); } };
-type Msg = { role: "system" | "user" | "assistant"; content: string };
-async function ask(messages: Msg[]): Promise<Record<string, unknown> & { raw: string }> {
-  const r = await fetch(URL_() + "/chat/completions", { method: "POST", redirect: "error", signal: AbortSignal.timeout(60_000), headers: { "content-type": "application/json", authorization: `Bearer ${await key()}` }, body: JSON.stringify({ model: MODEL(), messages, temperature: 0.6, max_tokens: 1200, response_format: { type: "json_object" } }) }).catch((e) => { if (e instanceof Refused) throw e; throw new Refused("The AI service did not answer. Try again in a minute.", 502); });
-  if (!r.ok) throw new Refused(r.status === 401 || r.status === 403 ? "The AI service did not accept the key." : r.status === 402 ? "The AI account is out of credit." : r.status === 429 ? "The AI service is busy. Try again in a minute." : `The AI service answered with an error (${r.status}).`, 502);
-  try { const raw = String(((await r.json()) as { choices: { message: { content: string } }[] }).choices[0].message.content), o = JSON.parse(raw.replace(/^```(?:json)?|```$/g, "")); if (!o || typeof o !== "object") throw 0; return { ...o, raw }; } catch { throw new Refused("The AI service sent back something unreadable. Try again.", 502); }
-}
+export { aiOn };
 /** Two tries. Wording that adds a name or number of its own is never kept. */
 async function write<T>(source: string, messages: Msg[], pick: (o: Record<string, unknown>) => { value: T; text: string } | null): Promise<T> {
   let bad: string[] = [];

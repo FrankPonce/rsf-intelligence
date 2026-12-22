@@ -83,7 +83,7 @@ export const getCourse = cache(async () => {
   return courseStatus({
     institutions: inst.map((p) => ({ id: p.id, name: p.name, ratings: p.ratings, lane: p.lane, notes: p.claims.find((c) => c.field === "notes")?.text ?? "" })),
     shortlist: sl.rows, people: ps.flatMap((p) => p.people.map((x) => ({ ...x, orgId: p.id }))), claims: ps.flatMap((p) => p.claims.map((c) => ({ orgId: p.id, field: c.field, text: c.text }))),
-    peers: await n("select count(distinct peer)::int n from peer_cell"), process: [], counterarguments: await n("select count(*)::int n from audit where kind='counterargument'"),
+    peers: await n("select count(distinct peer)::int n from peer_cell"), social: (await q.query<{ peer: string; text: string }>("select peer,text from peer_cell where category ilike '%social%'")).rows, process: [], counterarguments: await n("select count(*)::int n from audit where kind='counterargument'"),
     exports: (await q.query<{ format: string }>("select distinct format from export where not wip")).rows.map((r) => r.format),
     attestations: (await q.query<{ requirement: string; by_name: string; link: string | null; link_state: string | null }>("select requirement,by_name,link,link_state from attestation")).rows,
     writing: await getWriting(), comparables: await getComparables(), practices: await getPractices(),

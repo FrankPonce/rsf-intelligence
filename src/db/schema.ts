@@ -124,6 +124,8 @@ create table if not exists schedule(
 create table if not exists letter(
   org_id text primary key references org(id), to_name text, to_role text, to_email text, subject text not null, body text not null, why text not null default '',
   facts jsonb not null default '[]', model text, by_name text not null, at timestamptz not null default now());
+create table if not exists intel(id text primary key, at timestamptz not null, data jsonb not null);
+create table if not exists find(key text primary key, state text not null, org_id text, reason text not null default '', by_name text not null, at timestamptz not null default now());
 create index if not exists job_next on job(cycle_id, state, priority);
 create index if not exists search_cycle on search(cycle_id, id);
 create index if not exists claim_org on claim(org_id) where current;

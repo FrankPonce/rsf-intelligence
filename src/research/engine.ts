@@ -1,3 +1,5 @@
+import { aiOn, study } from "@/intel/ai";
+import { NAMES } from "@/intel/prompts";
 import crypto from "node:crypto";
 import path from "node:path";
 import { ACTOR, audit, DATASET, db, sourceDir, type Db } from "@/db/client";
@@ -251,12 +253,18 @@ export async function addCandidate(q: Db, c: { cycleId: string | null; searchId:
     [id, c.cycleId, c.name, c.program ?? null, c.ein ?? null, c.domain ?? null, c.place ?? null, c.url ?? null, c.strategy, c.searchId, c.why, twin?.sure ? "duplicate" : "new", twin?.why ?? null, twin?.id ?? null, c.src ?? null]);
   return rows.length && !twin?.sure ? 1 : 0;
 }
+/** Web and news results are pages about funders, not funders. The model names who is paying, and the name has to be in the result itself. */
+async function payers(items: Item[]): Promise<Item[]> {
+  const loose = items.filter((x) => !x.funder); if (!loose.length || !aiOn()) return [];
+  const r = await study(NAMES, loose.map((x, i) => `${i + 1}. ${x.title}\n${x.detail}`).join("\n")).catch(() => ({ funders: [] })), seen = new Set<string>();
+  return (Array.isArray(r.funders) ? (r.funders as { n: unknown; name: unknown }[]) : []).flatMap((f) => { const x = loose[Number(f.n) - 1], name = String(f.name ?? "").trim().slice(0, 120); if (!x || name.length < 3 || seen.has(name.toLowerCase()) || !`${x.title} ${x.detail}`.toLowerCase().includes(name.toLowerCase())) return []; seen.add(name.toLowerCase()); return [{ ...x, title: name, program: undefined, funder: true, detail: `${x.title}. ${x.detail}`.slice(0, 500) }]; });
+}
 async function saveSearch(j: Job, p: Provider, items: Item[]) {
-  const i = j.input as Planned;
+  const i = j.input as Planned, named = await payers(items);
   return tx(async (q) => {
     const { rows: [s] } = await q.query<{ id: number }>("insert into search(cycle_id,job_id,strategy,provider,query,state,found,items,by_name) values($1,$2,$3,$4,$5,$6,$7,$8,'App') returning id", [j.cycle_id, j.id, i.strategy, p.key, i.query, items.length ? "ok" : "empty", items.length, JSON.stringify(items)]);
     let n = 0;
-    for (const x of items) if (x.funder) n += await addCandidate(q, { cycleId: j.cycle_id, searchId: s.id, strategy: i.strategy, name: x.title, program: x.program, ein: x.ein, place: x.place, url: x.url, why: x.detail });
+    for (const x of [...items, ...named]) if (x.funder) n += await addCandidate(q, { cycleId: j.cycle_id, searchId: s.id, strategy: i.strategy, name: x.title, program: x.program, ein: x.ein, place: x.place, url: x.url, why: x.detail });
     return n;
   });
 }

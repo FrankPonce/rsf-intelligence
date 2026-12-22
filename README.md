@@ -15,6 +15,7 @@ Every screen on eight pages: [PDF](docs/contact-sheet.pdf) or [one long image](d
 | Explore | Every prospect on a terrain map, a network of introductions, or a list, with a file on each one |
 | Contacts, Relationships | Named people, how to reach them, and which introductions are confirmed |
 | Needs, Shortlist | What RSF has to pay for, who could pay for it, and a ranking people control |
+| New finds | Funders the app found, read up on and ranked by itself, with the evidence. You add or pass on each one |
 | Research | Rounds that look for new funders and recheck old facts. A person accepts or refuses each finding |
 | Studio, Present | Emails, one-page proposals, pitch decks and briefs, plus a presentation you can record |
 | Coursework, Deliverables | The extern's own writing, checked against what the course asks for |
@@ -40,6 +41,7 @@ No API keys, database server or accounts are needed. Postgres runs inside the ap
 | `src/domain` | Rules with no I/O: eligibility, ask size, shortlist checks, sponsor asks, draft building, course checks |
 | `src/import` | Workbook reader and importer |
 | `src/db` | Schema, queries, and every write |
+| `src/intel` | Finds funders from scratch: tax returns, website reading, evidence checks, planning, dossiers |
 | `src/research` | Research rounds, data sources and page reading |
 | `src/export` | Word, PowerPoint, PDF and Excel files |
 | `src/app`, `src/components` | Screens and the local API |
@@ -84,7 +86,26 @@ A read-only copy for RSF, behind a passcode. Changes made here do not appear the
 
 It needs `RSF_HOSTED=1` and `RSF_PASSCODE` set in Vercel. A link ending in `/login#passcode` signs in by itself, so treat that link like a key. To shut everyone out, change `RSF_PASSCODE` and deploy again. Deploy from this folder, not from GitHub: the private database is not in the repository.
 
-## Where research looks, and how often
+## How it finds funders by itself
+
+```
+npm run research
+```
+
+This starts from RSF's public website, not from the workbook. It needs an AI key and about ten minutes. The first run also downloads public tax returns and takes longer.
+
+1. **Learns who RSF is** from its own pages: programs, partners, people and what they would need money for.
+2. **Follows the money.** It reads the tax returns of California grantmakers and keeps those that already pay for youth, school or sport work in Santa Cruz or Monterey County.
+3. **Looks for businesses** on the sponsor pages of similar local groups. The AI also suggests companies to check. A suggestion stays only if the company's own site has a page about giving.
+4. **Investigates.** Each funder has open questions: who can apply, how much, who to ask, when. The app works on the answer most likely to change the order, chooses the next page, and stops when the leaders settle or a limit is reached.
+5. **Checks every fact.** A quote has to be on the page word for word, and every number, name and date has to be inside that quote. Anything else is refused and counted.
+6. **Writes a file** on each of the leaders: why them, who to call, what to ask for, ways in, ideas, doubts.
+
+Finished runs appear in Explore under New finds and on Overview. Nothing joins the longlist until someone adds it. `npm run research:compare -- data/intel/<run>.json` measures a run against the workbook. [docs/benchmark.md](docs/benchmark.md) has the latest result.
+
+It follows each site's robots rules, reads one page a second per site, and never opens LinkedIn. Only public pages and RSF's public information go to the AI service. A shared name between two boards is shown as something to check, never as a confirmed introduction.
+
+## Where the older research rounds look, and how often
 
 It does not search the whole internet. A round reads:
 
@@ -97,7 +118,7 @@ It does not search the whole internet. A round reads:
 | Public pages already cited for a funder | Changes to amounts, rules and deadlines |
 | Brave web search | The wider web. Off until you add a paid key, and not yet tested with a real one |
 
-It does not read LinkedIn, paid grant directories, or PDFs it meets online. Only search words and page addresses are sent. To turn on web search, set `RSF_SEARCH_KEY` and `RSF_SEARCH_COST_CENTS` in `.env.local` and give the round a spending limit. The demo reads `fixtures/demo/research.json` and never searches online.
+These rounds do not read LinkedIn, paid grant directories, or PDFs they meet online. Search words and page addresses go to the sources. With an AI key, web and news results go to the AI service to pick out who is giving the money. To turn on web search, set `RSF_SEARCH_KEY` and `RSF_SEARCH_COST_CENTS` in `.env.local` and give the round a spending limit. The demo reads `fixtures/demo/research.json` and never searches online.
 
 **Nothing refreshes until you turn it on** in Files and backups, Automatic checks. The starting settings are:
 
@@ -111,4 +132,7 @@ It runs only while the app is open, and catches up once if a date passed. The ho
 - Recommendation decks list the next step, the ask and what to confirm, but not yet the reason for each funder.
 - "Checked" dates on facts from the workbook are the day they were imported, not the day someone last read the source.
 - Briefs reuse research notes as written, so read them before sharing.
+- `npm run research` is started by hand. It does not repeat by itself or flag what changed since the last run yet.
+- It can read an old page as current. When two pages name different people in charge, the file says so, but check names and dates before calling.
+- There is no free way to search the whole web, so large companies are the weakest part of what it finds.
 - Not built: Google Docs and Sheets handoff, separate sign-ins with roles, and the timed comparison with the old workbook. [ROADMAP.md](ROADMAP.md) has the full list.

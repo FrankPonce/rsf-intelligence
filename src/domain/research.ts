@@ -53,7 +53,7 @@ export function links(strategy: Strategy, geography: string, orgs: Org[]): { lab
 }
 
 const SUFFIX = /\b(the|inc|incorporated|llc|corp|corporation|co|company|ltd|foundation|fund|trust|group|of)\b/g;
-export const entityKey = (n: string) => n.toLowerCase().replace(/&/g, " and ").replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9 ]/g, "").replace(SUFFIX, " ").replace(/\s+/g, " ").trim();
+export const entityKey = (n: string) => n.toLowerCase().replace(/\bsf\b/g, "san francisco").replace(/&/g, " and ").replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9 ]/g, "").replace(SUFFIX, " ").replace(/\s+/g, " ").trim();
 export const domainOf = (u?: string | null) => (u ? host(u).split(".").slice(-2).join(".") : "") || null;
 export type Known = { id: string; name: string; program?: string | null; ein?: string | null; domain?: string | null };
 const SHARED = new Set(["google.com", "facebook.com", "linkedin.com", "propublica.org", "grants.gov", "ca.gov", "wordpress.com", "wixsite.com"]);

@@ -59,7 +59,7 @@ export function invented(source: string, text: string): string[] {
   for (const w of flat(text).match(/[a-z]+/g) ?? []) if (WORDS.includes(w) && !words.has(w)) out.add(w);
   for (const s of text.replace(/\u2019/g, "'").split(/(?<=[.!?:])\s+|\n+/)) for (const m of s.matchAll(/[A-Z][\p{L}'-]*/gu)) {
     const w = flat(m[0]).replace(/'s$/, ""), first = m.index === 0 && !/^[A-Z][\p{L}'-]*\s+[A-Z]/u.test(s);
-    if (!first && /(^|[^\p{L}])$/u.test(s.slice(0, m.index)) && !OK.has(w) && !words.has(w)) out.add(m[0]);
+    if (!first && /(^|[^\p{L}])$/u.test(s.slice(0, m.index)) && !OK.has(w) && !words.has(w) && !words.has(w + "'s")) out.add(m[0]);
   }
   return [...out];
 }

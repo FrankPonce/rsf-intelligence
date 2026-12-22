@@ -5,6 +5,8 @@ import { ChevronDown, FileText, History, ListChecks, MapPin, PencilLine, Target,
 import type { Claim, Prospect } from "@/db/queries";
 import { CRITERIA } from "@/domain/rules";
 import { EDGE_LABEL } from "@/domain/compose";
+import type { Find } from "@/db/intel";
+import { Research } from "./find";
 import { ActionForm, Answer } from "./answer";
 import { day } from "@/domain/format";
 import { BY, Fold, Form, type FieldSpec } from "./form";
@@ -43,7 +45,7 @@ const RATE: FieldSpec[] = [{ name: "criterion", label: "Criterion", type: "selec
 /** RSF's own program photos, matched to what the funder cares about. */
 const photo = (p: Prospect) => { const t = [...p.focus, p.need ?? ""].join(" ").toLowerCase(); return /workforce|education|stem/.test(t) ? "coaching" : /fitness|running/.test(t) ? "training" : /sport/.test(t) ? "champions" : "team"; };
 
-export function Dossier({ p, onClose }: { p: Prospect; onClose?: () => void }) {
+export function Dossier({ p, f, onClose }: { p: Prospect; f?: Find; onClose?: () => void }) {
   const open = p.questions.filter((q) => q.status === "open"), a = p.action, inst = p.cohort === "institution", lead = p.people[0];
   const route = p.edges.length ? p.edges.map((e) => e.from_node).filter((n, i, l) => n !== "RSF" && l.indexOf(n) === i).join(", ") : "";
   return <aside className="panel doss" aria-label={`${p.name} dossier`} key={p.id}>
@@ -70,12 +72,13 @@ export function Dossier({ p, onClose }: { p: Prospect; onClose?: () => void }) {
         {!!p.gates.length && <strong>Eligibility rules</strong>}
         {p.gates.map((g) => <div key={g.id}><span className={`tag ${g.state === "pass" ? "green" : g.state === "fail" ? "red" : "sand"}`}>{g.state === "pass" ? "Met" : g.state === "fail" ? "Not met" : "To confirm"}</span> {g.rule}<p className="small mute">{g.origin === "staff" ? g.basis : `“${g.basis}” (${g.cell})`}</p></div>)}
       </Card>}
-      <Card icon={FileText} title="Evidence" sand={p.claims.some((c) => c.stale)} tag={p.claims.some((c) => c.stale) ? `${p.claims.filter((c) => c.stale).length} to recheck` : `${p.claims.length} ${p.claims.length === 1 ? "source" : "sources"}`} peek={inst ? `${p.size.basis}. Mission ${(p.ratings.mission ?? "unknown").toLowerCase()}, geography ${(p.ratings.geography ?? "unknown").toLowerCase()}` : p.offers.length ? `${p.offers[0].year} event prices and flyer` : p.claims[0]?.text ?? "No research recorded yet"}>
-        {inst && <><p>{p.size.basis}.</p><strong>Seven ratings</strong><div style={{ display: "grid", gap: 6 }}>{CRITERIA.map((c) => <div className="row between" key={c.key}><span>{c.label}</span><Rate v={p.ratings[c.key]} /></div>)}<p className="small mute">{p.decision}</p></div><Fold label="Change a rating"><Form path={`ratings/${p.id}`} submit="Save rating" fields={RATE} /></Fold></>}
+      <Card icon={FileText} title="Evidence" sand={p.claims.some((c) => c.stale)} tag={p.claims.some((c) => c.stale) ? `${p.claims.filter((c) => c.stale).length} to recheck` : `${p.claims.length} ${p.claims.length === 1 ? "source" : "sources"}`} peek={inst ? `${p.size.basis.replace(/\.$/, "")}. Mission ${(p.ratings.mission ?? "unknown").toLowerCase()}, geography ${(p.ratings.geography ?? "unknown").toLowerCase()}` : p.offers.length ? `${p.offers[0].year} event prices and flyer` : p.claims[0]?.text ?? "No research recorded yet"}>
+        {inst && <><p>{p.size.basis.replace(/\.$/, "")}.</p><strong>Seven ratings</strong><div style={{ display: "grid", gap: 6 }}>{CRITERIA.map((c) => <div className="row between" key={c.key}><span>{c.label}</span><Rate v={p.ratings[c.key]} /></div>)}<p className="small mute">{p.decision}</p></div><Fold label="Change a rating"><Form path={`ratings/${p.id}`} submit="Save rating" fields={RATE} /></Fold></>}
         {!!p.awards.length && <div><strong>Grants to similar nonprofits</strong><ul className="list tight">{p.awards.map((w) => <li key={w.id}><span>{w.recipient}{w.year ? `, ${w.year}` : ""}: {w.amount ? `$${w.amount.toLocaleString()}` : "amount not listed"}{w.purpose && `, for ${w.purpose}`}</span><a className="small mute" href={w.url} target="_blank" rel="noreferrer">{new URL(w.url).hostname.replace("www.", "")}</a></li>)}</ul></div>}
         {p.offers.map((o) => <div key={o.id}><strong>{o.label}: ${o.price.toLocaleString()} ({o.year} only)</strong><p className="small mute">{o.kind === "entry" ? "Player ticket. " : "Sponsorship. "}{o.includes}.</p></div>)}
         {p.claims.map((c) => <ClaimCard c={c} key={c.id + c.revision} />)}{!p.claims.length && <p className="mute">No research recorded yet.</p>}
       </Card>
+      {f && <><h3 className="also">What the research found on its own</h3><Research f={f} /></>}
     </div>
     {p.cohort !== "event" && <div className="foot"><Link className="btn red" href={`/studio?org=${p.id}`}><PencilLine size={18} aria-hidden />Prepare outreach</Link></div>}
   </aside>;

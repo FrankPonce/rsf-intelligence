@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { Refused } from "./refused";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { ACTOR, audit, db, exportDir } from "./client";
@@ -6,7 +7,7 @@ import { getProspects, getShortlist, shortlistCheck, type Prospect } from "./que
 import { recommendSponsorAsk, type Ranked, type SponsorAnswer } from "@/domain/rules";
 import { compose, FORMATS, mergeSections, stillMissing, type Format, type Section } from "@/domain/compose";
 
-export class Refused extends Error { constructor(message: string, public status = 400) { super(message); } }
+export { Refused };
 export const need = (v: unknown, what: string) => { if (typeof v !== "string" || !v.trim()) throw new Refused(`${what} is required.`); return v.trim(); };
 const prospect = async (id: string): Promise<Prospect> => { const p = (await getProspects()).find((x) => x.id === id); if (!p) throw new Refused("That record does not exist.", 404); return p; };
 

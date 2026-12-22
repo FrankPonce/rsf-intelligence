@@ -45,5 +45,16 @@ Status: ✅ built and tested, 🔨 in progress, ⬜ not started, 🔒 waiting on
 - 🔨 Paid web search: built, never tested with a real key
 - ⬜ Time the app against the old workbook with real users
 
+## 5. Finding funders by itself
+- ✅ Discovery from tax returns, local sponsor pages and company giving pages, without the workbook
+- ✅ Facts with exact quotes, refused when the quote does not hold them
+- ✅ Research planner that follows open questions, doubts and contradictions
+- ✅ Ratings, eligibility, order and full files for the leaders
+- ✅ Past giving, shared board names and shared grantees as ways in to check
+- ✅ Benchmark against the workbook ([result](docs/benchmark.md))
+- ⬜ Peer comparison and other course files written from research, kept apart from the extern's own reflections
+- ⬜ Repeat by itself and report only what changed
+- ⬜ Fewer screens: Briefing, Atlas, Network, Studio
+
 ## Decisions only RSF can make
 Current funding need and staff hours, who owns each relationship, what counts as an acceptable introduction, the next tournament's date and packages, which outcomes and photos can be shared, and who maintains this.

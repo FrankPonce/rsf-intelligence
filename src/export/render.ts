@@ -1,0 +1,76 @@
+import ExcelJS from "exceljs";
+import { AlignmentType, Document, Footer, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
+import type { Prospect } from "@/db/queries";
+import type { Section } from "@/domain/compose";
+import contract from "../../contracts/course.json";
+import { deck, type Slide } from "./deck";
+import { CRITERIA, type Ranked } from "@/domain/rules";
+
+const RED = "D92D27", INK = "191919";
+export type DraftSnapshot = { org: string; label: string; format: string; audience: string; revision: number; sections: Pick<Section, "key" | "heading" | "body">[]; missing: string[]; wip: boolean };
+
+export async function draftDocx(d: DraftSnapshot) {
+  const lines = (t: string) => t.split("\n").map((l) => new Paragraph({ spacing: { after: 120 }, ...(l.startsWith("• ") ? { bullet: { level: 0 } } : {}), children: [new TextRun(l.replace(/^• /, ""))] }));
+  const bare = d.format === "email";
+  const body = d.sections.filter((s) => s.body.trim() || d.wip).flatMap((s) => [
+    ...(bare && s.key !== "subject" ? [] : bare ? [] : [new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 100 }, children: [new TextRun({ text: s.heading, color: INK, bold: true })] })]),
+    ...(s.body.trim() ? lines(s.key === "subject" ? `Subject: ${s.body}` : s.body) : [new Paragraph({ children: [new TextRun({ text: `Missing: ${d.missing.find((m) => m.startsWith(s.heading)) ?? s.heading}`, italics: true, color: RED })] })]),
+  ]);
+  const doc = new Document({
+    creator: "RSF Intelligence", title: `${d.label}: ${d.org}`, styles: { default: { document: { run: { font: "Arial", size: 22 } } } },
+    sections: [{
+      footers: d.audience === "internal" || d.wip ? { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ size: 16, color: "666666", text: d.wip ? "Work in progress. Not ready to send." : `Internal to RSF. Revision ${d.revision}.` })] })] }) } : undefined,
+      children: [...(d.wip ? [new Paragraph({ children: [new TextRun({ text: "WORK IN PROGRESS", bold: true, color: RED })] })] : []), ...(bare ? [] : [new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: d.audience === "internal" ? `${d.org}: ${d.label.toLowerCase()}` : "Reggie Stephens Foundation", bold: true, color: INK })] })]), ...body],
+    }],
+  });
+  return Packer.toBuffer(doc);
+}
+
+export const draftPptx = (d: DraftSnapshot) => deck("Reggie Stephens Foundation", `A conversation with ${d.org}`, d.sections.map((s) => ({ kind: "text" as const, title: s.heading, body: s.body || `Missing: ${d.missing.find((m) => m.startsWith(s.heading)) ?? ""}` })), d.wip);
+
+const claim = (p: Prospect, f: string) => { const c = p.claims.find((x) => x.field === f); return c ? [c.text, ...c.urls].join("\n") : ""; };
+export type BookSnapshot = { prospects: Prospect[]; shortlist: Ranked[]; processLink: string | null; process: { label: string; text: string }[] };
+
+export function recommendationsPptx(s: BookSnapshot & { peers: { peer: string; category: string; text: string }[] }) {
+  const five = s.shortlist.map((r) => ({ r, p: s.prospects.find((p) => p.id === r.orgId)! }));
+  const learn = s.peers.filter((x) => /could learn/i.test(x.category));
+  const who = (p: Prospect) => p.action?.owner ? `Owner: ${p.action.owner}${p.action.due ? `, by ${p.action.due}` : ""}` : "Needs an owner";
+  const asks = five.flatMap(({ p }) => p.questions.filter((q) => q.status === "open" && q.kind === "gate").map((q): [string, string] => [p.name, q.text]));
+  const slides: Slide[] = [
+    { kind: "trio", numbered: true, title: "Start with these three", cards: five.slice(0, 3).map(({ p }) => ({ head: p.name, body: p.action?.text ?? "Next step not recorded", foot: who(p) })), notes: "Ask who will own each step before moving on." },
+    ...(learn.length ? [{ kind: "trio" as const, title: "What our peers suggest", cards: learn.slice(0, 3).map((l) => ({ head: l.peer, body: l.text })) }] : []),
+    ...five.map(({ r, p }) => ({
+      kind: "profile" as const, rank: r.rank, name: p.name, next: p.action?.text ?? "Not recorded", owner: who(p),
+      facts: [["Ask size", p.size.text], ["Contact", p.people[0] ? `${p.people[0].name}, ${p.people[0].title}` : "No named contact verified"]] as [string, string][],
+      rows: [...(r.reason ? [["Why this rank", r.reason]] : []), ["How the ask size was set", p.size.basis], ["Still to confirm", p.gates.filter((g) => g.state === "unresolved").map((g) => g.rule).join("; ") || "Nothing recorded"]] as [string, string][],
+      notes: p.claims.filter((c) => ["funds", "opening"].includes(c.field)).map((c) => `${c.text}\nSource: ${c.cell}, checked ${c.checked}. ${c.urls.join(" ")}`).join("\n\n"),
+    })),
+  ];
+  // Eight questions to a slide keeps them readable from the back of a room.
+  for (let i = 0; i < Math.max(1, asks.length); i += 8) slides.push({ kind: "table", title: i ? "More questions for RSF staff" : "Questions for RSF staff", rows: asks.length ? asks.slice(i, i + 8) : [["None", "No open questions."]] });
+  return deck("Who to approach next, and why", "Internal recommendations for RSF leadership", slides, false);
+}
+
+/** Lead Sheet in the course's 8-column order, plus both original orientations. Text cells only, never formulas. */
+export async function leadWorkbook(s: BookSnapshot) {
+  const wb = new ExcelJS.Workbook(), wrap = { alignment: { wrapText: true, vertical: "top" as const } };
+  const five = s.shortlist.map((r) => ({ r, p: s.prospects.find((p) => p.id === r.orgId)! }));
+  const L = wb.addWorksheet("Lead Sheet", { views: [{ state: "frozen", ySplit: 2, xSplit: 1 }] });
+  L.addRow(["Process note:", s.processLink ?? "Not linked yet"]); L.addRow(contract.lead_columns);
+  for (const { r, p } of five) L.addRow([p.name, [p.ratings.mission + ".", r.reason].join(" ").trim(), `${p.size.text}. ${p.size.basis}\n${claim(p, "scale")}`, claim(p, "funds"), p.claims.some((c) => c.field === "link") ? claim(p, "link") : "None identified",
+    p.people.map((x) => `${x.name}, ${x.title}. ${x.why}${x.channel ? ` ${x.channel}` : ""}`).join("\n") || claim(p, "contacts"), claim(p, "framing"), String(r.rank)]);
+  L.columns.forEach((c, i) => { c.width = i === 0 ? 26 : i === 7 ? 12 : 44; });
+  const S = wb.addWorksheet("Scoring sheet", { views: [{ state: "frozen", ySplit: 1, xSplit: 1 }] });
+  S.addRow(["Organization", ...CRITERIA.slice(0, 4).map((c) => c.label), "Notes", ...CRITERIA.slice(4).map((c) => c.label), "Decision"]);
+  const inst = s.prospects.filter((p) => p.cohort === "institution");
+  for (const p of inst) S.addRow([p.name, ...CRITERIA.slice(0, 4).map((c) => p.ratings[c.key]), claim(p, "notes"), ...CRITERIA.slice(4).map((c) => p.ratings[c.key]), p.decision]);
+  S.columns.forEach((c, i) => { c.width = i === 0 ? 30 : i === 5 ? 70 : 20; });
+  const D = wb.addWorksheet("Deep dives", { views: [{ state: "frozen", xSplit: 1, ySplit: 1 }] });
+  const deep = inst.filter((p) => p.claims.some((c) => c.field === "funds")).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+  D.addRow(["Prompt", ...deep.map((p) => (p.rank ? p.name : `${p.name} (reserve)`))]);
+  for (const [label, f] of [["What they fund", "funds"], ["Giving scale", "scale"], ["Similar grants made", "precedent"], ["Why now", "opening"], ["Existing link to RSF", "link"], ["Contacts", "contacts"], ["Framing", "framing"], ["News", "news"]]) D.addRow([label, ...deep.map((p) => claim(p, f))]);
+  D.columns.forEach((c, i) => { c.width = i === 0 ? 22 : 44; });
+  const N = wb.addWorksheet("Process"); for (const x of s.process) N.addRow([x.label, x.text]); N.columns.forEach((c, i) => { c.width = i ? 100 : 24; });
+  for (const ws of wb.worksheets) ws.eachRow((row, i) => row.eachCell((c) => { Object.assign(c, wrap); c.font = { name: "Arial", size: 10, bold: i === (ws === L ? 2 : 1) || c.fullAddress.col === 1 }; }));
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}

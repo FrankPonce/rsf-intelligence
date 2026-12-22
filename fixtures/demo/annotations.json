@@ -1,0 +1,353 @@
+{
+ "workbook": "workbook.xlsx",
+ "peers": "peers.xlsx",
+ "orgs": {
+  "Alder County Giving Fund": {
+   "kind": "foundation",
+   "place": "Santa Cruz, CA",
+   "lat": 36.9741,
+   "lng": -122.0308,
+   "focus": [
+    "College access"
+   ],
+   "need": "College access",
+   "action": {
+    "text": "Ask Noor Castellan about county eligibility",
+    "ask": "A short eligibility call about college advising."
+   },
+   "gates": [
+    {
+     "rule": "Serves county residents",
+     "state": "unresolved",
+     "question": "How many county residents would the project serve?",
+     "cell": "Lead Sheet!B9",
+     "quote": "Confirm county residents served"
+    }
+   ],
+   "amounts": [
+    {
+     "kind": "cohort_total",
+     "label": "All partners, one cycle",
+     "max": 120000,
+     "cell": "Lead Sheet!B7",
+     "quote": "Cohort total $120,000"
+    }
+   ],
+   "people": [
+    {
+     "name": "Noor Castellan",
+     "title": "Program Officer",
+     "channel": "noor@example.org",
+     "why": "Reviews college access requests.",
+     "url": "https://example.org/staff",
+     "cell": "Lead Sheet!B11",
+     "quote": "Noor Castellan, Program Officer"
+    }
+   ]
+  },
+  "Harbor Trades Trust": {
+   "kind": "foundation",
+   "place": "Watsonville, CA",
+   "lat": 36.9102,
+   "lng": -121.7569,
+   "focus": [
+    "Workforce"
+   ],
+   "need": "Workforce",
+   "action": {
+    "text": "Confirm mentor time with the training partner",
+    "ask": "A call about a career mentorship pilot."
+   },
+   "gates": [
+    {
+     "rule": "A training partner is committed",
+     "state": "unresolved",
+     "cell": "Lead Sheet!C9",
+     "quote": "Needs a training partner"
+    }
+   ],
+   "amounts": [
+    {
+     "kind": "award",
+     "label": "Past training award",
+     "max": 30000,
+     "cell": "Lead Sheet!C7",
+     "quote": "Past award of $30,000"
+    }
+   ],
+   "people": [
+    {
+     "name": "Imre Vale",
+     "title": "Workforce Grants Lead",
+     "why": "Owns apprenticeship grants.",
+     "cell": "Lead Sheet!C11",
+     "quote": "Imre Vale, Workforce Grants Lead"
+    }
+   ]
+  },
+  "Summit Field Supply": {
+   "kind": "company",
+   "place": "Watsonville, CA",
+   "lat": 36.9102,
+   "lng": -121.7569,
+   "focus": [
+    "Youth sports"
+   ],
+   "need": "Youth sports",
+   "action": {
+    "text": "Find out who runs local partnerships",
+    "ask": "An introduction to the local partnerships manager."
+   }
+  },
+  "Lantern Community Fund": {
+   "kind": "foundation",
+   "place": "Salinas, CA",
+   "lat": 36.6777,
+   "lng": -121.6555,
+   "focus": [
+    "Youth programs"
+   ],
+   "need": "Youth programs",
+   "action": {
+    "text": "Ask Tamsin Reyes-Holt about project fit",
+    "ask": "Feedback before the March 15 deadline."
+   },
+   "amounts": [
+    {
+     "kind": "range",
+     "label": "Typical range",
+     "min": 5000,
+     "max": 60000,
+     "cell": "Lead Sheet!E7",
+     "quote": "$5,000 to $60,000"
+    }
+   ],
+   "people": [
+    {
+     "name": "Tamsin Reyes-Holt",
+     "title": "Grants Manager",
+     "why": "Runs the youth cycle.",
+     "cell": "Lead Sheet!E11",
+     "quote": "Tamsin Reyes-Holt, Grants Manager"
+    }
+   ],
+   "dates": [
+    {
+     "label": "Lantern deadline",
+     "day": "2027-03-15",
+     "kind": "closes",
+     "cell": "Lead Sheet!E9",
+     "quote": "Deadline March 15"
+    }
+   ]
+  },
+  "Tidewater Family Foundation": {
+   "kind": "foundation",
+   "place": "Monterey, CA",
+   "lat": 36.6002,
+   "lng": -121.8947,
+   "focus": [
+    "Education"
+   ],
+   "need": "Education",
+   "action": {
+    "text": "Write to Odell Marsh before applications open",
+    "ask": "A question about program fit."
+   },
+   "amounts": [
+    {
+     "kind": "range",
+     "label": "Typical range",
+     "min": 2000,
+     "max": 20000,
+     "cell": "Lead Sheet!F7",
+     "quote": "$2,000 to $20,000"
+    }
+   ],
+   "people": [
+    {
+     "name": "Odell Marsh",
+     "title": "Program Officer",
+     "why": "Listed program contact.",
+     "cell": "Lead Sheet!F11",
+     "quote": "Odell Marsh, Program Officer"
+    }
+   ],
+   "dates": [
+    {
+     "label": "Tidewater applications open",
+     "day": "2027-02-01",
+     "kind": "opens",
+     "cell": "Lead Sheet!F9",
+     "quote": "Applications open February 1"
+    }
+   ]
+  },
+  "Coastline Run Club": {
+   "kind": "event",
+   "place": "Santa Cruz, CA",
+   "lat": 36.9741,
+   "lng": -122.0308,
+   "focus": [
+    "Running"
+   ],
+   "need": "Running",
+   "gates": [
+    {
+     "rule": "RSF runs a youth running program",
+     "state": "unresolved",
+     "cell": "Lead Sheet!G9",
+     "quote": "Running outcomes required"
+    }
+   ],
+   "amounts": [
+    {
+     "kind": "range",
+     "label": "Headline range",
+     "max": 40000,
+     "cell": "Lead Sheet!G7",
+     "quote": "Headline awards to $40,000"
+    },
+    {
+     "kind": "program_cap",
+     "label": "Cap on running programs",
+     "max": 2500,
+     "cell": "Lead Sheet!G7",
+     "quote": "Running programs are capped at $2,500"
+    }
+   ]
+  },
+  "Redwood Letters Foundation": {
+   "kind": "foundation",
+   "place": "Monterey, CA",
+   "lat": 36.6002,
+   "lng": -121.8947,
+   "focus": [
+    "Education"
+   ],
+   "need": "Education",
+   "gates": [
+    {
+     "rule": "RSF has been invited to apply",
+     "state": "fail",
+     "cell": "Lead Sheet!H9",
+     "quote": "Invitation only"
+    }
+   ],
+   "amounts": [
+    {
+     "kind": "range",
+     "label": "Typical range",
+     "min": 1000,
+     "max": 15000,
+     "cell": "Lead Sheet!H7",
+     "quote": "$1,000 to $15,000"
+    }
+   ]
+  },
+  "Northgate Semiconductor": {
+   "kind": "company",
+   "place": "San Jose, CA",
+   "lat": 37.3382,
+   "lng": -121.8863,
+   "focus": [
+    "STEM"
+   ],
+   "need": "STEM"
+  },
+  "Copperline Software": {
+   "kind": "company",
+   "place": "San Jose, CA",
+   "lat": 37.3382,
+   "lng": -121.8863,
+   "focus": [
+    "Employee giving"
+   ],
+   "need": "Employee giving"
+  },
+  "Mesa Verde Growers": {
+   "kind": "company",
+   "place": "Salinas, CA",
+   "lat": 36.6777,
+   "lng": -121.6555,
+   "focus": [
+    "Employee giving"
+   ],
+   "need": "Employee giving"
+  },
+  "Gilroy Forward Fund": {
+   "kind": "foundation",
+   "place": "Gilroy, CA",
+   "lat": 37.0058,
+   "lng": -121.5683,
+   "focus": [
+    "Youth programs"
+   ],
+   "need": "Youth programs"
+  },
+  "Pelican Bank": {
+   "kind": "company",
+   "place": "Monterey, CA",
+   "lat": 36.6002,
+   "lng": -121.8947,
+   "focus": [
+    "Community"
+   ],
+   "need": "Community"
+  },
+  "Girls on the Gridiron Fund": {
+   "kind": "foundation",
+   "place": "San Jose, CA",
+   "lat": 37.3382,
+   "lng": -121.8863,
+   "focus": [
+    "Girls flag football"
+   ],
+   "need": "Girls flag football"
+  },
+  "Orchard Health Partners": {
+   "kind": "company",
+   "place": "Watsonville, CA",
+   "lat": 36.9102,
+   "lng": -121.7569,
+   "focus": [
+    "Fitness"
+   ],
+   "need": "Fitness"
+  },
+  "Valley Scholars Trust": {
+   "kind": "foundation",
+   "place": "Salinas, CA",
+   "lat": 36.6777,
+   "lng": -121.6555,
+   "focus": [
+    "College access"
+   ],
+   "need": "College access"
+  }
+ },
+ "metrics": [
+  {
+   "org": "Demo foundation",
+   "year": 2024,
+   "label": "Total revenue",
+   "value": 75000,
+   "source": "Fictional"
+  },
+  {
+   "org": "Second Half Mentors",
+   "year": 2024,
+   "label": "Total revenue",
+   "value": 88000,
+   "source": "Fictional"
+  }
+ ],
+ "dates": [
+  {
+   "label": "Demo project due",
+   "day": "2027-01-11",
+   "kind": "course",
+   "cell": "Demo"
+  }
+ ]
+}

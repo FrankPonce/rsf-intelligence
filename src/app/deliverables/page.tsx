@@ -1,0 +1,5 @@
+import { Attest } from "@/components/forms"; import { Head } from "@/components/ui"; import { getCourse } from "@/db/queries";
+export default async function Page() {
+  const rows = await getCourse(), T = { passed: ["Checks pass", "green"], blocked: ["Needs work", "sand"], pending: ["Not checked here", ""] } as const;
+  return <><Head title="Deliverables" sub="What the externship asks for, and what is still missing" /><section className="panel"><ul className="list">{rows.map((r) => <li key={r.id}><div className="row between"><strong>{r.id}. {r.deliverable}</strong><span className="row"><span className={`tag ${T[r.state][1]}`}>{T[r.state][0]}</span>{r.submitted && <span className="tag green">Submitted by {r.submitted.by}</span>}</span></div><ul style={{ margin: 0, paddingLeft: 20 }}>{r.findings.map((f) => <li key={f}>{f}</li>)}</ul><details><summary className="small mute" style={{ cursor: "pointer", minHeight: 28 }}>Full requirement</summary><p className="small" style={{ maxWidth: "80ch" }}>{r.acceptance}</p></details>{!r.submitted && <Attest id={r.id} />}</li>)}</ul></section></>;
+}

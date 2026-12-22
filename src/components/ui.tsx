@@ -1,0 +1,38 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { BriefcaseBusiness, CalendarDays, Landmark, Search } from "lucide-react";
+import type { Rating } from "@/domain/rules";
+
+export async function send<T = Record<string, unknown>>(method: string, path: string, body: unknown): Promise<T> {
+  const res = await fetch("/api/" + path.split("/").map(encodeURIComponent).join("/"), { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  if (!res) throw new Error("The app is not responding. Check that it is still running, then try again.");
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data as T;
+}
+/** Runs a save, shows what happened, then refreshes server data. */
+export function useSend() {
+  const router = useRouter(), [busy, setBusy] = useState(false), [error, setError] = useState(""), [done, setDone] = useState("");
+  async function run(fn: () => Promise<string | void>) {
+    setBusy(true); setError(""); setDone("");
+    try { const msg = await fn(); setDone(msg ?? ""); router.refresh(); return true; } catch (e) { setError((e as Error).message); return false; } finally { setBusy(false); }
+  }
+  return { busy, run, status: <div aria-live="polite">{error && <p className="err">{error}</p>}{done && <p className="ok">{done}</p>}</div> };
+}
+export function Head({ title, sub, children, search = true }: { title: string; sub: string; children?: React.ReactNode; search?: boolean }) {
+  return <header className="head"><div><h1>{title}</h1><p>{sub}</p></div><div className="right">{children}{search && <SearchBox />}</div></header>;
+}
+function SearchBox() {
+  const router = useRouter(), ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ref.current?.focus(); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
+  return <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); router.push(`/explore?view=list&q=${encodeURIComponent(ref.current!.value)}`); }}><Search size={18} aria-hidden /><input ref={ref} aria-label="Search organizations, people or programs" placeholder="Search organizations or people" /><kbd>Ctrl K</kbd></form>;
+}
+export const KindIcon = ({ kind, size = 18 }: { kind: string; size?: number }) => kind === "foundation" ? <Landmark size={size} aria-hidden /> : kind === "event" ? <CalendarDays size={size} aria-hidden /> : <BriefcaseBusiness size={size} aria-hidden />;
+export function Rate({ v }: { v?: Rating }) {
+  const n = { Strong: 3, Partial: 2, Weak: 1, Unknown: 0 }[v ?? "Unknown"];
+  return <span className="rate">{[1, 2, 3].map((i) => <b key={i} className={i <= n ? "on" : ""} />)}<span>{v ?? "Unknown"}</span></span>;
+}
+export const LANE = { eligible: ["Eligible", "green"], provisional: ["Eligibility to confirm", "sand"], blocked: ["Blocked by a rule", "red"] } as const;
+export const Lane = ({ lane }: { lane: keyof typeof LANE }) => <span className={`tag ${LANE[lane][1]}`}>{LANE[lane][0]}</span>;
+export const initials = (n: string) => n.split(" ").map((w) => w[0]).filter(Boolean).slice(0, 2).join("");

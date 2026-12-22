@@ -1,0 +1,140 @@
+{
+  "version": "1.0",
+  "requirements": [
+    {
+      "id": "E00",
+      "deliverable": "Week 0 orientation. Understand host, team and challenge.",
+      "acceptance": "Capture the program brief, role, eight-week sequence and learner's goal. Platform completion is recorded separately from artifact readiness."
+    },
+    {
+      "id": "E01",
+      "deliverable": "Week 1, Dec 14. Map skills, learn nonprofit fundraising, articulate goal. Context memo in extern's words.",
+      "acceptance": "Cover individual donors, institutions, corporate/workplace giving, earned revenue, restricted and unrestricted support, AI's role, team constraints and RSF's theory of change. Separate activities, measured outcomes and aims."
+    },
+    {
+      "id": "E02",
+      "deliverable": "Weeks 2–3, Dec 28. Working Google Doc “RSF Fundraising Research — [Extern]”, section “RSF Fundraising Overview”.",
+      "acceptance": "Start with the internal overview and Zenith report, then independently examine website, social channels, press and filing. Record funding channels and maturity, collateral and state, enabling relationships, public footprint, open questions. Compare the internal account with what a cold visitor can verify. The form takes a compressed 100–150 words total across value proposition, current sources and collateral critique. Retain the longer notes."
+    },
+    {
+      "id": "E03",
+      "deliverable": "Discover 6–8 comparables and select three from the shared pool.",
+      "acceptance": "Document name, location, one-sentence mission, revenue period/scale, rationale and open question. Assess youth sport/college access, California footprint, roughly $100K–$2M and 1–5 staff as search guides, individual/corporate/in-kind funding mix and growth stage. Explain exceptions. Include at least one realistic competitor and one aspirational model. Check shared-sheet duplicates."
+    },
+    {
+      "id": "E04",
+      "deliverable": "Comparative analysis using the supplied Sheets template.",
+      "acceptance": "Three columns, same categories and comparable effort. Revenue and 2–3-year trend where possible, funding sources, corporate partners, last 3–6 months on 2–3 social platforms, impact language and evidence, AI/tech if found, key observation, what RSF could learn. Use website (~5 min), filings (~5), social (~3), recent news (~2). Log “not found” with scope and date. A blocked social feed gives no posting frequency."
+    },
+    {
+      "id": "E05",
+      "deliverable": "AI adoption landscape.",
+      "acceptance": "Two or three documented practices plus one synthesis paragraph. For each, name the organization or source-described type, workflow, capacity problem, result/timeframe where reported, team/infrastructure needed and relevance to RSF. Identify vendor reports and self-reported outcomes. Capture what remains unmeasured. Use actual practice and source links."
+    },
+    {
+      "id": "E06",
+      "deliverable": "One gap assessment slide.",
+      "acceptance": "Place RSF against three peers AND documented AI practices. Link observations to a specific gap and feasible action. It must remain legible as a single slide. Complete E02 before synthesizing E04–E06. Project 2 guidance totals under 20 hours including training."
+    },
+    {
+      "id": "E07",
+      "deliverable": "Weeks 4–5, Jan 11. Project3_ShortlistingCriteria_[Extern].",
+      "acceptance": "Freeze seven criteria before the first search. Each gets 2–4 sentences on meaning, strong evidence and a judgment call. Preserve rubric version at scoring time."
+    },
+    {
+      "id": "E08",
+      "deliverable": "Discover 15–20 distinct institutional candidates.",
+      "acceptance": "Execute five discovery strategies, record 1–2 additional researcher angles, then AI suggestions and disposition. Keep contender and reserve reasons. Shared sheet accepts date, researcher, organization, matched criteria and discovery route. Check for duplicate aliases before contributing the selected five. Retain the source even if another extern found it."
+    },
+    {
+      "id": "E09",
+      "deliverable": "Scoring table and ranked shortlist.",
+      "acceptance": "Every candidate gets Strong/Partial/Weak/Unknown on mission, geography, warm connection and size, plus a notes sentence. Hub stores all seven. Stress-test at least two genuine inclusion/exclusion decisions. Preserve the counterargument and whether it changed the ranking. Five distinct institutions ranked 1 through 5, with 2–3 sentences each explaining inclusion and order."
+    },
+    {
+      "id": "E10",
+      "deliverable": "Five deep dives and 8-column Google Lead Sheet.",
+      "acceptance": "For each, 3–5 sentences on profile, actual giving, range, precedent and recent opening. Identify 1–3 people, name and current title plus 2–3 sentences explaining each route. Include 3–5 sentences on framing using 1–2 sourced phrases in the funder's language and an RSF pillar. Official inbox is useful operationally but alone fails the named-contact field. See export mapping."
+    },
+    {
+      "id": "E11",
+      "deliverable": "Separate Google Doc Project3_ProcessNote_[Extern].",
+      "acceptance": "Four answers of 1–3 short paragraphs each on inputs, ordered steps and reasons, actual judgment calls, actual tools/pages/searches. Add 1–2 paragraphs on what scales and what requires RSF knowledge, and 2–3 sentences connecting Project 2 practices to quarterly execution. Extern owns the reflection. Place viewer-accessible Doc link in first row of Lead Sheet and check viewer access to both. Project 3 guidance totals under 20 hours including training."
+    },
+    {
+      "id": "E12",
+      "deliverable": "Weeks 6–8, Feb 1. Presentation fundamentals, case for top funders, deck and video presentation. Selected externs present live.",
+      "acceptance": "Reuse the approved research. Reggie and Dominic can identify what to do first, second and third and why. Provide editable slides, speaker notes, recording support and linked video. Record actual delivery status. Slide count, runtime, upload limits and any later detailed rubric are unspecified in supplied module text."
+    }
+  ],
+  "criteria": [
+    "Geography",
+    "Corporate giving",
+    "Mission alignment",
+    "Women's flag football",
+    "Workforce and trades",
+    "Partnership size fit",
+    "Warm connection potential"
+  ],
+  "ratings": [
+    "Strong",
+    "Partial",
+    "Weak",
+    "Unknown"
+  ],
+  "limits": {
+    "peers_discovered": [
+      6,
+      8
+    ],
+    "peers_selected": 3,
+    "ai_practices": [
+      2,
+      3
+    ],
+    "long_list": [
+      15,
+      20
+    ],
+    "shortlist": 5,
+    "contacts_per_lead": [
+      1,
+      3
+    ],
+    "counterarguments_min": 2,
+    "form_words": [
+      100,
+      150
+    ]
+  },
+  "lead_columns": [
+    "Organization Name",
+    "Mission Alignment Rationale",
+    "Partnership Size Fit",
+    "Giving Program Details",
+    "Warm Connection Potential",
+    "Right Contact(s)",
+    "Value Prop Framing Note",
+    "Outreach Priority Tier"
+  ],
+  "states": [
+    "pending",
+    "blocked",
+    "passed"
+  ],
+  "authority": {
+    "E01": "extern",
+    "E02": "extern",
+    "E07": "extern",
+    "E09": "researcher_decision",
+    "E10": "extern_framing",
+    "E11": "extern_reflection",
+    "E12": "presenter"
+  },
+  "release_requires": [
+    "content_validated",
+    "audience_validated",
+    "viewer_links_verified",
+    "human_authorship_where_required"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+ "id": "demo-golf-2026",
+ "name": "2026 Demo Golf Day",
+ "day": "2026-07-31",
+ "place": "Fictional course near Watsonville",
+ "lat": 36.945,
+ "lng": -121.72,
+ "source": "Fictional 2026 golf flyer",
+ "audience": "public",
+ "handling": "Fictional flyer for a past event. Prices belong to 2026 only.",
+ "offers": [
+  {
+   "label": "Player entry",
+   "kind": "entry",
+   "price": 200,
+   "includes": "One round and lunch"
+  },
+  {
+   "label": "Silver package",
+   "kind": "sponsorship",
+   "price": 200,
+   "includes": "Tee sign"
+  },
+  {
+   "label": "Gold package",
+   "kind": "sponsorship",
+   "price": 400,
+   "includes": "Tee sign and booth"
+  }
+ ],
+ "sponsors": [
+  {
+   "name": "Quarry Street Dental"
+  },
+  {
+   "name": "Blue Heron Realty"
+  },
+  {
+   "name": "Paloma Print Shop"
+  }
+ ]
+}

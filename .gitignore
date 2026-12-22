@@ -1,0 +1,14 @@
+node_modules/
+.next*/
+next-env.d.ts
+*.tsbuildinfo
+# Private sources, database and exports never leave this machine
+data/
+build-pack/
+.env*
+.claude/
+.cache/
+AGENTS.md
+public/vendor/
+public/photos/
+.impeccable/

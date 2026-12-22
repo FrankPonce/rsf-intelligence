@@ -145,3 +145,9 @@ it("keeps invented names, numbers and joined-up guesses out of letters", async (
   await expect(L.saveLetter(p.id, { subject: "x", body: "y", to_email: "nope", by })).rejects.toThrow(/email/);
   await expect(L.rewriteDraft(p.id, "email", {})).rejects.toThrow(/AI key/);
 });
+
+it("puts forward nearby grantmakers, not student scholarship funds or faraway ones", async () => {
+  const { worthALook } = await import("@/research/providers");
+  expect(worthALook("Youth Freedom Foundation", "Los Gatos")).toBe(true); expect(worthALook("Tide Fund", "CARMEL-BY-THE-SEA")).toBe(true);
+  expect(worthALook("Vicki Bay Memorial Scholarship Fund", "San Jose")).toBe(false); expect(worthALook("Pacific Youth Foundation", "Santa Monica")).toBe(false);
+});

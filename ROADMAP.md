@@ -27,16 +27,22 @@ Status: ✅ built and tested, 🔨 in progress, ⬜ not started, 🔒 waiting on
 - ✅ Opportunity composer with event and pilot costs
 - ✅ Relationship history
 - ✅ Contact history, ratings and people added by hand, with outcomes on Insights
-- ⬜ Record narration inside presentation mode
+- ✅ Record narration inside presentation mode (voice, or slides and voice)
+- ✅ Ready to go: a finished email and brief for each shortlisted person, with optional AI writing
+- ✅ Contact photos from official pages, with a check that the page ties the picture to the name
+- ✅ Individual donors, and the grant trail from a similar nonprofit to its funder
 
 ## 4. Repeat use and release
 - ✅ Snapshots and quarter-over-quarter comparison
-- 🔒 Sign-in, roles and hosting: RSF has to choose an owner and approve hosting
+- ✅ Read-only hosted copy behind one shared passcode
+- 🔒 Separate sign-ins and roles, with editing online: RSF has to choose an owner
 - 🔒 Public demo: needs RSF's approval for logo and photos; the fictional dataset is ready
-- ⬜ Automatic quarterly runs (rounds are started by a person today)
-- ⬜ Undo a merged or accepted prospect
-- ⬜ PDF copies of exports
-- ⬜ Backup and restore drill
+- ✅ Automatic rounds and deadline checks while the app is running
+- ✅ Merge duplicates, with undo
+- ✅ Import any file, reopen facts when a source changes, delete a source and what came from it
+- ✅ PDF copies of exports
+- ✅ Backup and restore, with a check that the backup opens
+- 🔨 Paid web search: built, never tested with a real key
 - ⬜ Time the app against the old workbook with real users
 
 ## Decisions only RSF can make

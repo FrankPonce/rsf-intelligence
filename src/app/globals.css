@@ -111,7 +111,7 @@ details.acc[open] summary{border-bottom:1px solid var(--line)}details.acc>div{pa
 .pcard{display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:#19191b;padding:12px;cursor:pointer}.pcard:hover{border-color:#777}.pcard[aria-pressed=true]{border-color:var(--red);background:#251413}
 .ini{width:52px;height:52px;border-radius:var(--r);background:#343437;display:grid;place-items:center;font:700 21px var(--disp)}.ini.big{width:104px;height:104px;font-size:42px;border-radius:var(--r)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.studio>*{min-width:0}.studio select{width:100%;min-width:0}.studio{display:grid;grid-template-columns:270px minmax(0,1fr) 340px;gap:16px;align-items:start}
+.studio select{width:100%;min-width:0}.studio{display:grid;grid-template-columns:270px minmax(0,1fr) 340px;gap:16px;align-items:start}
 .paper{background:#f7f6f3;color:#1c1c1c;border-radius:var(--r);padding:34px clamp(18px,4vw,48px);display:grid;gap:20px}.paper .mute{color:#5b5957}.paper textarea{width:100%;background:transparent;border:1px solid transparent;border-radius:var(--r);color:#1c1c1c;padding:8px 10px;margin-left:-10px;field-sizing:content;min-height:44px}.paper textarea:hover,.paper textarea:focus{border-color:#a9a6a2;background:#fff}.paper .btn,.paper .lock{background:#fff;color:#1c1c1c;border-color:#aaa}.paper .gap{background:#fbe4e2;padding:8px 12px;color:#8e1a14;font-size:14px}.paper :focus-visible{outline-color:#111}
 .lock{display:inline-flex;gap:6px;align-items:center;border:1px solid;border-radius:var(--r);min-height:36px;padding:0 10px;cursor:pointer;font-size:13px}
 .prop{background:#fff;border:1px dashed #999;border-radius:var(--r);padding:12px;display:grid;gap:8px}
@@ -188,3 +188,4 @@ img.ini{object-fit:cover;object-position:center 20%}.who-row{display:grid;grid-t
 
 /* The hosted copy is for reading, so forms that could not save are not shown. */
 .viewing .main form:not(.search),.viewing .edits{display:none!important}
+.studio>.stack{grid-template-columns:minmax(0,1fr)}

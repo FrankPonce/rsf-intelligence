@@ -36,9 +36,33 @@ No API keys, database server or accounts are needed. Postgres runs inside the ap
 - A logo on a flyer is an appearance, not a gift. Staff answers decide the ask.
 - Nothing is ever sent. Exports are files on this computer.
 
+## Ready to go, and AI wording
+
+**Ready to go** holds a finished email, a meeting brief and the reasons for each person on the shortlist. "Write them all" makes them. Nothing is ever sent: the email opens in your own mail app.
+
+AI is optional. Point `.env.local` at any service with an OpenAI-style chat address:
+
+```
+RSF_AI_KEY_FILE=C:/path/to/key.txt
+# or RSF_AI_KEY=...   optional: RSF_AI_URL, RSF_AI_MODEL (Verda and DeepSeek V4.1 Flash by default)
+```
+
+- Emails on this screen send the funder's research notes, the contact's name and title, and what RSF says about itself in public. Staff notes, contact lists, unconfirmed introductions, anything confidential and anything out of date are never sent.
+- Rewording in Studio sends only the draft and wording cleared for outside use. Meeting briefs are refused.
+- Wording with a number or name that is not in the facts is thrown away. This cannot catch two true facts joined into a false one, so a person still has to read it.
+
+## The hosted viewing copy
+
+A read-only copy for RSF, behind a passcode. Changes made here do not appear there until you publish again:
+
+1. Stop the app, then run `npm run hosted:save`
+2. Run `npx vercel deploy --prod`
+
+It needs `RSF_HOSTED=1` and `RSF_PASSCODE` set in Vercel. A link ending in `/login#passcode` signs in by itself, so treat that link like a key. To shut everyone out, change `RSF_PASSCODE` and deploy again. Deploy from this folder, not from GitHub: the private database is not in the repository.
+
 ## Not built yet
 
-Google Docs/Sheets handoff, sign-in and hosting, automatic quarterly runs, PDF exports and recording inside Presentation Mode. [ROADMAP.md](ROADMAP.md) has the full list. The app has no sign-in, so it only accepts requests from this computer.
+Google Docs/Sheets handoff, separate sign-ins with roles, and the timed comparison against the old workbook. [ROADMAP.md](ROADMAP.md) has the full list.
 
 ## Research sources
 

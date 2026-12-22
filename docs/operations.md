@@ -7,7 +7,7 @@ A read-only copy for RSF, behind a passcode. Changes made here do not appear the
 1. Stop the app, then run `npm run hosted:save`
 2. Run `npx vercel deploy --prod`
 
-It needs `RSF_HOSTED=1` and `RSF_PASSCODE` set in Vercel. A link ending in `/login#passcode` signs in by itself, so treat that link like a key. To shut everyone out, change `RSF_PASSCODE` and deploy again. Deploy from this folder, not from GitHub: the private database is not in the repository.
+It needs `RSF_HOSTED=1` and `RSF_PASSCODE` set in Vercel. The link to share ends in `/login#` and the value of `RSF_LINK`, and signs in by itself. Treat it like a key: change `RSF_LINK` and deploy to make a new one, or `RSF_PASSCODE` to sign everyone out. Deploy from this folder, not from GitHub: the private database is not in the repository.
 
 ## The open demo
 

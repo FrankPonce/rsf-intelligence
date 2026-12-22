@@ -3,7 +3,8 @@ import { KeyField } from "@/components/key"; import { same, sign } from "@/proxy
 async function enter(f: FormData) {
   "use server";
   const code = process.env.RSF_PASSCODE; await new Promise((r) => setTimeout(r, 700)); // slows down guessing
-  if (!code || !same(String(f.get("code") ?? "").trim().toLowerCase(), code)) redirect("/login?wrong=1");
+  const said = String(f.get("code") ?? "").trim().toLowerCase(), link = process.env.RSF_LINK; // the shared link has its own key, so it can be changed without touching the passcode
+  if (!code || !(same(said, code) || (link && same(said, link)))) redirect("/login?wrong=1");
   (await cookies()).set("rsf", sign(code), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 }); redirect("/");
 }
 export default async function Page({ searchParams }: { searchParams: Promise<{ wrong?: string }> }) {

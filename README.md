@@ -2,6 +2,26 @@
 
 A private workspace that answers one question for the Reggie Stephens Foundation: who should we approach next, through whom, for what, and on what evidence?
 
+![The opening screen: a finished email for each shortlisted funder](docs/sheet-1-start.jpg)
+
+Every screen on eight pages: [PDF](docs/contact-sheet.pdf) or [one long image](docs/contact-sheet.jpg). The screenshots use the fictional demo data.
+
+## What it does
+
+| Part | What you get |
+|---|---|
+| Ready to go | A finished email, the reason and a meeting brief for each shortlisted funder |
+| Overview, Calendar | The next conversation, open questions, grant windows and follow-ups |
+| Explore | Every prospect on a terrain map, a network of introductions, or a list, with a file on each one |
+| Contacts, Relationships | Named people, how to reach them, and which introductions are confirmed |
+| Needs, Shortlist | What RSF has to pay for, who could pay for it, and a ranking people control |
+| Research | Rounds that look for new funders and recheck old facts. A person accepts or refuses each finding |
+| Studio, Present | Emails, one-page proposals, pitch decks and briefs, plus a presentation you can record |
+| Coursework, Deliverables | The extern's own writing, checked against what the course asks for |
+| Files and backups | Bring in files, trace sources, merge duplicates, back up and restore |
+
+![Overview, map, network, longlist, contacts and relationships](docs/sheet-2-people.jpg)
+
 ## Run it
 
 ```
@@ -20,7 +40,11 @@ No API keys, database server or accounts are needed. Postgres runs inside the ap
 | `src/domain` | Rules with no I/O: eligibility, ask size, shortlist checks, sponsor asks, draft building, course checks |
 | `src/import` | Workbook reader and importer |
 | `src/db` | Schema, queries, and every write |
-| `src/export` | Word, PowerPoint and Excel files |
+| `src/research` | Research rounds, data sources and page reading |
+| `src/export` | Word, PowerPoint, PDF and Excel files |
+| `src/app`, `src/components` | Screens and the local API |
+| `scripts` | Demo data, an import check, terrain images and the hosted copy |
+| `docs` | Contact sheet |
 | `fixtures/demo` | Fictional workbook, mapping and event (`npm run fixtures` rebuilds it) |
 | `data/` | Private workbook, database and exports. Ignored by git. |
 
@@ -60,10 +84,31 @@ A read-only copy for RSF, behind a passcode. Changes made here do not appear the
 
 It needs `RSF_HOSTED=1` and `RSF_PASSCODE` set in Vercel. A link ending in `/login#passcode` signs in by itself, so treat that link like a key. To shut everyone out, change `RSF_PASSCODE` and deploy again. Deploy from this folder, not from GitHub: the private database is not in the repository.
 
-## Not built yet
+## Where research looks, and how often
 
-Google Docs/Sheets handoff, separate sign-ins with roles, and the timed comparison against the old workbook. [ROADMAP.md](ROADMAP.md) has the full list.
+It does not search the whole internet. A round reads:
 
-## Research sources
+| Source | What it gives |
+|---|---|
+| ProPublica | Nonprofit filings in California |
+| Grants.gov | Federal grants |
+| California Grants Portal | State grants |
+| GDELT | News from the last three months. It often refuses requests; the app retries, then records the failure |
+| Public pages already cited for a funder | Changes to amounts, rules and deadlines |
+| Brave web search | The wider web. Off until you add a paid key, and not yet tested with a real one |
 
-Nonprofit filings (ProPublica), Grants.gov, the California Grants Portal, news (GDELT) and public funder pages work without keys. Only search words and page addresses are sent. News allows one request every five seconds and often refuses; the app retries, then records the failure. For web search, set `RSF_SEARCH_KEY` (Brave Search) and `RSF_SEARCH_COST_CENTS` in `.env.local`, and give the round a spending limit when you open it. The demo reads `fixtures/demo/research.json` and never goes online.
+It does not read LinkedIn, paid grant directories, or PDFs it meets online. Only search words and page addresses are sent. To turn on web search, set `RSF_SEARCH_KEY` and `RSF_SEARCH_COST_CENTS` in `.env.local` and give the round a spending limit. The demo reads `fixtures/demo/research.json` and never searches online.
+
+**Nothing refreshes until you turn it on** in Files and backups, Automatic checks. The starting settings are:
+
+- Pages behind deadlines and the shortlist: every 7 days (you can pick 1 to 90)
+- A full round: every 90 days (you can pick 7 to 366), up to 80 requests or 30 minutes, free sources only
+
+It runs only while the app is open, and catches up once if a date passed. The hosted copy never refreshes by itself.
+
+## Known limits
+
+- Recommendation decks list the next step, the ask and what to confirm, but not yet the reason for each funder.
+- "Checked" dates on facts from the workbook are the day they were imported, not the day someone last read the source.
+- Briefs reuse research notes as written, so read them before sharing.
+- Not built: Google Docs and Sheets handoff, separate sign-ins with roles, and the timed comparison with the old workbook. [ROADMAP.md](ROADMAP.md) has the full list.

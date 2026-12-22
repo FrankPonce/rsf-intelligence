@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Building2, GraduationCap, Handshake, HandCoins, Trees, UserPlus, type LucideIcon } from "lucide-react";
 import type { Ideas } from "@/db/ideas";
-import { DOORS, MARKS, total, type Door, type Mark } from "@/domain/nearby";
+import { DOORS, MARKS, past, taken, total, type Door, type Mark } from "@/domain/nearby";
 import { day } from "@/domain/format";
 
 type Near = NonNullable<Ideas["nearby"]>;
@@ -24,7 +24,7 @@ export function Happening({ n }: { n: Near }) {
 export function Local({ n }: { n: Near }) {
   const [q, setQ] = useState(""), read = n.gatherings.filter((g) => !q || `${g.name} ${g.org} ${g.type} ${g.venue} ${g.sponsors.join(" ")}`.toLowerCase().includes(q.toLowerCase()));
   return <><h2>Events that already run here</h2><input className="inp" type="search" placeholder="Find an event, a group or a sponsor" aria-label="Find an event, a group or a sponsor" value={q} onChange={(e) => setQ(e.target.value)} />
-    <div className="routine">{read.map((g) => { const y = g.years[0]; return <details key={g.org + g.name}><summary><strong>{g.name}</strong><span className="mute">{g.org}{g.venue && `, ${g.venue}`}</span><b>{usd(y.took - y.cost)}</b></summary>
-      <ul>{g.years.map((z) => <li key={z.year}>{z.year}: took in {usd(z.took)}, kept {usd(z.took - z.cost)} <Out url={z.url} /></li>)}{g.when && <li>When: {g.when}</li>}{g.contact && <li>Who runs it: {g.contact.name}, {g.contact.title}</li>}{g.ways.map((w) => <li key={w.quote} title={`“${w.quote}”`}>Way to take part: {w.text} <Out url={w.url} /></li>)}{!!g.sponsors.length && <li>Sponsors: {g.sponsors.join(", ")}</li>}{g.page && <li><Out url={g.page}>The event page</Out></li>}</ul></details>; })}</div>{!read.length && <p>Nothing by that name.</p>}
+    <div className="routine">{read.map((g) => { const y = g.years[0], gone = past(g.when, new Date().toISOString().slice(0, 10)); return <details key={g.org + g.name}><summary><strong>{g.name}</strong><span className="mute">{g.org}{g.venue && `, ${g.venue}`}</span><b>{usd(y.took - y.cost)}</b></summary>
+      <ul>{g.years.map((z) => <li key={z.year}>{z.year}: took in {usd(z.took)}, kept {usd(z.took - z.cost)} <Out url={z.url} /></li>)}{g.when && <li>{gone ? "Last date on their page" : "When"}: {g.when}</li>}{g.contact && <li>Who runs it: {g.contact.name}, {g.contact.title}</li>}{g.ways.filter((w) => !taken(w.quote)).map((w) => <li key={w.quote} title={`“${w.quote}”`}>{gone ? "Way to take part last time" : "Way to take part"}: {w.text} <Out url={w.url} /></li>)}{!!g.sponsors.length && <li>Sponsors: {g.sponsors.join(", ")}</li>}{g.page && <li><Out url={g.page}>The event page</Out></li>}</ul></details>; })}</div>{!read.length && <p>Nothing by that name.</p>}
     {!!n.backers.length && <><h2>Who sponsors events here</h2><p>Companies thanked by more than one event, or already tied to RSF.</p><ul className="bul">{n.backers.map((b) => <li key={b.name}><b>{b.name}</b>. {b.events.join("; ")}.{b.tie && <span className="mute"> {b.tie}</span>}</li>)}</ul></>}</>;
 }

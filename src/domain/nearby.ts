@@ -54,10 +54,14 @@ export function overYears(held: Held[]): Gathering[] {
 /** The newest result of each event. Counting three years of one gala as three galas would tilt the middle. */
 export const newest = (held: Held[]) => { const top = new Map<string, string>(); for (const h of held) if ((top.get(h.org) ?? "") < h.year) top.set(h.org, h.year); return held.filter((h) => top.get(h.org) === h.year); };
 /** Reads one event page. Every sponsor, place and way in has to be printed there. */
+/** A place that is already taken is not a way to take part. */
+export const taken = (quote: string) => /\bsold[\s-]?out\b|\bno longer available\b|\b(sponsorships?|registration|spots?|tables?) (is|are|has|have)?\s*(now )?(closed|filled|full)\b|\bwait(ing)?[\s-]?list/i.test(quote);
+/** The printed date of an event is behind us, so its page tells how it was done last time. No year printed, no claim. */
+export const past = (when: string, today: string) => { const m = when.match(/([A-Z][a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?,? (20\d\d)/), t = m ? Date.parse(`${m[1]} ${m[2]}, ${m[3]} UTC`) : NaN; return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) < today; };
 export function provenEvent(r: Raw, page: { url: string; text: string }): Pick<Gathering, "venue" | "when" | "sponsors" | "ways" | "contact"> {
   const body = flat(page.text), on = (v: unknown, n = 90) => { const t = s(v, n); return t.length > 2 && body.includes(flat(t)) ? t : ""; }, list = (v: unknown) => (Array.isArray(v) ? v : []), name = on(r.name), title = on(r.title);
   const sponsors = [...new Set(list(r.sponsors).map((x) => on(x, 70)).filter((x) => x && !/^(sponsors?|anonymous|title sponsor|presenting sponsor|your logo.*)$/i.test(x)))].slice(0, 30);
-  return { venue: on(r.venue), when: on(r.when), sponsors, ways: list(r.ways).flatMap((w) => { const q = s((w as Raw)?.quote, 300), t = s((w as Raw)?.text, 160); return q.length > 12 && t.length > 8 && body.includes(flat(q)) && nums(t).every((x) => flat(q).includes(x)) ? [{ text: t, quote: q, url: page.url }] : []; }).slice(0, 4), contact: name.includes(" ") && title ? { name, title } : null };
+  return { venue: on(r.venue), when: on(r.when), sponsors, ways: list(r.ways).flatMap((w) => { const q = s((w as Raw)?.quote, 300), t = s((w as Raw)?.text, 160); return q.length > 12 && t.length > 8 && !taken(q) && body.includes(flat(q)) && nums(t).every((x) => flat(q).includes(x)) ? [{ text: t, quote: q, url: page.url }] : []; }).slice(0, 4), contact: name.includes(" ") && title ? { name, title } : null };
 }
 /** Companies that pay for more than one event here say yes to this kind of thing. Someone RSF knows comes first. */
 export function backers(gs: Pick<Gathering, "org" | "name" | "sponsors">[], ties: Tie[]): Backer[] {

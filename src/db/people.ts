@@ -4,7 +4,7 @@ import { need, Refused, tx } from "./mutations";
 import { link, opt, uid, whole, type In } from "./records";
 import { slug } from "@/domain/rules";
 import { findTwin } from "@/domain/research";
-import { findPortrait, pageNamesOrg } from "@/domain/portrait";
+import { findPortrait, pageNamesOrg, teamLinks } from "@/domain/portrait";
 import { addCandidate, knownNames } from "@/research/engine";
 import { fetchPublic } from "@/research/fetch";
 
@@ -81,9 +81,11 @@ export async function findPhoto(id: string) {
   if (had?.state === "shown") return { summary: "They already have a photo." };
   const pages = [...new Set([p.url, p.website].filter((u): u is string => !!u))]; if (!pages.length) throw new Refused("Add the page that shows their role first.", 422);
   const notes: string[] = [];
-  for (const u of pages) {
+  for (let i = 0; i < pages.length && i < 7; i++) {
+    const u = pages[i];
     try {
       const { url, body } = await fetchPublic(u), where = pageNamesOrg(body, url, { name: p.org, website: p.website }), hit = where && findPortrait(body, p.name, url);
+      if (!hit && where === "own" && pages.length < 6) for (const l of teamLinks(body, url)) if (!pages.includes(l)) pages.push(l);
       if (!hit) { notes.push(`${new URL(url).hostname}: ${where ? "no picture next to their name" : `the page does not mention ${p.org}`}`); continue; }
       if (had?.state === "rejected" && had.image_url === hit.src) { notes.push(`${new URL(url).hostname}: only the picture you turned down`); continue; }
       const img = await fetchPublic(hit.src, { types: /^image\/(jpeg|png|webp|avif)/i, max: 12_000_000 }), meta = await sharp(img.raw).metadata();

@@ -1,0 +1,12 @@
+data
+build-pack
+.cache
+.claude
+.impeccable
+.git
+.env*
+.next*
+node_modules
+tests
+fixtures
+AGENTS.md

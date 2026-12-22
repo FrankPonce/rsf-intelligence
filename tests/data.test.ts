@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import JSZip from "jszip";
 import { extractText } from "unpdf";
-import { findPortrait, pageNamesOrg } from "@/domain/portrait";
+import { findPortrait, pageNamesOrg, teamLinks } from "@/domain/portrait";
 import { csv, readFile } from "@/import/file";
 
 let c: typeof import("@/db/client"), q: typeof import("@/db/queries"), m: typeof import("@/db/mutations"), r: typeof import("@/db/records"), pe: typeof import("@/db/people"), so: typeof import("@/db/sources"), mg: typeof import("@/db/merge"), bk: typeof import("@/db/backup"), e: typeof import("@/research/engine"), x: typeof import("@/export/create"), im: typeof import("@/import/run"), dir: string;
@@ -26,6 +26,9 @@ it("matches a portrait to a name only when the page ties them together", () => {
   expect(findPortrait(h(`<div><img src="/1.jpg"></div>${"<p>Long text about something else entirely, over and over.</p>".repeat(8)}<p>Ana Ruiz</p>`), "Ana Ruiz", u)).toBeNull();
   expect(findPortrait(h(`<img src="/a.jpg" alt="Ana Gomez">`), "Ana Ruiz", u)).toBeNull();
   expect(findPortrait(h(`<img src="/a.jpg" alt="Ana Ruiz and Bo Lee">`), "Ana Ruiz", u)?.sure).toBe(false);
+  expect(findPortrait(h(`<li><div style="background:url(https://alder.example.org/f1.png) no-repeat"></div><h4>Ana Ruiz</h4></li><li><div style="background:url(/f2.png)"></div><h4>Bo Lee</h4></li>`), "Bo Lee", u)).toMatchObject({ src: "https://alder.example.org/f2.png", sure: false });
+  expect(findPortrait(h(`<article><h3>Bo Lee</h3><img src="/bo.jpg"></article><article><h3>Ana Ruiz</h3><p>Program officer for the coast</p><img src="/ana.jpg"></article>`), "Ana Ruiz", u)?.src).toBe("https://alder.example.org/ana.jpg");
+  expect(teamLinks(`<a href="/about/">About</a><a href="/about/meet-the-team/">Meet the team</a><a href="https://other.example.com/staff">Staff</a><a href="/shop">Shop</a>`, "https://alder.example.org/")).toEqual(["https://alder.example.org/about/meet-the-team/", "https://alder.example.org/about/"]);
   expect(pageNamesOrg("<p>x</p>", u, { name: "Alder Fund", website: "https://www.alder.example.org" })).toBe("own");
   expect(pageNamesOrg("<p>Staff of the Tidepool Trust</p>", u, { name: "Tidepool Trust", website: null })).toBe("named");
   expect(pageNamesOrg("<p>Nobody</p>", u, { name: "Tidepool Trust", website: "https://tidepool.example.com" })).toBeNull();
@@ -126,4 +129,19 @@ it("backs up, notices damage, and restores with a way back", async () => {
   await expect(bk.restoreBackup("rsf-backup-bad.zip", { by, confirm: "RESTORE" })).rejects.toThrow(/damaged/); await expect(bk.restoreBackup(b.name, { by })).rejects.toThrow(/Type RESTORE/); await expect(bk.checkBackup("../x.zip")).rejects.toThrow(/Not found/);
   await bk.restoreBackup(b.name, { by, confirm: "RESTORE" });
   expect((await q.getProspects()).length).toBe(n); const safe = (await bk.listBackups()).find((f) => f.name.includes("before-restore"))!; await bk.restoreBackup(safe.name, { by, confirm: "RESTORE" }); expect((await q.getProspects()).length).toBe(n + 1);
+});
+
+it("keeps invented names, numbers and joined-up guesses out of letters", async () => {
+  const l = await import("@/domain/letter"), L = await import("@/db/letters");
+  expect(l.invented("RSF meets Kevin Hale in 2027 for $5,000.", "Hi Kevin, our 2027 plan needs $5,000.")).toEqual([]);
+  expect(l.invented("RSF meets Kevin Hale in 2027.", "Kevin, we raised $50,000 with Ana last Tuesday, three times.")).toEqual(expect.arrayContaining(["50,000", "Ana", "Tuesday", "three"]));
+  delete process.env.RSF_AI_KEY; delete process.env.RSF_AI_KEY_FILE;
+  const p = (await q.getProspects()).find((x) => x.rank === 1)!;
+  expect(l.letterFacts(p).every((f) => p.claims.find((c) => c.id === f.id)!.audience !== "confidential")).toBe(true);
+  await L.writeLetter(p.id); let r = (await L.getReady()).find((x) => x.p.id === p.id)!;
+  expect(r.letter).toMatchObject({ model: null }); expect(r.letter!.body).toContain("Reggie Stephens Foundation"); expect(r.old).toBe(false);
+  await L.saveLetter(p.id, { subject: "Hello", body: "Short note.", to_email: "a@example.org", by }); r = (await L.getReady()).find((x) => x.p.id === p.id)!;
+  expect(r.letter).toMatchObject({ subject: "Hello", to_email: "a@example.org", by_name: by });
+  await expect(L.saveLetter(p.id, { subject: "x", body: "y", to_email: "nope", by })).rejects.toThrow(/email/);
+  await expect(L.rewriteDraft(p.id, "email", {})).rejects.toThrow(/AI key/);
 });

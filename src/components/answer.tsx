@@ -12,7 +12,7 @@ export function Answer({ q, start = false }: { q: Question; start?: boolean }) {
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div><strong>{q.text}</strong><p className="small mute">{answered ? `Answered by ${q.answered_by}. ${[q.answer?.evidence, q.answer?.contribution].filter(Boolean).join(" ")}` : q.why}</p></div>
-      {!open && <div><button className="btn" aria-expanded={false} aria-controls={id} onClick={() => setOpen(true)}>{answered ? "Change answer" : "Record an answer"}</button></div>}
+      {!open && <div className="edits"><button className="btn" aria-expanded={false} aria-controls={id} onClick={() => setOpen(true)}>{answered ? "Change answer" : "Record an answer"}</button></div>}
       {open && <form id={id} className="stack" onSubmit={(e) => {
         e.preventDefault();
         const f = Object.fromEntries(new FormData(e.currentTarget));

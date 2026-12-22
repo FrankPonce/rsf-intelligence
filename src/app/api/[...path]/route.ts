@@ -13,6 +13,7 @@ import * as so from "@/db/sources";
 import { mergeOrgs, undoMerge } from "@/db/merge";
 import { checkBackup, makeBackup, readBackup, restoreBackup } from "@/db/backup";
 import { commitImport, loadSources, previewImport } from "@/import/run";
+import { rewriteDraft, saveLetter, writeLetter } from "@/db/letters";
 import type { Format } from "@/domain/compose";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,9 @@ async function handle(req: Request, ctx: Ctx) {
     if (at("POST", "links")) return Response.json(await checkDocLink(id));
     if (at("POST", "course")) return Response.json(await m.attest(id, b));
     if (at("POST", "imports")) { const src = await loadSources(sourceDir()), q = await db(); return Response.json(b.commit ? await commitImport(q, src, ACTOR) : await previewImport(q, src)); }
+    if (at("POST", "letters")) return Response.json(await writeLetter(id));
+    if (at("PUT", "letters")) return Response.json(await saveLetter(id, b));
+    if (at("POST", "drafts") && p[3] === "rewrite") return Response.json(await rewriteDraft(p[1], p[2] as Format, b));
     if (at("POST", "drafts")) return Response.json(await m.buildDraft(p[1], p[2] as Format));
     if (at("PUT", "drafts")) return Response.json(await m.saveDraft(p[1], p[2] as Format, b));
     if (at("POST", "exports")) {

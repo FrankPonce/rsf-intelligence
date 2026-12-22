@@ -20,7 +20,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   if (HOSTED && !same((await cookies()).get("rsf")?.value ?? "", sign(process.env.RSF_PASSCODE ?? crypto.randomUUID()))) return <html lang="en"><body suppressHydrationWarning>{children}</body></html>;
   const counts = await getCounts(); startClock();
   return (
-    <html lang="en">{/* Browser extensions add classes to body before React loads; that is not an app error. */}<body suppressHydrationWarning>
+    <html lang="en">{/* Browser extensions add classes to body before React loads; that is not an app error. */}<body className={HOSTED ? "viewing" : undefined} suppressHydrationWarning>
       <div className="shell"><Sidebar counts={counts} demo={DATASET === "demo"} hosted={HOSTED} /><main className="main">{children}</main></div>
     </body></html>
   );

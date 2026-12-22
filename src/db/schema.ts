@@ -121,6 +121,9 @@ create table if not exists merge(id serial primary key, from_id text not null re
 create table if not exists schedule(
   id int primary key check(id=1), on_rounds boolean not null default false, on_dates boolean not null default false, every_days int not null default 90, refresh_days int not null default 7,
   calls int not null default 80, minutes int not null default 30, geography text not null default '', focus text not null default '', next_round timestamptz, next_dates timestamptz, note text not null default '', by_name text not null default '');
+create table if not exists letter(
+  org_id text primary key references org(id), to_name text, to_role text, to_email text, subject text not null, body text not null, why text not null default '',
+  facts jsonb not null default '[]', model text, by_name text not null, at timestamptz not null default now());
 create index if not exists job_next on job(cycle_id, state, priority);
 create index if not exists search_cycle on search(cycle_id, id);
 create index if not exists claim_org on claim(org_id) where current;

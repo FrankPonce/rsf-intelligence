@@ -12,3 +12,6 @@ AGENTS.md
 public/vendor/
 public/photos/
 .impeccable/
+# The saved copy that goes to the private site
+hosted/
+.vercel/

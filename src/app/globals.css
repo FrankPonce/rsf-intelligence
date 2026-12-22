@@ -176,3 +176,15 @@ img.ini{object-fit:cover;object-position:center 20%}.who-row{display:grid;grid-t
 .gate{min-height:90dvh;display:grid;place-items:center}.gate form{width:min(360px,100%)}.gate img{justify-self:center;mix-blend-mode:lighten}
 
 @media(max-width:700px){.pres footer{flex-wrap:wrap;gap:8px;padding:10px 14px}.pres footer .wide{display:none}.pres section{padding:5vh 7vw}}
+
+/* Ready to go: finished work first. A photo band, then who, the email itself, and what to know. */
+.start{display:grid;gap:14px}.band{min-height:0;padding:clamp(16px,3vh,30px) clamp(18px,2.2vw,32px);grid-template-columns:minmax(0,1fr) auto;align-items:end;background-position:right 22%}.band h1{font:italic 800 clamp(34px,6.4vh,64px)/.95 var(--disp);text-transform:uppercase;margin:0 0 8px}.band p{max-width:62ch;margin:0}.band>:last-child:not(.row){grid-column:1/-1}
+.desk.trio{grid-template-columns:minmax(230px,.62fr) minmax(0,1.35fr) minmax(250px,.72fr)}.pcard .n{color:var(--mute);font-weight:600;padding-right:4px}.tick{width:26px;height:26px;border-radius:50%;background:#1d6b39;color:#fff;display:grid;place-items:center}
+.mail{grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px;align-content:stretch}.mail .line{display:grid;grid-template-columns:64px 1fr;align-items:center;border-bottom:1px solid #dcd9d3}.mail .line span{color:#5b5957;font-size:14px}.mail .line input{border:0;background:none;color:#1c1c1c;min-height:42px;font:inherit;font-weight:550;width:100%}.mail textarea{margin:0;padding:8px 2px;font-size:16px;line-height:1.55;min-height:300px;resize:none}.paper .btn.dark:hover{background:#333}
+@media(min-width:1021px){.main:has(.start){display:grid;height:100vh;overflow:hidden;padding-right:22px}.start{min-height:0;grid-template-rows:auto minmax(0,1fr)}.start .desk{min-height:0}.start .desk>*{overflow-y:auto}.start .mail textarea{min-height:120px;field-sizing:fixed;height:100%}.mail:has(.gap){grid-template-rows:auto auto auto minmax(0,1fr) auto}}
+@media(max-width:1020px){.band,.desk.trio{grid-template-columns:minmax(0,1fr)}.start .hero{background-position:70% 20%}}
+.trio .pcard{grid-template-columns:44px minmax(0,1fr) auto;gap:11px;padding:clamp(7px,1.2vh,12px) 11px;line-height:1.35}.trio .pcard .ini{width:44px;height:44px;font-size:18px}.trio .ini.big{width:76px;height:76px;font-size:30px;flex:none}.acts{flex-wrap:wrap;gap:8px}.desk .paper.mail{padding:clamp(12px,2vh,24px) clamp(18px,2vw,34px)}
+@media(max-height:760px) and (min-width:1021px){.mail .line input{min-height:34px}.mail textarea{font-size:15px;line-height:1.45}.band{padding-block:14px}.trio .pcard{font-size:14px}.trio .panel{padding:13px 14px}}
+
+/* The hosted copy is for reading, so forms that could not save are not shown. */
+.viewing .main form:not(.search),.viewing .edits{display:none!important}

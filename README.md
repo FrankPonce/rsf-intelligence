@@ -38,4 +38,8 @@ No API keys, database server or accounts are needed. Postgres runs inside the ap
 
 ## Not built yet
 
-Live web research runs, Google Docs/Sheets handoff, sign-in and hosting, the event/pilot composer, and quarterly comparison. The app has no sign-in, so it only accepts requests from this computer.
+Google Docs/Sheets handoff, sign-in and hosting, automatic quarterly runs, PDF exports and recording inside Presentation Mode. [ROADMAP.md](ROADMAP.md) has the full list. The app has no sign-in, so it only accepts requests from this computer.
+
+## Research sources
+
+Nonprofit filings (ProPublica), Grants.gov, the California Grants Portal, news (GDELT) and public funder pages work without keys. Only search words and page addresses are sent. News allows one request every five seconds and often refuses; the app retries, then records the failure. For web search, set `RSF_SEARCH_KEY` (Brave Search) and `RSF_SEARCH_COST_CENTS` in `.env.local`, and give the round a spending limit when you open it. The demo reads `fixtures/demo/research.json` and never goes online.

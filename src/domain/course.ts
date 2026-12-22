@@ -25,7 +25,7 @@ export function courseStatus(d: CourseInput): CourseRow[] {
     E01: () => gaps("E01", d.writing),
     E02: () => gaps("E02", d.writing),
     E03: () => { const c = d.comparables, chosen = c.filter((x) => x.picked).length; return [
-      c.length >= L.peers_discovered[0] && c.length <= L.peers_discovered[1] ? "" : `${c.length} comparable nonprofits recorded. The range is 6 to 8.`, chosen === L.peers_selected ? "" : `${chosen} of ${L.peers_selected} chosen.`,
+      c.length >= L.peers_discovered[0] && c.length <= L.peers_discovered[1] ? "" : `${c.length} of 6 to 8 comparable nonprofits recorded.`, chosen === L.peers_selected ? "" : `${chosen} of ${L.peers_selected} chosen.`,
       c.some((x) => x.role === "competitor") ? "" : "No realistic competitor recorded.", c.some((x) => x.role === "aspirational") ? "" : "No aspirational model recorded."]; },
     E04: () => [d.peers === 3 ? "" : "Three peer columns are needed.", "Social posting cadence is still unverified for the peers in the workbook."],
     E05: () => [d.practices.length >= L.ai_practices[0] && d.practices.length <= L.ai_practices[1] ? "" : `${d.practices.length} documented AI practices. The course asks for 2 or 3.`, ...gaps("E05", d.writing)],

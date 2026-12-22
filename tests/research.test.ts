@@ -73,6 +73,8 @@ it("turns a page sentence into a rule only when a person says so", async () => {
   await e.startPass(id); await e.settled();
   const f = (await q.getResearch()).findings, rule = f.find((k) => k.org_id === "alder-county-giving-fund" && k.kind === "rule")!;
   expect(f.some((k) => k.kind === "gone")).toBe(true); expect(rule.quote).toContain("501(c)(3)");
+  // Five funders cite the same guidelines page. Each of them gets its own findings from it.
+  expect(new Set(f.filter((k) => k.url === "https://example.org/guidelines").map((k) => k.org_id)).size).toBeGreaterThan(4);
   const before = (await find("alder-county-giving-fund")).gates.length;
   await r.decideFinding(rule.id, { by, use: "rule", label: "Applicant is a 501(c)(3)", state: "pass" });
   const p = await find("alder-county-giving-fund"); expect(p.gates).toHaveLength(before + 1); expect(p.claims.some((k) => k.field === "web")).toBe(true);
@@ -126,7 +128,7 @@ it("matches a need without hiding what is unknown", () => {
 
 it("records contact history and respects a request to stop", async () => {
   await r.logInteraction("harbor-trades-trust", { kind: "meeting", day: "2026-11-01", by, note: "Good call", next: "Send the budget" });
-  expect((await find("harbor-trades-trust")).action!.text).toBe("Send the budget");
+  expect((await find("harbor-trades-trust")).action).toMatchObject({ text: "Send the budget", ask: "", caution: "" });
   await expect(r.logInteraction("harbor-trades-trust", { kind: "note", day: "2999-01-01", by, note: "x" })).rejects.toThrow(/not happened yet/);
   await r.logInteraction("harbor-trades-trust", { kind: "decision", outcome: "stop", day: "2026-11-02", by, note: "Asked us to stop" });
   await expect(m.buildDraft("harbor-trades-trust", "email")).rejects.toThrow(/does not want/);

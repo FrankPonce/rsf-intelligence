@@ -57,11 +57,11 @@ export const entityKey = (n: string) => n.toLowerCase().replace(/&/g, " and ").r
 export const domainOf = (u?: string | null) => (u ? host(u).split(".").slice(-2).join(".") : "") || null;
 export type Known = { id: string; name: string; program?: string | null; ein?: string | null; domain?: string | null };
 const SHARED = new Set(["google.com", "facebook.com", "linkedin.com", "propublica.org", "grants.gov", "ca.gov", "wordpress.com", "wixsite.com"]);
-/** Same tax ID or website means the same organization. A matching name only raises the question. */
+/** Only a tax ID proves it is the same organization. A shared website or name raises the question for a person. */
 export function findTwin(c: Omit<Known, "id">, known: Known[]): { id: string; sure: boolean; why: string } | null {
   const other = (k: Known) => !!c.program && !!k.program && entityKey(c.program) !== entityKey(k.program);
   const ein = c.ein && known.find((k) => k.ein === c.ein); if (ein && !other(ein)) return { id: ein.id, sure: true, why: "Same tax ID" };
-  const d = c.domain && !SHARED.has(c.domain) && known.find((k) => k.domain === c.domain); if (d && !other(d)) return { id: d.id, sure: true, why: "Same website" };
+  const d = c.domain && !SHARED.has(c.domain) && known.find((k) => k.domain === c.domain); if (d && !other(d)) return { id: d.id, sure: false, why: `Same website as ${d.name}` };
   const key = entityKey(c.name); if (!key) return null;
   const same = known.find((k) => entityKey(k.name) === key && !other(k)); if (same) return { id: same.id, sure: false, why: `Name matches ${same.name}` };
   const near = key.length > 7 && known.find((k) => { const o = entityKey(k.name); return o.length > 7 && !other(k) && (o.startsWith(key + " ") || key.startsWith(o + " ")); });
@@ -74,7 +74,7 @@ export const decode = (t: string) => t.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, 
 export const htmlToText = (h: string) => decode(h.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|svg|nav|footer|template)\b[\s\S]*?<\/\1\s*>/gi, " ").replace(/<(?:\/?(?:p|div|li|h[1-6]|tr|section|article|ul|ol|table|header|dd|dt)|br)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ")).replace(/[ \t\r\f\v\u00a0]+/g, " ").replace(/ ?\n[\n ]*/g, "\n").trim();
 
 export type Found = { kind: "amount" | "date" | "rule"; quote: string };
-const RULE = /invitation[- ]only|by invitation|unsolicited|(?:do|does|will|can)(?: ?n[o’']t| not) (?:fund|accept|support|consider)|must (?:be|have|serve|reside|operate)|only (?:fund|accept|support)|eligib|not eligible|general operating|501\(c\)\(3\)|residents of|located in/i;
+const RULE = /invitation[- ]only|by invitation|unsolicited|(?:do|does|will|can)(?: ?n[o’']t| not) (?:fund|accept|support|consider)|must (?:be|have|serve|reside|operate)|only (?:fund|accept|support)|eligib|not eligible|general operating|501\(c\)\(3\)|residents of|(?:be|are|is) (?:located|based) in|based in/i;
 const DATE = /\b(?:deadline|due|closes?|opens?|apply by|applications?|cycle|submi\w+)\b/i, WHEN = /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.? \d{1,2}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/;
 const GIVE = /grant|award|fund|match|sponsor|scholarship|request|up to|maximum|range|donat|gift|giv/i;
 /** Pulls out exact sentences about money, dates and rules. A person decides what each one means. */

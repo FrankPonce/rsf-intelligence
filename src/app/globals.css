@@ -1,4 +1,4 @@
-:root{--red:#ef4037;--red-btn:#d42c25;--bg:#0b0b0c;--panel:#141415;--raise:#1c1c1e;--line:#343436;--line2:#4a4a4d;--text:#fafafa;--mute:#b9b7b5;--sand:#e3b866;--green:#57c07a;--aqua:#73f5e8;--r:12px;--disp:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Inter Variable",Arial,sans-serif;color-scheme:dark}
+:root{--slant:-7deg;--red:#ef4037;--red-btn:#d42c25;--bg:#0b0b0c;--panel:#141415;--raise:#1c1c1e;--line:#343436;--line2:#4a4a4d;--text:#fafafa;--mute:#b9b7b5;--sand:#e3b866;--green:#57c07a;--aqua:#73f5e8;--r:12px;--disp:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Inter Variable",Arial,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--body)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -18,21 +18,23 @@ h1,h2,h3,p{margin:0}
 .shell{display:grid;grid-template-columns:clamp(196px,14.8vw,270px) minmax(0,1fr);min-height:100dvh}
 /* Heights follow the window, so the whole menu shows at any size without a scrollbar. */
 .side{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden auto;scrollbar-width:none;background:#131314}.side::-webkit-scrollbar{display:none}
-.side>*{flex:none}.side .logo{display:block;margin:1.6vh auto 1.8vh;width:auto;max-width:78%;height:clamp(76px,14.2vh,150px);object-fit:contain;mix-blend-mode:lighten}
+.side>*{flex:none}.side .logo{display:block;margin:1.6vh auto 1.8vh;width:auto;max-width:78%;height:clamp(70px,12.4vh,140px);object-fit:contain;mix-blend-mode:lighten}
 .side nav{display:grid}
-.side nav a{display:flex;align-items:center;gap:clamp(12px,1.2vw,20px);height:clamp(32px,5.4vh,54px);padding:0 9.5%;text-decoration:none;font-size:clamp(14px,1.75vh,17px);white-space:nowrap}
+.side nav a{display:flex;align-items:center;gap:clamp(12px,1.2vw,20px);height:clamp(30px,4.9vh,50px);padding:0 9.5%;text-decoration:none;font-size:clamp(14px,1.75vh,17px);white-space:nowrap}
 .side nav svg{flex:none}.side nav a:hover{background:var(--raise)}
 .side nav a[aria-current=page]{background:var(--red-btn);font-weight:600}
 .side hr{width:78%;border:0;border-top:1px solid #55555a;margin:1.7vh auto 1.5vh}
 .side h2{font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:0 11% .5vh}
-.side .pipe a{height:clamp(29px,4.7vh,46px);font-size:clamp(13px,1.65vh,15.5px)}.side .pipe .n{margin-left:auto;background:#323234;border-radius:99px;padding:1px 10px;font-size:.88em}
+.side .pipe a{height:clamp(27px,4.15vh,42px);font-size:clamp(13px,1.65vh,15.5px)}.side .pipe .n{margin-left:auto;background:#323234;border-radius:99px;padding:1px 10px;font-size:.88em}
 .side .pipe a[aria-current=page]{background:var(--raise)}
 .dusk{flex:1 0 64px!important;margin-top:1.5vh;background:url(/brand/dusk.png) bottom/cover no-repeat;display:flex;align-items:flex-end;padding:14px}
 .dusk div{width:100%;background:#111c;border:1px solid var(--line2);border-radius:var(--r);padding:8px 14px;font-size:13px}
 .main{padding:20px 26px 40px;min-width:0}
 .head{display:flex;gap:18px 24px;align-items:flex-start;margin-bottom:18px;flex-wrap:wrap}
 .head h1{font:italic 800 clamp(38px,7vh,66px)/.92 var(--disp);text-transform:uppercase;letter-spacing:-.005em}
-.head h1::after{content:"///";color:var(--red);margin-left:12px;letter-spacing:.02em}
+/* The bars are drawn at the letters' own 7 degree slant, then the whole heading leans 7 more, so text and bars always match. */
+.head h1{transform:skewX(-7deg);transform-origin:0 100%;width:max-content;max-width:100%}
+.head h1::after{content:"";display:inline-block;width:.86em;height:.7em;margin-left:.3em;transform:skewX(var(--slant));background:repeating-linear-gradient(90deg,var(--red) 0 .16em,transparent .16em .35em)}
 .head p{font-size:clamp(14px,2.4vh,21px);line-height:1.2;color:#dedcda;margin-top:4px}
 .head .right{margin-left:auto;flex:1 1 560px;justify-content:flex-end;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .search{flex:0 1 340px;display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-radius:var(--r);background:var(--panel);padding:0 16px;min-height:44px;width:min(360px,100%)}
@@ -119,10 +121,10 @@ details.acc[open] summary{border-bottom:1px solid var(--line)}details.acc>div{pa
 @media(max-width:1020px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;border:0}.side .logo{margin:10px 16px;height:78px}.side nav{display:flex;overflow-x:auto;padding:0 12px 8px}.side nav a{white-space:nowrap;gap:8px;padding:0 13px}.side hr,.side h2,.dusk{display:none}.main{padding:14px 16px 40px}.explore,.over,.people,.studio,.two{grid-template-columns:minmax(0,1fr)}.head .right{margin-left:0;flex-basis:100%;justify-content:flex-start}.stage{height:60dvh;min-height:420px}.explore.open .doss{position:fixed;inset:0;z-index:30;border-radius:0}.explore.auto .doss{display:none}.side nav a,.side .pipe a{height:44px}.head h1{font-size:40px}.legend{display:none}}
 @media(min-width:1021px){
 /* Overview, Explore and Contacts are one screen, like the mockup: the page never scrolls, only a long panel does. */
-.main:has(.explore,.people,.board){height:100dvh;padding:1.7vh 14px 1.9vh 28px;display:flex;flex-direction:column;overflow:hidden}
-.main:has(.explore,.people,.board) .head{flex-wrap:nowrap;align-items:center;margin-bottom:1.4vh}.main:has(.explore) .head{display:grid;grid-template-columns:1fr auto 1fr}.main:has(.explore) .head .right{display:contents}.main:has(.explore) .search{justify-self:end}
-.main:has(.explore,.people,.board) :is(.seg button,.search){min-height:clamp(34px,5vh,48px)}.main:has(.explore,.people,.board) .filters{flex-wrap:nowrap;margin-bottom:1.7vh;gap:clamp(6px,.8vw,14px);flex:none}.main:has(.explore,.people,.board) .chip{min-height:clamp(34px,4.3vh,42px);padding-inline:clamp(11px,1.05vw,20px)}.main:has(.explore,.people,.board) select.chip{padding-right:30px;max-width:clamp(112px,9.6vw,160px)}
-:is(.explore,.people,.board){flex:1;min-height:380px}.main .explore{margin-left:-28px}.explore .stage{border-left:0;border-radius:0 16px 16px 0}.explore .doss{border-radius:16px}
+.main:has(.explore,.people,.board,.desk){height:100dvh;padding:1.7vh 14px 1.9vh 28px;display:flex;flex-direction:column;overflow:hidden}
+.main:has(.explore,.people,.board,.desk) .head{flex-wrap:nowrap;align-items:center;margin-bottom:1.4vh}.main:has(.explore) .head{display:grid;grid-template-columns:1fr auto 1fr}.main:has(.explore) .head .right{display:contents}.main:has(.explore) .search{justify-self:end}
+.main:has(.explore,.people,.board,.desk) :is(.seg button,.search){min-height:clamp(34px,5vh,48px)}.main:has(.explore,.people,.board,.desk) .filters{flex-wrap:nowrap;margin-bottom:1.7vh;gap:clamp(6px,.8vw,14px);flex:none}.main:has(.explore,.people,.board,.desk) .chip{min-height:clamp(34px,4.3vh,42px);padding-inline:clamp(11px,1.05vw,20px)}.main:has(.explore,.people,.board,.desk) select.chip{padding-right:30px;max-width:clamp(112px,9.6vw,160px)}
+:is(.explore,.people,.board,.desk){flex:1;min-height:380px}.main .explore{margin-left:-28px}.explore .stage{border-left:0;border-radius:0 16px 16px 0}.explore .doss{border-radius:16px}
 .people{align-items:stretch!important}.people>*{min-height:0;overflow-y:auto}}
 @media(max-width:1020px){.side nav{scrollbar-width:none}.side nav::-webkit-scrollbar{display:none}}
 @media(max-height:880px){.peek{-webkit-line-clamp:1}}
@@ -144,3 +146,24 @@ details.acc[open] summary{border-bottom:1px solid var(--line)}details.acc>div{pa
 .board{grid-template:minmax(0,auto) minmax(128px,1fr)/minmax(0,1fr) minmax(0,1fr) minmax(300px,.95fr);grid-template-areas:"lead lead wait" "after soon wait"}.lead{grid-area:lead}.after{grid-area:after}.soon{grid-area:soon}.waiting{grid-area:wait}
 .lead{overflow-y:auto}.board .panel{min-height:0;overflow:hidden}.board .list{flex:1;min-height:0;overflow-y:auto;margin-right:-12px;padding-right:12px}.board :is(.btn,.f input){min-height:clamp(34px,5vh,44px)}.waiting .btn{padding:0 13px;font-size:14px}}
 @media(max-width:1020px){.lead .row{flex-wrap:wrap!important}}
+
+/* Desk: side-by-side panels that each scroll on their own, for working through lists. */
+.desk{display:grid;gap:14px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.desk.three{grid-template-columns:minmax(230px,.72fr) minmax(0,1.1fr) minmax(0,1.1fr)}.desk.write{grid-template-columns:210px minmax(0,1fr) minmax(250px,.42fr)}
+.desk .panel{padding:16px 18px}.desk .list>li{padding:12px 0}.list.tight>li{padding:7px 0!important}.desk .panel h2{font-size:18px;font-weight:650;line-height:1.25}.desk.write nav .list>li{padding:clamp(5px,1.1vh,11px) 0;gap:0}.desk.write nav .link{min-height:24px}.desk h3{margin:0;font-size:16px;font-weight:650}.desk p{max-width:75ch}
+.chip[aria-current=page]{background:#fff;color:#111;border-color:#fff}a.chip{text-decoration:none}.chip .n{opacity:.7}.link[aria-current]{color:#ff8d85;text-decoration:underline}a.link{text-decoration:none;display:inline-flex;align-items:center}
+.fold>summary{cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:550;list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}.fold[open]>summary::before{transform:rotate(45deg)}.fold>div{padding:8px 0 6px;display:grid;gap:10px}
+.formgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.formgrid>*{grid-column:1/-1}.formgrid>.half{grid-column:auto}.f em{font-style:normal;opacity:.75}.opts .chip,.desk .opts label{min-height:38px}
+.note{border:1px solid #6d5a33;background:#241d10;border-radius:10px;padding:10px 14px;font-size:14px}
+.passes{list-style:none;margin:0;padding:0;display:grid;gap:2px}.passes li{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:start;padding:9px 0}.passes b{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line2);color:var(--mute)}.passes .on b{background:var(--red-btn);border-color:var(--red-btn);color:#fff}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:16px}meter{display:block;width:100%;height:8px;margin-top:5px;appearance:none;background:#2d2d30;border:0;border-radius:99px;overflow:hidden}meter::-webkit-meter-bar{background:#2d2d30;border:0;border-radius:99px;height:8px}meter::-webkit-meter-optimum-value{background:var(--red)}meter::-moz-meter-bar{background:var(--red)}
+.why{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px;color:#d0cecc}.why li{padding-left:16px;position:relative}.why li::before{content:"";position:absolute;left:0;top:6px;width:8px;height:8px;border-radius:50%;background:var(--sand)}.why .yes::before{background:var(--green)}.why .no::before{background:var(--red)}
+.way{display:grid;gap:9px;padding:14px 0;border-top:1px solid var(--line)}.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.nums .f{align-content:end}
+.bul{margin:0;padding-left:18px;display:grid;gap:7px}.scroller{min-width:0}
+.sect{display:grid;gap:4px}.paper h2{font:italic 800 34px/1 var(--disp);text-transform:uppercase;margin-bottom:4px}.sect textarea{margin-left:0;border-color:#d3d0ca;background:#fff}.paper .good{color:#1d6b39}.paper .bad,.paper .err{color:#a3211b}.paper .ok{color:#1d6b39}.paper .btn.dark{background:#111;color:#fff;border-color:#111}.who input{border:1px solid #aaa;border-radius:8px;background:#fff;color:#1c1c1c;min-height:44px;padding:0 12px;margin-left:6px}.paper .row .f{color:#5b5957}
+@media(min-width:1021px){.desk>*{min-height:0;overflow-y:auto}.desk .paper{padding:26px clamp(18px,2.4vw,36px)}}
+@media(max-width:1020px){.desk,.desk.three,.desk.write{grid-template-columns:minmax(0,1fr)}.main .filters{overflow-x:auto;flex-wrap:nowrap}}
+@media(max-width:560px){.formgrid{grid-template-columns:1fr}.nums{grid-template-columns:1fr 1fr}}
+.doss details.acc .fold>summary{display:inline-flex;padding:0;gap:7px;grid-template-columns:none}.doss details.acc .fold[open]>summary{border:0}.doss .fold>div{padding:8px 0}
+.lead{align-content:safe end}
+@media(max-width:1020px){.main .filters{scrollbar-width:none}.main .filters::-webkit-scrollbar{display:none}}
+.desk.three>:first-child .formgrid{grid-template-columns:minmax(0,1fr)}.formgrid .opts label{white-space:normal}

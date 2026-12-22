@@ -17,7 +17,7 @@ export type Offer = { id: string; label: string; kind: string; price: number; in
 export type KeyDate = { id: string; org_id: string | null; org: string | null; label: string; day: string; kind: string };
 export type Prospect = {
   id: string; name: string; kind: string; cohort: string; website: string | null; place: string | null; lat: number | null; lng: number | null; focus: string[]; need: string | null; decision: string;
-  ratings: Record<string, Rating>; lane: Lane; gates: Gate[]; amounts: (Amount & { cell: string })[]; size: ReturnType<typeof askSize>; people: Person[]; edges: Edge[]; claims: Claim[]; questions: Question[]; action: Action | null; offers: Offer[]; dates: KeyDate[]; rank: number | null; rankReason: string;
+  ratings: Record<string, Rating>; lane: Lane; gates: Gate[]; amounts: (Amount & { cell: string })[]; size: ReturnType<typeof askSize>; people: Person[]; edges: Edge[]; claims: Claim[]; questions: Question[]; action: Action | null; offers: Offer[]; dates: KeyDate[]; history: Interaction[]; rank: number | null; rankReason: string;
 };
 
 const j = <T,>(rows: unknown[]) => rows as T[];
@@ -45,12 +45,12 @@ export const getProspects = cache(async (): Promise<Prospect[]> => {
   const questions = await getQuestions();
   const actions = await all<Action>("select id,org_id,text,ask,caution,owner,to_char(due,'YYYY-MM-DD') due,status from action");
   const offers = await all<Offer & { org_id: string }>("select *, event_id org_id from offer order by price,label");
-  const dates = await getDates();
+  const dates = await getDates(), history = await getInteractions();
   return orgs.map((o) => {
     const g = by(gates, o.id), a = by(amounts, o.id), r = sl.rows.find((x) => x.orgId === o.id);
     return {
       ...o, ratings: Object.fromEntries(by(ratings, o.id).map((x) => [x.criterion, x.value])), gates: g, lane: laneFor(g), amounts: a, size: askSize(a), people: by(people, o.id), edges: by(edges, o.id),
-      claims: by(claims, o.id), questions: by(questions, o.id), action: by(actions, o.id)[0] ?? null, offers: by(offers, o.id), dates: by(dates, o.id), rank: r?.rank ?? null, rankReason: r?.reason ?? "",
+      claims: by(claims, o.id), questions: by(questions, o.id), action: by(actions, o.id)[0] ?? null, offers: by(offers, o.id), dates: by(dates, o.id), history: by(history, o.id), rank: r?.rank ?? null, rankReason: r?.reason ?? "",
     };
   });
 });

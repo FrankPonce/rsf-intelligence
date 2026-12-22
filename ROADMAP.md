@@ -11,27 +11,32 @@ Status: ✅ built and tested, 🔨 in progress, ⬜ not started, 🔒 waiting on
 - ✅ Audit log, repeat-safe exports, conflict checks
 
 ## 2. Research engine and course floor
-- 🔨 Research cycles with scope, budget, passes and stop reasons
-- 🔨 Job queue that survives a restart, can be cancelled, and never repeats finished work
-- 🔨 Data sources: funder web pages, nonprofit filings, federal grants, news, optional web search
-- 🔨 Five search strategies, your own angles, and a log that keeps failed searches
-- 🔨 Candidate review with duplicate checks
-- 🔨 Course documents written by the extern, with field prompts and word counts
+- ✅ Research cycles with scope, budget, passes and stop reasons
+- ✅ Job queue that survives a restart, can be cancelled, and never repeats finished work
+- ✅ Data sources: funder web pages, nonprofit filings, federal grants, California state grants, news, and web search once a key is added
+- ✅ Five search strategies, your own angles, and a log that keeps failed searches
+- ✅ Candidate review with duplicate checks
+- ✅ Course documents written by the extern, with field prompts and word counts
 - 🔒 Google Docs and Sheets handoff: needs a Google sign-in RSF or the extern approves
 
 ## 3. Cultivation and presentation
 - ✅ Map, network and list with one shared selection
 - ✅ Studio: email, one-pager, deck, brief, with section locks
 - ✅ Presentation mode and an editable recommendation deck
-- 🔨 Funding needs matched to funders
-- 🔨 Opportunity composer with event and pilot costs
-- 🔨 Relationship history
+- ✅ Funding needs matched to funders
+- ✅ Opportunity composer with event and pilot costs
+- ✅ Relationship history
+- ✅ Contact history, ratings and people added by hand, with outcomes on Insights
 - ⬜ Record narration inside presentation mode
 
 ## 4. Repeat use and release
-- 🔨 Snapshots and quarter-over-quarter comparison
+- ✅ Snapshots and quarter-over-quarter comparison
 - 🔒 Sign-in, roles and hosting: RSF has to choose an owner and approve hosting
 - 🔒 Public demo: needs RSF's approval for logo and photos; the fictional dataset is ready
+- ⬜ Automatic quarterly runs (rounds are started by a person today)
+- ⬜ Undo a merged or accepted prospect
+- ⬜ PDF copies of exports
+- ⬜ Backup and restore drill
 - ⬜ Time the app against the old workbook with real users
 
 ## Decisions only RSF can make

@@ -4,6 +4,7 @@ import { ACTOR, audit, DATASET, db, sourceDir, type Db } from "@/db/client";
 import { need, Refused, tx } from "@/db/mutations";
 import { getProspects, type Prospect } from "@/db/queries";
 import { CRITERIA } from "@/domain/rules";
+import { day } from "@/domain/format";
 import { domainOf, findTwin, host, htmlToText, missingAmounts, planPass, scanPage, type Known, type Org, type PassJob, type Planned } from "@/domain/research";
 import { fixture, LIVE, liveReader, type Item, type Provider, type Reader } from "./providers";
 import { checkUrl, SourceError } from "./fetch";
@@ -214,12 +215,14 @@ async function checkPage(q: Db, j: Job, read: Reader) {
   const text = htmlToText(body);
   if (text.length < 200) { await save("empty", null, "No readable text"); throw new SourceError("The page has almost no readable text. It may need a real browser. Open it yourself and add what you see."); }
   const digest = sha(text); await save("ok", digest);
-  if (old?.digest === digest) return { found: 0, note: `No change since ${old.day}` };
+  // Funders can share a page, so "nothing new" only counts if it was already read for this one.
+  const seen = (await q.query("select 1 from job where kind='check' and state='completed' and id<>$1 and input->>'orgId'=$2 and input->>'url'=$3 limit 1", [j.id, orgId, url])).rows.length > 0;
+  if (old?.digest === digest && seen) return { found: 0, note: `No change since ${day(old.day)}` };
   let found = 0;
   const claims = (await q.query<{ text: string; urls: string[] }>("select text,urls from claim where org_id=$1 and current", [orgId])).rows.filter((c) => c.urls.length === 1 && c.urls[0] === url);
   // Only checked when this page is the note's single source, so another page cannot be the one that supports it.
   for (const c of claims) { const gone = missingAmounts(c.text, text); if (gone.length) found += await add("conflict", `Our note says ${gone.join(", ")}, and this page does not show ${gone.length > 1 ? "those figures" : "that figure"}.`); }
-  if (old?.digest) found += await add("changed", `This page changed after ${old.day}. Read it again before relying on our notes.`);
+  if (old?.digest && old.digest !== digest) found += await add("changed", `This page changed after ${day(old.day)}. Read it again before relying on our notes.`);
   for (const f of scanPage(text)) found += await add(f.kind, f.quote);
   return { found, note: found ? `${found} things to review` : "Read. Nothing about money, dates or rules." };
 }

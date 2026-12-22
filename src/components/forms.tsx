@@ -15,3 +15,8 @@ export function Reimport() {
   return <div className="stack"><div className="row"><button className="btn" disabled={busy} onClick={() => run(async () => { setP(await send<Prev>("POST", "imports", { commit: false })); })}>Check workbook for changes</button>{p && (p.added > 0 || p.changed.length > 0) && <button className="btn red" disabled={busy} onClick={() => run(async () => { await send("POST", "imports", { commit: true }); setP(null); return "Imported. Older versions were kept."; })}>Import changes</button>}</div>
     {p && <p>{p.added} new facts, {p.changed.length} changed, {p.unchanged} unchanged.</p>}{p?.changed.map((c) => <div key={c.id} className="small"><strong>{c.id}</strong><p className="mute">Before: {c.before}</p><p>After: {c.after}</p></div>)}{p?.problems.map((x) => <p className="err" key={x}>{x}</p>)}{status}</div>;
 }
+
+export function CheckLink({ id, link }: { id: string; link: string }) {
+  const { busy, run, status } = useSend();
+  return <div><div className="row"><a className="small" href={link} target="_blank" rel="noreferrer">Submitted link</a><button className="btn" disabled={busy} onClick={() => run(async () => (await send<{ summary: string }>("POST", `links/${id}`, {})).summary)}>Check that others can open it</button></div>{status}</div>;
+}

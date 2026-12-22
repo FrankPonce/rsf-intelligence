@@ -1,15 +1,16 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, FileText, ListChecks, MapPin, PencilLine, Target, Users, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, FileText, History, ListChecks, MapPin, PencilLine, Target, Users, X, type LucideIcon } from "lucide-react";
 import type { Claim, Prospect } from "@/db/queries";
 import { CRITERIA } from "@/domain/rules";
 import { EDGE_LABEL } from "@/domain/compose";
 import { ActionForm, Answer } from "./answer";
 import { day } from "@/domain/format";
+import { BY, Fold, Form, type FieldSpec } from "./form";
 import { KindIcon, Lane, Rate, send, useSend } from "./ui";
 
-const FIELD: Record<string, string> = { notes: "Scoring notes", news: "Recent news", funds: "What they fund", scale: "Giving scale", precedent: "Similar grants made", opening: "Why now", link: "Existing link to RSF", contacts: "Contact research", framing: "Framing", sponsor: "Event association" };
+const FIELD: Record<string, string> = { notes: "Scoring notes", news: "Recent news", funds: "What they fund", scale: "Giving scale", precedent: "Similar grants made", opening: "Why now", link: "Existing link to RSF", contacts: "Contact research", framing: "Framing", sponsor: "Event association", web: "From a web page" };
 
 export function ClaimCard({ c, clear = true }: { c: Claim; clear?: boolean }) {
   const [open, setOpen] = useState(false), { busy, run, status } = useSend(), fresh = c.cleared && c.cleared.revision === c.revision;
@@ -30,6 +31,11 @@ export function ClaimCard({ c, clear = true }: { c: Claim; clear?: boolean }) {
 function Card({ icon: I, title, tag, sand, peek, open, children }: { icon: LucideIcon; title: string; tag?: string; sand?: boolean; peek?: string; open?: boolean; children: React.ReactNode }) {
   return <details className="acc" open={open}><summary><I size={19} aria-hidden /><b>{title}</b>{tag && <span className={`tag ${sand ? "sand" : ""}`}>{tag}</span>}<ChevronDown className="chev" size={18} aria-hidden />{peek && <span className="peek">{peek}</span>}</summary><div>{children}</div></details>;
 }
+const today = () => new Date().toLocaleDateString("en-CA");
+const DID: Record<string, string> = { note: "Note", introduction: "Introduction", invitation: "Invitation", meeting: "Meeting", request: "Request", decision: "Decision", payment: "Money received" }, SAID: Record<string, string> = { yes: "They said yes", no: "They said no", later: "Not now", stop: "No more contact" };
+const touch = (): FieldSpec[] => [{ name: "kind", label: "What happened?", type: "select", options: Object.entries(DID), half: true }, { name: "day", label: "When", type: "date", value: today(), half: true }, { name: "outcome", label: "What did they decide?", type: "pick", options: Object.entries(SAID), show: (v) => v.kind === "decision" }, { name: "amount", label: "Amount", type: "number", optional: true, show: (v) => ["request", "decision", "payment"].includes(v.kind) }, { name: "person", label: "With whom", optional: true }, { name: "note", label: "In a sentence or two", type: "area" }, { name: "next", label: "Next step", optional: true, show: (v) => v.outcome !== "stop" }, { name: "ask", label: "What you would ask them for", optional: true, hint: "Used in outreach drafts, so write it as you would say it", show: (v) => !!v.next }, { name: "owner", label: "Who does it", optional: true, half: true, show: (v) => !!v.next }, { name: "due", label: "By", type: "date", optional: true, half: true, show: (v) => !!v.next }, BY];
+const PERSON: FieldSpec[] = [{ name: "name", label: "Name" }, { name: "title", label: "Current title" }, { name: "why", label: "Why this person", type: "area", hint: "The course asks for 2 to 3 sentences" }, { name: "url", label: "Page that shows their role", type: "url" }, { name: "channel", label: "Published work contact", optional: true }, BY];
+const RATE: FieldSpec[] = [{ name: "criterion", label: "Criterion", type: "select", options: CRITERIA.map((c) => [c.key, c.label]) }, { name: "value", label: "Rating", type: "select", options: ["Strong", "Partial", "Weak", "Unknown"].map((x) => [x, x]) }, { name: "reason", label: "What makes it that?", type: "area" }, BY];
 /** RSF's own program photos, matched to what the funder cares about. */
 const photo = (p: Prospect) => { const t = [...p.focus, p.need ?? ""].join(" ").toLowerCase(); return /workforce|education|stem/.test(t) ? "coaching" : /fitness|running/.test(t) ? "training" : /sport/.test(t) ? "champions" : "team"; };
 
@@ -50,14 +56,18 @@ export function Dossier({ p, onClose }: { p: Prospect; onClose?: () => void }) {
         {p.people.map((x) => <div key={x.id}><strong>{x.name}</strong>, {x.title}<p className="small mute">{x.why} {x.channel}</p></div>)}
         {p.edges.map((e) => <div key={e.id} className={`edge ${e.state}`}><span>{e.from_node} <em>{e.verb}</em> {e.to_node}</span><span className="small mute">{EDGE_LABEL[e.state]}{e.note && `. ${e.note}`}</span></div>)}
         {!p.edges.length && <p className="mute">No existing link to RSF was found. This would be direct outreach.</p>}
+        <Fold label="Add a person"><Form path={`people/${p.id}`} submit="Add person" fields={PERSON} /></Fold>
       </Card>}
+      {p.cohort !== "event" && <Card icon={History} title="History" tag={p.history.length ? `${p.history.length}` : undefined} peek={p.history[0] ? `${DID[p.history[0].kind]}, ${day(p.history[0].day)}. ${p.history[0].note}` : "No contact recorded yet"}>
+        {p.history.map((h) => <div key={h.id}><strong>{DID[h.kind]}{h.person && ` with ${h.person}`}</strong> <span className="small mute">{day(h.day)}, {h.by_name}</span><p>{h.note}</p>{(h.outcome || h.amount != null) && <p className="small">{[h.outcome && SAID[h.outcome], h.amount != null && `$${h.amount.toLocaleString()}`].filter(Boolean).join(", ")}</p>}</div>)}
+        <Fold label="Record a contact"><Form path={`interactions/${p.id}`} submit="Save" fields={touch()} /></Fold></Card>}
       {(!!open.length || !!p.gates.length) && <Card icon={ListChecks} title="To confirm" tag={open.length ? `${open.length} open` : "All answered"} sand={!!open.length} peek={open[0]?.text ?? "Every question has an answer"} open={!inst && !!open.length}>
         {open.map((q) => <Answer q={q} key={q.id} />)}
         {!!p.gates.length && <strong>Eligibility rules</strong>}
         {p.gates.map((g) => <div key={g.id}><span className={`tag ${g.state === "pass" ? "green" : g.state === "fail" ? "red" : "sand"}`}>{g.state === "pass" ? "Met" : g.state === "fail" ? "Not met" : "To confirm"}</span> {g.rule}<p className="small mute">{g.origin === "staff" ? g.basis : `“${g.basis}” (${g.cell})`}</p></div>)}
       </Card>}
       <Card icon={FileText} title="Evidence" tag={`${p.claims.length} ${p.claims.length === 1 ? "source" : "sources"}`} peek={inst ? `${p.size.basis}. Mission ${(p.ratings.mission ?? "unknown").toLowerCase()}, geography ${(p.ratings.geography ?? "unknown").toLowerCase()}` : p.offers.length ? `${p.offers[0].year} event prices and flyer` : p.claims[0]?.text ?? "No research recorded yet"}>
-        {inst && <><p>{p.size.basis}.</p><strong>Seven ratings</strong><div style={{ display: "grid", gap: 6 }}>{CRITERIA.map((c) => <div className="row between" key={c.key}><span>{c.label}</span><Rate v={p.ratings[c.key]} /></div>)}<p className="small mute">{p.decision}</p></div></>}
+        {inst && <><p>{p.size.basis}.</p><strong>Seven ratings</strong><div style={{ display: "grid", gap: 6 }}>{CRITERIA.map((c) => <div className="row between" key={c.key}><span>{c.label}</span><Rate v={p.ratings[c.key]} /></div>)}<p className="small mute">{p.decision}</p></div><Fold label="Change a rating"><Form path={`ratings/${p.id}`} submit="Save rating" fields={RATE} /></Fold></>}
         {p.offers.map((o) => <div key={o.id}><strong>{o.label}: ${o.price.toLocaleString()} ({o.year} only)</strong><p className="small mute">{o.kind === "entry" ? "Player ticket. " : "Sponsorship. "}{o.includes}.</p></div>)}
         {p.claims.map((c) => <ClaimCard c={c} key={c.id + c.revision} />)}{!p.claims.length && <p className="mute">No research recorded yet.</p>}
       </Card>

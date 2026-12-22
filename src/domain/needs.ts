@@ -1,3 +1,4 @@
+import { day } from "./format";
 import { money, type Lane } from "./rules";
 
 export const PURPOSES = [
@@ -27,7 +28,7 @@ export function matchNeed(n: Need, f: Funder, today: string): { status: "fits" |
   const share = f.size.max == null ? null : Math.min(1, f.size.max / n.amount);
   r.push(share == null ? { ok: null, text: "Ask size unknown" } : { ok: true, text: share === 1 ? "Could cover all of it" : `Could cover about ${Math.max(1, Math.round(share * 100))}%, up to ${money(f.size.max!)}` });
   const close = f.dates.filter((d) => d.kind === "closes" && d.day >= today).sort((a, b) => a.day.localeCompare(b.day))[0];
-  if (n.needed_by) r.push(!close ? { ok: null, text: "No deadline on file to compare with your date" } : close.day > n.needed_by ? { ok: false, text: `Applications close ${close.day}, after you need the money` } : { ok: null, text: `Applications close ${close.day}. Ask when awards are paid` });
+  if (n.needed_by) r.push(!close ? { ok: null, text: "No deadline on file to compare with your date" } : close.day > n.needed_by ? { ok: false, text: `Applications close ${day(close.day)}, after you need the money` } : { ok: null, text: `Applications close ${day(close.day)}. Ask when awards are paid` });
   return { status: r.some((x) => x.ok === false) ? "no" : r.some((x) => x.ok === null) ? "check" : "fits", share, reasons: r };
 }
 
@@ -35,9 +36,9 @@ export type Plan = { cost: number; hours: number; income: number };
 export type Option = { kind: "meeting" | "event" | "pilot"; title: string; what: string; ask: string; plan: Plan; assumes: string[]; fails: string; blocked: string | null };
 /** At most three ways to start. Hours and costs are first guesses to edit, never facts about RSF. */
 export function composeOptions(n: Need, f: Funder, ev: { name: string; confirmed: boolean }): Option[] {
-  const most = f.size.max == null ? null : Math.min(f.size.max, n.amount), p = PURPOSES.find((x) => x.key === n.purpose)!.label.toLowerCase(), who = f.contact ?? "the right contact, once named";
+  const most = f.size.max == null ? null : Math.min(f.size.max, n.amount), p = PURPOSES.find((x) => x.key === n.purpose)!.label.toLowerCase();
   return [
-    { kind: "meeting", title: "Short meeting", what: `A 20-minute call with ${who} about ${p}.`, ask: "Advice on fit and how they like to be approached. No money yet.", plan: { cost: 0, hours: 3, income: 0 }, assumes: [f.warm ? "Someone will make the introduction" : "They answer a direct note", "One person prepares and joins"], fails: "No reply after two tries, or they say it does not fit.", blocked: null },
+    { kind: "meeting", title: "Short meeting", what: f.contact ? `A 20-minute call with ${f.contact} about ${p}.` : `A 20-minute call about ${p}. Find the right person first.`, ask: "Advice on fit and how they like to be approached. No money yet.", plan: { cost: 0, hours: 3, income: 0 }, assumes: [f.warm ? "Someone will make the introduction" : "They answer a direct note", "One person prepares and joins"], fails: "No reply after two tries, or they say it does not fit.", blocked: null },
     { kind: "event", title: "Invite them to an event", what: `Host them at the next ${ev.name.replace(/\b20\d\d\b\s*/g, "").trim()} so they meet players and staff.`, ask: "Come as a guest first. A sponsorship is a separate conversation.", plan: { cost: 0, hours: 8, income: 0 }, assumes: ["A staff member hosts them on the day", "Guest costs are covered"], fails: "They attend but nobody follows up within a week.", blocked: ev.confirmed ? null : "The next event date and packages are not confirmed, so there is nothing to invite them to yet." },
     { kind: "pilot", title: "Fund a small pilot", what: `${n.title}: ${n.uses}`, ask: most == null ? "Their range is unknown, so ask what size they consider before naming a figure." : `${money(most)}${most < n.amount ? ` toward ${money(n.amount)}` : ""}.`, plan: { cost: n.amount, hours: n.hours ?? 40, income: most ?? 0 }, assumes: [n.hours == null ? "Staff hours are a guess. Set them on the need" : `${n.hours} staff hours are really available`, ...(most != null && most < n.amount ? [`Another ${money(n.amount - most)} comes from somewhere else`] : []), n.outcome ? `It can show: ${n.outcome}` : "RSF can agree on one result to measure"], fails: "Staff time runs out, or the result cannot be measured.", blocked: f.lane === "blocked" ? "This funder fails an eligibility rule." : null },
   ];

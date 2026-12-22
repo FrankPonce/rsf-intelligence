@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 import { checked, conflicts, proven, score, sizeOf, without, worth, type Fact } from "@/domain/facts";
 import { entityKey } from "@/domain/research";
 import { parseFiling, title } from "@/intel/irs";
-import { allowed, promising, robots } from "@/intel/site";
+import { allowed, promising, robots, swap } from "@/intel/site";
+import { follow } from "@/research/fetch";
 
 const page = { url: "https://example.org/g", read: "2026-12-22", text: "Community events may receive up to $50,000. Youth running programs may receive up to $3,000 each year.\nMaria Solano, Program Officer, reads every request. Applications are due March 15.\nWe do not fund schools directly." };
 const ok = (r: object) => { const v = proven(r as never, page, "f1"); return "fact" in v ? v.fact : v.why; };
@@ -62,4 +63,9 @@ it("sizes the ask from the program chosen for RSF, and cuts sentences that faile
   expect(sizeOf([f("v", 15294, 15294, "Average grant")], new Set(), { count: 9, median: 15000, low: 10000, high: 20000 }, ["v"]).text).toBe("$10,000 to $20,000");
   expect(without("They give locally [f1]. The 2027 cycle is open [f2]. Call first.", ["The 2027 cycle is open [f2]."])).toBe("They give locally [f1]. Call first.");
   expect(entityKey("SF 49ers")).toBe("san francisco 49ers");
+});
+
+it("follows a redirect to a new name over https, and only uses http for the page that insists on it", () => {
+  const u = new URL("https://old.example.org/a"); expect(follow(u, "http://new.example.org/", true, false)).toEqual({ href: "https://new.example.org/", bare: false }); expect(follow(u, "http://old.example.org/a", true, false)).toEqual({ href: "https://old.example.org/a", bare: true }); expect(follow(u, "/b", true, true)).toEqual({ href: "https://old.example.org/b", bare: false });
+  expect(swap("https://example.org/x")).toBe("https://www.example.org/x"); expect(swap("https://www.example.org/x")).toBe("https://example.org/x"); expect(swap("https://give.example.org/")).toBeNull();
 });

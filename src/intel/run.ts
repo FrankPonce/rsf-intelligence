@@ -18,7 +18,9 @@ import { ensureLists, filingUrl, filingsByEin, isPerson, listed, local, readFili
 import { courseDrafts, type Course } from "./course";
 import * as P from "./prompts";
 import { strategy } from "./strategy";
-import { eventsOf } from "./signals";
+import { donorsOf } from "./donors";
+import type { Donor } from "@/domain/donors";
+import { eventsOf, signalsFor } from "./signals";
 import type { Opportunity } from "@/domain/opportunity";
 import { eventTable, habits, type EventRow, type Signal } from "@/domain/signals";
 import { doors, promising, readPage, type Link, type Page, type Topic as PageTopic } from "./site";
@@ -40,7 +42,7 @@ export type Cand = {
 export type Step = { at: number; org: string; topic: string; question: string; why: string; did: string; got: string; value: number };
 /** What the app already holds. It is only used after the blind search is over, to finish the longlist. */
 export type OnFile = { orgs: { id: string; name: string; site: string | null; kind: "foundation" | "company"; rank: number | null; gates: { id: string; rule: string }[] }[]; peers: { name: string; notes: string; revenue: string; url: string }[]; ties: { name: string; text: string; sure: boolean }[] };
-export type Run = { course?: Course; opps?: Opportunity[]; signals?: Record<string, Signal[]>; events?: EventRow[]; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; model: string }; stop: string; limits: Limits };
+export type Run = { donors?: Donor[]; course?: Course; opps?: Opportunity[]; signals?: Record<string, Signal[]>; events?: EventRow[]; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; misses?: Record<string, number>; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; model: string }; stop: string; limits: Limits };
 export type Limits = { steps: number; pages: number; calls: number; minutes: number; seeds: number };
 export const LIMITS: Limits = { steps: 260, pages: 480, calls: 650, minutes: 40, seeds: 28 };
 export const HOME = process.env.RSF_INTEL_DIR ?? path.resolve("data/intel");
@@ -53,7 +55,7 @@ const ORDER = ["rule", "apply", "deadline", "amount", "contact", "sponsor", "awa
 const usd = (x: number) => "$" + x.toLocaleString("en-US");
 const RSF = { ein: "823969806", site: "https://reggiestephens.org/" };
 
-export async function research(o: { limits?: Partial<Limits>; resume?: Run; known?: OnFile; hold?: boolean; log?: (s: string) => void } = {}): Promise<Run> {
+export async function research(o: { limits?: Partial<Limits>; resume?: Run; known?: OnFile; hold?: boolean; donorsOnly?: boolean; log?: (s: string) => void } = {}): Promise<Run> {
   const today = new Date().toISOString().slice(0, 10), t0 = Date.now(), before = o.resume?.stats.seconds ?? 0, L = { ...LIMITS, ...o.limits }, u0 = { ...usage };
   const run: Run = o.resume ?? { id: new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"), started: new Date().toISOString(), ended: null, stage: "start", profile: null, cands: [], objectives: [], steps: [], log: [], stats: { funders: 0, returns: 0, localGivers: 0, pages: 0, failed: 0, proposed: 0, refused: {}, citedAway: 0, seconds: 0, calls: 0, input: 0, output: 0, model: MODEL() }, stop: "", limits: L };
   const c0 = { calls: run.stats.calls, input: run.stats.input, output: run.stats.output };
@@ -61,7 +63,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
   const save = () => { tick(); fs.mkdirSync(HOME, { recursive: true }); const f = path.join(HOME, `${run.id}.json`); fs.writeFileSync(f + ".part", JSON.stringify(run)); fs.renameSync(f + ".part", f); };
   const say = (s: string) => { tick(); const l = `${run.stats.seconds}s ${s}`; run.log.push(l); o.log?.(l); };
   const spent = () => { tick(); return run.stats.calls >= L.calls ? "Reached the AI limit." : run.stats.pages >= L.pages ? "Reached the page limit." : run.stats.seconds >= L.minutes * 60 ? "Reached the time limit." : ""; };
-  const page = async (url: string): Promise<Page> => { run.stats.pages++; try { const p = await readPage(url); if (p.text.length < 150) throw new Error("almost no readable text"); return p; } catch (e) { run.stats.failed++; throw e; } };
+  const page = async (url: string): Promise<Page> => { run.stats.pages++; try { const p = await readPage(url); if (p.text.length < 150) throw new Error("almost no readable text"); return p; } catch (e) { run.stats.failed++; const why = (e as Error).message, m = (run.stats.misses ??= {}); m[why] = (m[why] ?? 0) + 1; throw e; } };
   const keep = (raw: Raw[], p: Page, into: Fact[]) => { let n = 0; for (const r of raw) { run.stats.proposed++; const v = proven(r, p, "f" + sha(p.url, r.quote, r.kind, r.text).slice(0, 7)); if ("why" in v) { const k = v.why.replace(/number \S+/, "a number"); run.stats.refused[k] = (run.stats.refused[k] ?? 0) + 1; } else if (!into.some((f) => f.id === v.fact.id || (f.quote === v.fact.quote && f.kind === v.fact.kind && f.text === v.fact.text))) { into.push(v.fact); n++; } } return n; };
 
   if (o.known && (run.stage === "done" || run.stage === "settle") && !run.cands.some((c) => c.org)) {
@@ -100,6 +102,8 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
   const localTo = (f: Filing) => f.grants.filter((g) => g.state === "CA" && local(g.city, g.zip) && !g.person && !isPerson(g.to, g.purpose)), fits = (g: { to: string; purpose: string }) => FITS.test(g.to + " " + g.purpose);
   const others = near.filter((x) => { const f = latest(x.ein); return !!f && localTo(f).filter((g) => entityKey(g.to) !== entityKey(f.name)).length >= 4; });
   const neighbours = near.map((x) => latest(x.ein)).filter((f): f is Filing => !!f);
+  /** Youth and sport groups here with a website: they thank the people and companies who pay for them. */
+  const peers = () => neighbours.filter((f) => f.website && /youth|sport|athlet|girls|boys|kids|football|soccer|running|surf|aquatic|play|recreation|mentor|scholar/i.test(f.name + " " + f.mission) && (f.revenue ?? 0) > 40_000).sort((a, b) => (/football|girls|sport|athlet|running|soccer|surf/i.test(b.name + b.mission) ? 1 : 0) - (/football|girls|sport|athlet|running|soccer|surf/i.test(a.name + a.mission) ? 1 : 0) || (b.revenue ?? 0) - (a.revenue ?? 0)).slice(0, 60);
   const filed = (f: Filing): Fact[] => {
     const url = filingUrl(f.ein), yr = f.period.slice(0, 4), mk = (text: string, data: Fact["data"] = {}, kind: Fact["kind"] = "filing"): Fact => ({ id: "t" + sha(f.id, text).slice(0, 7), kind, text, quote: "", url, read: new Date().toISOString().slice(0, 10), from: "return", data }), here = localTo(f), m = middle(f.grants.map((g) => g.amount));
     return [mk(`Tax year ending ${f.period}: ${f.count ? `${f.count} grants listed` : "no usable grant list"}, ${usd(f.total)} in all${m.median ? `. Half were ${usd(m.median)} or less` : ""}.${f.attached ? " Some are only in an attachment the app cannot read." : ""}`),
@@ -130,8 +134,8 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
 
   // 3. Who sponsors the neighbours: businesses never show up in grant returns.
   if (run.stage === "sponsors") {
-    const peers = neighbours.filter((f) => f.website && /youth|sport|athlet|girls|boys|kids|football|soccer|running|surf|aquatic|play|recreation|mentor|scholar/i.test(f.name + " " + f.mission) && (f.revenue ?? 0) > 40_000).sort((a, b) => (/football|girls|sport|athlet|running|soccer|surf/i.test(b.name + b.mission) ? 1 : 0) - (/football|girls|sport|athlet|running|soccer|surf/i.test(a.name + a.mission) ? 1 : 0) || (b.revenue ?? 0) - (a.revenue ?? 0)).slice(0, 60), seen: { f: Fact; site: string | null }[] = [];
-    await each(peers, 16, async (f) => { if (spent()) return; try {
+    const seen: { f: Fact; site: string | null }[] = [];
+    await each(peers(), 16, async (f) => { if (spent()) return; try {
       const home = await page(f.website!), pages = [home, ...(await Promise.allSettled(promising(home.links, "sponsors", home.url, 2, new Set([home.url])).map((l) => page(l.url)))).flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))];
       for (const p of pages) { if (!/sponsor|partner|supporter|thank/i.test(p.text + p.links.map((l) => l.text).join(" "))) continue; const logos = p.links.filter((l) => l.text && host(l.url) !== host(p.url)).map((l) => l.text), text = p.text + (logos.length ? "\n" + logos.join("\n") : ""), got: Fact[] = [], r = await study(P.SPONSORS, `Group: ${f.name}, ${f.city}\n${text.slice(0, 14_000)}`, 3500); keep(list(r.facts).map((x) => ({ ...x, who: f.name })), { ...p, text }, got); for (const g of got) seen.push({ f: g, site: p.links.find((l) => host(l.url) !== host(p.url) && !JUNK.test(l.url) && entityKey(l.text) === entityKey(g.data.name!))?.url ?? null }); }
     } catch { /* counted in stats */ } });
@@ -145,7 +149,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
       if (added >= 14 || (g.who.length < 2 && !site) || near.some((x) => entityKey(x.name) === g.k) || /^(city|county) of|school|university|college|usa |ncaa|nike|google|facebook|paypal|venmo|instagram|wix|squarespace|mailchimp|league|club\b|elementary|academy/i.test(name)) continue;
       run.cands.push(blank({ id: "co-" + g.k.replace(/ /g, "-").slice(0, 40), name, kind: "company", city: "", site: site ? new URL(site).origin + "/" : null, found: [`Named as a sponsor by ${g.who.length} local youth groups: ${g.who.slice(0, 4).join(", ")}`], facts, seed: 3 + g.who.length * 1.6 })); added++;
     }
-    say(`Read ${peers.length} neighbour sites, ${seen.length} sponsor mentions: ${added} businesses added, ${joined} matched a funder already found`); run.stage = "search"; save();
+    say(`Read ${peers().length} neighbour sites, ${seen.length} sponsor mentions: ${added} businesses added, ${joined} matched a funder already found`); run.stage = "search"; save();
   }
 
   // 4. Open grants and, with a key, the wider web. Results are read for who is paying, not just stored.
@@ -299,18 +303,33 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
     run.events = eventTable(await eventsOf(neighbours.filter((f) => f.type === "990").map((f) => ({ name: nice(f.name), ein: f.ein, ref: refs.get(f.ein)!.find((r) => r.id === f.id)! }))));
     const pay = run.cands.filter((c) => c.judged && c.ein && latest(c.ein)), older = (ein: string) => { const f = latest(ein)!; return refs.get(ein)?.find((r) => r.period < f.period.slice(0, 7).replace("-", "")); }, past = await readFilings(pay.flatMap((c) => older(c.ein!)?.id ?? []), say), twoYears = Object.fromEntries(pay.flatMap((c) => { const o = older(c.ein!), b = o && past.get(o.id), h = b && habits(latest(c.ein!)!, b); return h ? [[c.id, h]] : []; }));
     const found = await strategy({ events: run.events, habits: twoYears, me, about, today, order: rank(), groups: neighbours, gifts, telling, page, digest, say, filing: filingUrl, resettle: async (c) => { try { await settleOne(c); } catch (e) { say(`Could not settle ${c.name}: ${(e as Error).message}`); } } });
-    run.opps = found.opps; run.signals = found.signals; rank(); run.stage = "dossiers"; save();
+    run.opps = found.opps; run.signals = found.signals; rank(); run.stage = "donors"; save();
   }
 
-  // 9. A file on each of the leaders, checked against its own evidence.
+  // Reads what is new about funders that already have ideas, and leaves the ideas alone.
+  if (run.stage === "signals") {
+    Object.assign(L, { pages: Math.max(L.pages, run.stats.pages + 260), calls: Math.max(L.calls, run.stats.calls + 300) }); const had = (run.signals ??= {}); let fresh = 0;
+    await each(run.cands.filter((c) => had[c.id]), 6, async (c) => { try { const now = await signalsFor(c, page), old = had[c.id], add = now.filter((s) => !old.some((x) => x.quote === s.quote || x.text === s.text || (x.kind === "milestone" && s.kind === "milestone"))); fresh += add.length; had[c.id] = [...old, ...add]; } catch (e) { say(`No signals for ${c.name}: ${(e as Error).message}`); } });
+    say(`Signals read again: ${fresh} new`); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run;
+  }
+
+  // 9. People who already give to young people here, only from giving they made public. Never on the course shortlist: that one is for organizations.
+  if (run.stage === "donors") {
+    Object.assign(L, { pages: Math.max(L.pages, run.stats.pages + 400), calls: Math.max(L.calls, run.stats.calls + 500) }); const inside = (me.ties ?? []).filter((t) => t.kind === "person" && /RSF lists|board|staff|advis|director|coach|founder/i.test(t.text)).map((t) => t.name);
+    const known = new Set(L0.map((x) => entityKey(x.name)));
+    try { run.donors = await donorsOf({ givers: givers.flatMap((x) => latest(x.ein) ?? []), groups: [...peers(), ...neighbours.filter((f) => f.website && (f.revenue ?? 0) > 250_000).sort((a, b) => (b.revenue ?? 0) - (a.revenue ?? 0))].filter((f, i, a) => !/school|academy|\bpta\b|booster|college|church/i.test(f.name) && a.findIndex((y) => y.ein === f.ein) === i).slice(0, 130), isGroup: (n) => { const k = entityKey(n); return known.has(k) || [...known].some((y) => k.length > 6 && y.startsWith(k + " ")); }, mine: [...me.people.map((p) => p.name), ...inside], ties: me.ties ?? [], boards, page, say, refuse: (w) => { const k = `donor: ${w}`; run.stats.refused[k] = (run.stats.refused[k] ?? 0) + 1; } }); } catch (e) { if (e instanceof Refused && /key|credit/.test(e.message)) { save(); throw e; } say(`No donors this time: ${(e as Error).message}`); }
+    if (o.donorsOnly) { run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; } run.stage = "dossiers"; save();
+  }
+
+  // 10. A file on each of the leaders, checked against its own evidence.
   if (run.stage === "dossiers") { await each(rank().filter((c) => c.lane !== "blocked").filter((c, i) => i < 12 || !!c.org), 8, async (c) => { try { c.dossier = await dossier(c); } catch (e) { say(`No dossier for ${c.name}: ${(e as Error).message}`); } }); run.stage = "course"; save(); }
 
-  // 10. The course files that rest on this research.
+  // 11. The course files that rest on this research.
   if (run.stage === "course") {
     const peers = neighbours.filter((f) => /youth|sport|athlet|girls|boys|football|soccer|basketball|running|recreation|mentor/i.test(f.name + " " + f.mission) && !!f.mission).sort((a, b) => Number(/football|girls|sport|athlet/i.test(b.name + b.mission)) - Number(/football|girls|sport|athlet/i.test(a.name + a.mission)) || (a.revenue ?? 0) - (b.revenue ?? 0)).slice(0, 40);
     const filings = async (names: string[]) => { const eins = new Set(names.flatMap((n) => L0.find((x) => entityKey(x.name) === entityKey(n))?.ein ?? [])), r = filingsByEin(eins), got = await readFilings([...r.values()].flatMap((x) => x[0]?.id ?? []), say); return [...got.values()]; };
     try { run.course = await courseDrafts({ run, me, about, known: o.known ?? null, page, peers, filings, say, leaders: rank().filter((c) => c.lane !== "blocked") }); } catch (e) { if (e instanceof Refused && /key|credit/.test(e.message)) { save(); throw e; } say(`Course files not written: ${(e as Error).message}`); }
-    run.stage = "done"; run.ended = new Date().toISOString(); run.cands = rank(); say("Done"); save(); }
+    if (run.stats.misses) say(`Pages not read: ${Object.entries(run.stats.misses).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} × ${k.replace(/\.$/, "")}`).join("; ")}`); run.stage = "done"; run.ended = new Date().toISOString(); run.cands = rank(); say("Done"); save(); }
   return run;
 
   async function dossier(c: Cand): Promise<Dossier> {

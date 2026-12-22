@@ -14,6 +14,7 @@ import { mergeOrgs, undoMerge } from "@/db/merge";
 import { checkBackup, makeBackup, readBackup, restoreBackup } from "@/db/backup";
 import { commitImport, loadSources, previewImport } from "@/import/run";
 import { decideFind, getIntel, takeWinners } from "@/db/intel";
+import { decideGiver, getGivers } from "@/db/donors";
 import { rewriteDraft, saveLetter, writeLetter } from "@/db/letters";
 import type { Format } from "@/domain/compose";
 
@@ -39,6 +40,8 @@ async function handle(req: Request, ctx: Ctx) {
     if (at("GET", "photos")) return new Response(new Uint8Array(await pe.photoFile(id)), { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=31536000, immutable" } });
     if (at("GET", "backups")) return new Response(new Uint8Array(await readBackup(id)), { headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${id}"` } });
     if (at("GET", "finds")) { const all = (await getIntel())?.finds ?? []; return Response.json(id ? all.filter((f) => f.key === id) : all); }
+    if (at("GET", "donors")) return Response.json((await getGivers()).filter((d) => d.state === "new"));
+    if (at("POST", "donors")) return Response.json(await decideGiver(id, b));
     if (at("POST", "finds")) return Response.json(id === "winners" ? await takeWinners(b) : await decideFind(id, b));
     if (at("POST", "photos")) return Response.json(b.do === "find" ? await pe.findPhoto(id) : b.do === "decide" ? await pe.decidePhoto(id, b) : await pe.putPhoto(id, b));
     if (at("POST", "individuals")) return Response.json(await pe.addIndividual(b));

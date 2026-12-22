@@ -14,13 +14,13 @@ import { allowed, robots, turn, type Page } from "./site";
 const sha = (x: string) => crypto.createHash("sha256").update(x).digest("hex").slice(0, 7), today = () => new Date().toISOString().slice(0, 10), list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
 /** Newsrooms on this coast whose own search is open to everyone. Each one's robots file is read first. */
 export const PRESS = ["lookout.co", "www.goodtimes.sc", "pajaronian.com", "tpgonlinedaily.com"], ok = new Map<string, Promise<boolean>>();
-export async function press(q: string, must: string): Promise<Page[]> {
+export async function press(q: string, must: string, n = 4, every = false): Promise<Page[]> {
   const all = await Promise.all(PRESS.map(async (h) => { try {
     const at = `/wp-json/wp/v2/posts?search=${encodeURIComponent(q)}&per_page=8&_fields=link,title,date,content`; if (!ok.has(h)) ok.set(h, turn(h, () => fetchPublic(`https://${h}/robots.txt`, { old: true })).then((r) => allowed(robots(r.body), "/wp-json/wp/v2/posts"), () => true)); if (!(await ok.get(h))) return [];
-    const r = await turn(h, () => fetchPublic(`https://${h}${at}`, { types: /json/i, max: 6_000_000 })), d = JSON.parse(r.body) as { link: string; date: string; title: { rendered: string }; content: { rendered: string } }[];
+    const r = await turn(h, () => fetchPublic(`https://${h}${at}`, { types: /json/i, max: 6_000_000 })), d = JSON.parse(r.raw.toString("utf8")) as { link: string; date: string; title: { rendered: string }; content: { rendered: string } }[];
     return d.map((x) => ({ url: x.link, text: `${decode(x.title.rendered)}\nPublished ${x.date.slice(0, 10)}\n${htmlToText(x.content.rendered)}`, links: [], pdf: false, read: today(), day: x.date.slice(0, 10) }));
   } catch { return []; } }));
-  return all.flat().filter((p) => p.text.toLowerCase().includes(must.toLowerCase()) && p.day > `${new Date().getFullYear() - 6}`).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 4);
+  return all.flat().filter((p) => (every || !/\b(misconduct|allegations?|lawsuit|arrest\w*|sentenced|murder|obituary|memorial)\b/i.test(p.text.split("\n")[0])) && p.text.toLowerCase().includes(must.toLowerCase()) && p.day > `${new Date().getFullYear() - 6}`).sort((a, b) => b.day.localeCompare(a.day)).slice(0, n);
 }
 /** Founding year from Wikidata, only when its entry gives the same website. */
 async function wikidata(c: Cand): Promise<{ year: number; url: string } | null> {

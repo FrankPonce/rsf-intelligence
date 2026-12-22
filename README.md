@@ -64,7 +64,7 @@ From the research run of 22 December 2026:
 | **344** | AI claims thrown out by code because the page did not back them up |
 | **109 of 140** | open eligibility rules settled or given a next step. 31 still need a person to ask |
 | **13** | funders with a way in: 9 that RSF knows directly, 4 one step away |
-| **142** | automated tests |
+| **153** | automated tests |
 
 <sub>An earlier run, compared with the hand-made workbook: [docs/benchmark.md](docs/benchmark.md). Nobody at a funder has confirmed these results.</sub>
 
@@ -112,6 +112,8 @@ flowchart LR
 - **Ideas follow the funder.** The best one, and any reason to call, shows on the map panel, the list, Contacts and the emails.
 - **Ideas have to survive.** It looks for public reasons to call, such as an anniversary or something a director says they enjoy,
   suggests ideas, looks up partners, and drops what the funder's own rules or the hours of work do not support.
+- **It finds people who give, too.** Only from giving they made public: family foundations, donor lists, event sponsors and named
+  gifts in local news. It keeps no home address, wealth or family details, and each gift links to its page.
 - **Events are compared with real ones.** What a golf day or a dinner keeps comes from the tax returns of groups nearby.
 - **A score is an order, not a chance.** Seven questions with fixed weights say what to look at first.
 - **People stay in charge.** Research never changes a rating, the shortlist order, or anything a person wrote.

@@ -31,6 +31,8 @@ const lookup: net.LookupFunction = (name, opts, cb) => dns.lookup(name, { ...opt
   return (opts as { all?: boolean }).all ? (cb as unknown as (e: null, l: dns.LookupAddress[]) => void)(null, list) : cb(null, list[0].address, list[0].family);
 });
 
+/** Sent from https to the very same page on http: that site only works on http. Anywhere else, https gets the first try. */
+export function follow(u: URL, to: string, old: boolean, bare: boolean) { const next = new URL(to, u), plain = old && next.protocol === "http:"; if (plain || bare) next.protocol = "https:"; return { href: next.href, bare: plain && next.href === u.href }; }
 export type Got = { url: string; type: string; body: string; raw: Buffer };
 export async function fetchPublic(raw: string, o: { json?: unknown; headers?: Record<string, string>; types?: RegExp; max?: number; old?: boolean } = {}, hops = 0, bare = false): Promise<Got> {
   // A few small foundations never set up https. Their public pages are read over plain http, only after https has failed, and never with a body.
@@ -50,10 +52,10 @@ export async function fetchPublic(raw: string, o: { json?: unknown; headers?: Re
     req.end(body);
   }).catch((e) => { if (o.old && !bare && !body && e instanceof SourceError && /could not be reached/.test(e.message)) return null; throw e; });
   if (!r) return fetchPublic(raw, o, hops, true);
-  if (r.status >= 300 && r.status < 400 && r.to) { if (hops >= 4) throw new SourceError("The page redirects too many times."); return fetchPublic(new URL(r.to, u).href.replace(/^http:/, bare ? "https:" : "http:"), { ...o, json: undefined, headers: undefined }, hops + 1); }
+  if (r.status >= 300 && r.status < 400 && r.to) { if (hops >= 4) throw new SourceError("The page redirects too many times."); const n = follow(u, r.to, !!o.old, bare); return fetchPublic(n.href, { ...o, json: undefined, headers: undefined }, hops + 1, n.bare); }
   if (r.status === 404 || r.status === 410) throw new SourceError("The page is gone (not found).");
   if (r.status === 401 || r.status === 403) throw new SourceError("The site refused an automated visit. Open it yourself and add what you see.");
   if (r.status === 429 || r.status >= 500) throw new SourceError(r.status === 429 ? "The source asked us to slow down." : "The site had a problem.", true, Math.min(r.wait, 120_000));
   if (r.status !== 200) throw new SourceError(`The site answered with an error (${r.status}).`);
-  return { url: to.href, type: r.type, raw: r.raw, body: o.max ? "" : r.raw.toString("utf8") };
+  return { url: to.href, type: r.type, raw: r.raw, body: /^image|pdf|octet/i.test(r.type) ? "" : r.raw.toString("utf8") };
 }

@@ -31,6 +31,7 @@ Status: ✅ built and tested, 🔨 in progress, ⬜ not started, 🔒 waiting on
 - ✅ Ready to go: a finished email and brief for each shortlisted person, with optional AI writing
 - ✅ Contact photos from official pages, with a check that the page ties the picture to the name
 - ✅ Individual donors, and the grant trail from a similar nonprofit to its funder
+- ✅ Research finds individual donors from public giving, and reads local news for reasons to call
 
 ## 4. Repeat use and release
 - ✅ Snapshots and quarter-over-quarter comparison

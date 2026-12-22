@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BriefcaseBusiness, CalendarDays, Landmark, Lightbulb, List, MapPin, Share2, Sparkles, UserRound } from "lucide-react";
 import type { Prospect } from "@/db/queries";
 import type { Find } from "@/db/intel";
+import { GiverPanel, useGivers } from "./donor";
 import { Dossier } from "./dossier";
 import { FindPanel, FindWait } from "./find";
 import { Network } from "./network";
@@ -38,16 +39,17 @@ export function Explore({ all, finds, first, hosted }: { all: Prospect[]; finds:
   const focuses = useMemo(() => [...new Set(all.flatMap((p) => p.focus))].sort(), [all]), places = useMemo(() => [...new Set(all.map((p) => p.place).filter(Boolean) as string[])].sort(), [all]);
   const items = useMemo(() => {
     const q = get("q").toLowerCase(), type = get("type"), size = SIZES.find((s) => s[0] === get("size"));
+    // Dozens of people would bury the funders, so they show when somebody asks for people or searches.
     const listed = (p: Prospect) => p.cohort === "institution" || p.cohort === "found";
-    return all.filter((p) => (!type || (type === "found" ? p.cohort === "found" : type === "event" ? p.kind === "event" || p.cohort === "sponsor" : type === "individual" ? p.cohort === "individual" : p.kind === type && listed(p))) && (!get("focus") || p.focus.includes(get("focus"))) && (!get("place") || p.place === get("place")) && (!get("lane") || (p.lane === get("lane") && listed(p))) && (!size || (listed(p) && size[2](p.size.max)))
+    return all.filter((p) => (!p.id.startsWith("donor:") || type === "individual" || !!q) && (!type || (type === "found" ? p.cohort === "found" : type === "event" ? p.kind === "event" || p.cohort === "sponsor" : type === "individual" ? p.cohort === "individual" : p.kind === type && listed(p))) && (!get("focus") || p.focus.includes(get("focus"))) && (!get("place") || p.place === get("place")) && (!get("lane") || (p.lane === get("lane") && listed(p))) && (!size || (listed(p) && size[2](p.size.max)))
       && (get("stage") !== "deep" || p.claims.some((c) => c.field === "funds")) && (!q || [p.name, p.need, ...p.focus, ...p.people.flatMap((x) => [x.name, x.title])].join(" ").toLowerCase().includes(q)))
-      .sort((a, b) => (a.rank ?? 90) - (b.rank ?? 90) || order(a) - order(b) || (a.cohort === "found" && b.cohort === "found" ? LINE[a.lane] - LINE[b.lane] : a.name.localeCompare(b.name)));
+      .sort((a, b) => a.id.startsWith("donor:") && b.id.startsWith("donor:") ? 0 : (a.rank ?? 90) - (b.rank ?? 90) || order(a) - order(b) || (a.cohort === "found" && b.cohort === "found" ? LINE[a.lane] - LINE[b.lane] : a.name.localeCompare(b.name)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, sp]);
   const find = (id?: string) => finds.find((f) => (id?.startsWith("find:") ? "find:" + f.key === id : !!f.orgId && f.orgId === id));
   // Like the mockup, the map opens with the top pick showing. Closing it leaves the map full width.
   const auto = raw === null && view === "map", sel = auto ? items[0]?.id ?? "" : raw === "none" ? "" : raw ?? "";
-  const chosen = all.find((p) => p.id === sel) ?? null, ref = find(chosen?.id), file = useFile(finds, first, ref?.key);
+  const chosen = all.find((p) => p.id === sel) ?? null, giver = !!chosen?.id.startsWith("donor:"), givers = useGivers(giver || get("type") === "individual"), ref = find(chosen?.id), file = useFile(finds, first, ref?.key);
   const pick = (id: string) => { opener.current = document.activeElement as HTMLElement; set({ sel: id }, true); };
   const close = () => { set({ sel: "none" }); requestAnimationFrame(() => opener.current?.focus()); };
   useEffect(() => { if (sel && opener.current) document.getElementById("dossier-title")?.focus({ preventScroll: true }); }, [sel]);
@@ -68,10 +70,10 @@ export function Explore({ all, finds, first, hosted }: { all: Prospect[]; finds:
         {view === "map" ? <MapView items={items} selected={sel} onPick={pick} onMore={(place) => set({ view: "list", place }, true)} /> : view === "network" ? <Network items={items} selected={sel} onPick={pick} /> :
           items.length ? <table><thead><tr><th>Organization</th><th>Status</th><th>Mission</th><th>Geography</th><th>Warm link</th><th>Ask size</th></tr></thead><tbody>{items.map((p) => <tr key={p.id} className={sel === p.id ? "sel" : ""}>
             <td><button className="link row" style={{ flexWrap: "nowrap" }} aria-pressed={sel === p.id} onClick={() => pick(p.id)}><KindIcon kind={p.kind} />{p.rank ? `${p.rank}. ` : ""}{p.name}{find(p.id)?.sign && <span className="hot sig" title={find(p.id)!.sign!.text}><SignalIcon kind={find(p.id)!.sign!.kind} size={17} /></span>}</button>{p.cohort === "found" && get("type") !== "found" && <span className="small mute">New find</span>}{find(p.id)?.idea && <Link className="small mute sig inlist" href={`/ideas?i=${find(p.id)!.idea!.id}`} title={`Best idea, ${find(p.id)!.idea!.points} of 100`}><Lightbulb size={15} aria-hidden />{find(p.id)!.idea!.title}</Link>}</td>
-            {p.cohort === "institution" || p.cohort === "found" ? <><td><Lane s={p.stand} /></td><td><Rate v={p.ratings.mission} /></td><td><Rate v={p.ratings.geography} /></td><td><Warm v={p.ratings.warm} /></td><td>{p.size.text}</td></> : <td colSpan={5} className="mute">{p.cohort === "sponsor" ? "Logo on the 2026 golf flyer. Participation not confirmed." : p.cohort === "individual" ? ["Individual donor", p.place].filter(Boolean).join(", ") : p.place}</td>}
+            {p.cohort === "institution" || p.cohort === "found" ? <><td><Lane s={p.stand} /></td><td><Rate v={p.ratings.mission} /></td><td><Rate v={p.ratings.geography} /></td><td><Warm v={p.ratings.warm} /></td><td>{p.size.text}</td></> : <td colSpan={5} className="mute">{p.cohort === "sponsor" ? "Logo on the 2026 golf flyer. Participation not confirmed." : p.cohort === "individual" ? [p.id.startsWith("donor:") ? "Donor found by research" : "Individual donor", p.place].filter(Boolean).join(", ") : p.place}</td>}
           </tr>)}</tbody></table> : <div style={{ padding: 24 }}><p>Nothing matches these filters. Clear one to see more.</p></div>}
       </div>
-      {chosen ? (chosen.cohort === "found" && ref ? file ? <FindPanel key={chosen.id} f={file} onClose={close} hosted={hosted} /> : <FindWait p={chosen} onClose={close} /> : <Dossier p={chosen} f={file} onClose={close} />) : view !== "map" && <aside className="panel stack"><h2>Pick an organization</h2><p className="mute">Its next step, eligibility rules, contacts and sources open here.</p></aside>}
+      {chosen ? giver ? <GiverPanel key={chosen.id} d={givers?.find((d) => "donor:" + d.id === chosen.id)} name={chosen.name} onClose={close} hosted={hosted} /> : (chosen.cohort === "found" && ref ? file ? <FindPanel key={chosen.id} f={file} onClose={close} hosted={hosted} /> : <FindWait p={chosen} onClose={close} /> : <Dossier p={chosen} f={file} onClose={close} />) : view !== "map" && <aside className="panel stack"><h2>Pick an organization</h2><p className="mute">Its next step, eligibility rules, contacts and sources open here.</p></aside>}
     </div>
   </>;
 }

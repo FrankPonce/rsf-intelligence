@@ -31,9 +31,15 @@ const linksOf = (html: string, base: string): Link[] => {
   return out;
 };
 const cache = new Map<string, Promise<Page>>();
+/** Every page that could not be read and why, so nobody has to guess whether a site said no or was only slow. */
+export const missed = new Map<string, string>();
+export const BLANK = 150;
+/** Slow, or not found under this exact name. A refusal is an answer and is never tried another way. */
+const away = (e: unknown) => e instanceof SourceError && (e.retry || /no longer exists/.test(e.message));
+export const swap = (url: string) => { const u = new URL(url); if (!/^(www\.)?[^.]+\.[^.]+$/.test(u.hostname)) return null; u.hostname = u.hostname.startsWith("www.") ? u.hostname.slice(4) : "www." + u.hostname; return u.href; };
 export let fetched = 0;
 export function readPage(raw: string): Promise<Page> {
-  const url = checkUrl(raw).href; if (!cache.has(url)) { const p = load(url); cache.set(url, p); p.catch(() => {}); } return cache.get(url)!;
+  const url = checkUrl(raw.replace(/^http:/i, "https:")).href; if (!cache.has(url)) { const p = load(url).catch((e) => { const o = away(e) && swap(url); if (!o) throw e; return load(o).catch(() => { throw e; }); }); cache.set(url, p); p.then((x) => { if (x.text.length < BLANK) missed.set(url, "almost no readable text"); else missed.delete(url); }, (e) => { missed.set(url, (e as Error).message); if (away(e)) setTimeout(() => cache.delete(url), 90_000).unref?.(); }); } return cache.get(url)!;
 }
 async function load(url: string): Promise<Page> {
   const u = new URL(url), h = u.hostname;
@@ -45,7 +51,7 @@ async function load(url: string): Promise<Page> {
   const html = r.raw.toString("utf8"); return { url: r.url, text: htmlToText(html), links: linksOf(html, r.url), pdf: false, read };
 }
 
-export type Topic = "rules" | "size" | "when" | "who" | "history" | "sponsors" | "about";
+export type Topic = "rules" | "size" | "when" | "who" | "history" | "sponsors" | "donors" | "about";
 const WANT: Record<Topic, RegExp> = {
   rules: /grant|apply|application|eligib|guideline|funding|fund(s|ing)\b|criteria|how.to|faq|priorit|what.we|program|donation.request|sponsorship/i,
   size: /grant|award|recipient|grantee|amount|guideline|faq|report|impact|sponsorship/i,
@@ -53,6 +59,7 @@ const WANT: Record<Topic, RegExp> = {
   who: /staff|team|board|contact|people|leadership|trustee|director|about/i,
   history: /grantee|recipient|award|past|recent|impact|stories|news|report|partner|communit/i,
   sponsors: /sponsor|partner|supporter|donor|funder|thank|support/i,
+  donors: /donor|supporter|honou?r.roll|thank|(annual|impact).?reports?|giving.(circle|societ)|benefactor|philanthrop|our.sponsors|gala|major.gift/i,
   about: /about|mission|program|what.we|who.we|event|partner|team|story/i,
 };
 /** Same-site links that look able to answer the question, best first. */

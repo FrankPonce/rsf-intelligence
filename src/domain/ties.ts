@@ -14,7 +14,7 @@ export const personKey = (n: string) => { const w = n.normalize("NFKD").replace(
 const CHAINS = /^(boys and girls|girls inc|ymca|ywca|rotary|kiwanis|lions|pop warner|little league|police activities|big brothers|united way|salvation army|community|city|county|school|high school|university|college|santa cruz( county)?|monterey( county| bay)?|central coast)\b/;
 /** A town, or a word like "community", names nobody in particular. */
 const VAGUE = new Set("san francisco jose santa cruz clara mateo barbara monterey bay area county city of north south east west central coast valley scotts watsonville salinas aptos soquel capitola felton hollister marina seaside carmel oakland los angeles california silicon community school schools high college university church team".split(" ")), vague = (k: string) => { const w = k.split(" "); return w.every((x) => VAGUE.has(x)) && !(w.length > 2 && /\b(high|college|university)\b/.test(k)); };
-const full = (n: string) => n.toLowerCase().replace(/&/g, " and ").replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9 ]/g, "").split(/\s+/).filter((w) => w && !["the", "inc", "of", "for", "and", "llc", "co", "corp"].includes(w)).join(" ");
+const full = (n: string) => n.toLowerCase().replace(/&/g, " and ").replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9 ]/g, "").split(/\s+/).filter((w) => w && !["the", "inc", "of", "for", "and", "llc", "co", "corp"].includes(w)).join(" ").replace(/(?<= \w+ .*) county$/, "");
 export function sameGroup(a: string, b: string) {
   const x = entityKey(a), y = entityKey(b), f = full(a); if (f === full(b)) return f.length > 3 && !vague(f) && f !== "community foundation";
   if (x.length < 4 || y.length < 4 || vague(x) || vague(y)) return false; if (x === y) return true;

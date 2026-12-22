@@ -1,4 +1,5 @@
 /** Reasons to get in touch now: a birthday coming up, something they said they care about, an event that works. No I/O. */
+import { WEIGHTS, type Kind } from "./kinds";
 import { entityKey } from "./research";
 export type SignalKind = "milestone" | "interest" | "took part" | "gives" | "change" | "event";
 /** `stated` means they said it themselves or their own site did. Being seen at an event once is only "took part". */
@@ -45,15 +46,16 @@ export function eventTable(held: Held[]): EventRow[] {
 }
 
 export type Part = { key: string; label: string; weight: number; value: number; why: string };
-export const PARTS: Record<string, [string, number]> = { idea: ["How good the idea is", 40], money: ["What it could bring", 12], mission: ["Fits RSF's work", 9], lasting: ["Could last", 5], fresh: ["Different from the rest", 4], doable: ["RSF can do it", 7], people: ["A way to the right person", 6], timing: ["Why now", 5], proof: ["How much is known", 12] };
+export const PARTS: Record<string, string> = { idea: "How good the idea is", money: "What it could bring", mission: "Fits RSF's work", lasting: "Could last", fresh: "Different from the rest", doable: "RSF can do it", people: "A way to the right person", timing: "Why now", proof: "How much is known" };
+const WORTH: Partial<Record<Kind, string>> = { relationship: "What it could lead to", inkind: "What it is worth", program: "What comes with it" };
 /** Nine plain questions, added up. It says what to look at first. It is not a chance of getting the money. */
-export function priority(x: { likely: number | null; max: number | null; funders: number; mission?: string; hours: number; unasked: number; fresh: boolean; event: boolean; warm: "direct" | "step" | "none"; named: boolean; reach?: boolean; day: string | null; quick?: boolean; signal: "dated" | "soft" | null; unknown: number; conditions: number; precedents: number; own?: boolean; proven?: number; repeat: boolean; twins?: number }, today: string): { total: number; parts: Part[] } {
-  const clip = (n: number) => Math.max(0, Math.min(100, Math.round(n))), days = x.day ? (Date.parse(x.day) - Date.parse(today)) / 864e5 : null, usd = (n: number) => "$" + n.toLocaleString("en-US"), t = x.twins ?? 0;
+export function priority(x: { kind?: Kind; later?: number | null; likely: number | null; max: number | null; funders: number; mission?: string; hours: number; unasked: number; fresh: boolean; event: boolean; warm: "direct" | "step" | "none"; named: boolean; reach?: boolean; day: string | null; quick?: boolean; signal: "dated" | "soft" | null; unknown: number; conditions: number; precedents: number; own?: boolean; proven?: number; repeat: boolean; twins?: number }, today: string): { total: number; parts: Part[] } {
+  const clip = (n: number) => Math.max(0, Math.min(100, Math.round(n))), days = x.day ? (Date.parse(x.day) - Date.parse(today)) / 864e5 : null, usd = (n: number) => "$" + n.toLocaleString("en-US"), t = x.twins ?? 0, kind = x.kind ?? "funding", scale = (n: number) => 28 * (Math.log10(n) - 2.4) + 20;
   const v: Record<string, [number, string]> = {
     // Filled in once the seven quality questions are answered. Until then it counts for nobody and against nobody.
     idea: [50, "Not judged yet"],
     // A first gift is rarely the published most, so the size that counts is the likely one. A second funder helps a little: two cannot pay for the same cost.
-    money: [clip((x.likely ? 28 * (Math.log10(x.likely) - 2.4) + 20 : 30) + (x.funders > 1 ? 15 : 0)), x.likely ? `A first gift may be around ${usd(x.likely)}${x.max && x.max > x.likely ? `, ${usd(x.max)} at most` : ""}${x.funders > 1 ? `. ${x.funders} funders could take a part` : ""}` : "No gift size is known"],
+    money: kind === "relationship" ? [x.later ? clip(scale(x.later)) : 40, x.later ? `Nothing is asked for now. A first gift from them is usually around ${usd(x.later)}` : "Nothing is asked for now"] : !x.likely && (kind === "inkind" || kind === "program") ? [50, kind === "inkind" ? "Goods or help instead of money" : "It is about the place in the program, not money"] : [clip((x.likely ? scale(x.likely) : 30) + (x.funders > 1 ? 15 : 0)), x.likely ? `A first gift may be around ${usd(x.likely)}${x.max && x.max > x.likely ? `, ${usd(x.max)} at most` : ""}${x.funders > 1 ? `. ${x.funders} funders could take a part` : ""}` : "No gift size is known"],
     mission: [{ Strong: 95, Partial: 60, Unknown: 35, Weak: 15 }[x.mission ?? "Unknown"] ?? 35, { Strong: "They pay for work like RSF's", Partial: "Part of what they pay for", Unknown: "Not clear what they pay for", Weak: "Not what they usually pay for" }[x.mission ?? "Unknown"] ?? ""],
     lasting: [clip((x.repeat ? 75 : 45) + (x.event ? 0 : 15)), x.repeat ? "They give every year" : "Not known if they give again"],
     fresh: [clip(100 - t * 22), t ? `${t} more like it on the list` : "Nothing else like it on the list"],
@@ -63,7 +65,7 @@ export function priority(x: { likely: number | null; max: number | null; funders
     timing: [clip((days !== null && (days > 10 || (x.quick && days >= 1)) ? (days <= 150 ? 80 : 55) : 25) + (x.signal === "dated" ? 25 : x.signal ? 8 : 0)), days !== null && days > 10 ? (days <= 150 ? "A date in the next few months" : "A date later in the year") : days !== null && x.quick && days >= 1 ? "A date within days, and little to do" : x.signal === "dated" ? "Something is happening there now" : x.signal ? "Something they care about, at any time of year" : "No date to work toward"],
     proof: [clip(100 - (x.conditions ? (x.unknown / x.conditions) * 65 : 60) - (x.own ? 0 : x.precedents ? 10 : 22) - (x.unasked && !x.proven ? 15 : 0)), [x.unknown ? `${x.unknown} thing${x.unknown > 1 ? "s" : ""} nobody has confirmed` : "Every rule has an answer on file", x.own ? "they paid for work like it before" : ""].filter(Boolean).join(", and ")],
   };
-  const parts = Object.entries(PARTS).map(([key, [label, weight]]) => ({ key, label, weight, value: v[key][0], why: v[key][1] })); return { total: Math.round(parts.reduce((a, p) => a + p.value * p.weight, 0) / 100), parts };
+  const parts = Object.entries(PARTS).map(([key, label], i) => ({ key, label: key === "money" ? WORTH[kind] ?? label : label, weight: WEIGHTS[kind][i], value: v[key][0], why: v[key][1] })); return { total: Math.round(parts.reduce((a, p) => a + p.value * p.weight, 0) / 100), parts };
 }
 const RIGHT = [/communit|philanthrop|grant|giving|charitable|social impact|foundation (director|manager)|partnership/i, /executive director|program (director|officer|manager)|contact for grant/i, /president|chief executive|\bceo\b|owner|founder/i, /director|manager|secretary|trustee|chair/i];
 /** The person whose job this is, not the most famous name. When the rules or the first question name somebody, it is them. */

@@ -107,6 +107,7 @@ alter table claim add column if not exists origin text not null default 'import'
 alter table claim add column if not exists base text;
 alter table claim add column if not exists src text;
 alter table gate add column if not exists src text;
+alter table gate add column if not exists sure boolean;
 alter table amount add column if not exists src text;
 alter table key_date add column if not exists src text;
 alter table person add column if not exists src text;
@@ -129,6 +130,8 @@ create table if not exists schedule(
 create table if not exists letter(
   org_id text primary key references org(id), to_name text, to_role text, to_email text, subject text not null, body text not null, why text not null default '',
   facts jsonb not null default '[]', model text, by_name text not null, at timestamptz not null default now());
+alter table letter add column if not exists pin jsonb;
+alter table draft add column if not exists pin text;
 create table if not exists intel(id text primary key, at timestamptz not null, data jsonb not null);
 create table if not exists find(key text primary key, state text not null, org_id text, reason text not null default '', by_name text not null, at timestamptz not null default now());
 create index if not exists job_next on job(cycle_id, state, priority);

@@ -46,7 +46,7 @@ export function proven(r: Raw, page: { url: string; text: string; read: string }
 }
 
 /** how: what settled it. proof = evidence, shape = met by asking for the right thing, date = a window, step = something to do first. id ties it to a rule already in the records. */
-export type Gate = { rule: string; state: GateState; reason: string; facts: string[]; id?: string; how?: "proof" | "shape" | "date" | "step" | "invited" | "ask"; day?: string; edge?: "opens" | "closes"; sure?: boolean; whole?: boolean; step?: string };
+export type Gate = { rule: string; state: GateState; reason: string; facts: string[]; id?: string; how?: "proof" | "shape" | "date" | "step" | "invited" | "ask"; day?: string; edge?: "opens" | "closes" | "news"; sure?: boolean; whole?: boolean; step?: string };
 export type Rated = { value: Rating; reason: string; facts: string[] };
 /** An average is not a limit. */
 const AVERAGE = /\baverage|\bmedian/i;

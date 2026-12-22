@@ -21,7 +21,10 @@ import * as P from "./prompts";
 import { strategy, writeNotes } from "./strategy";
 import { donorsOf } from "./donors";
 import type { Donor } from "@/domain/donors";
+import { newest } from "@/domain/nearby";
+import { nearby, running, type Nearby } from "./nearby";
 import { eventsOf, signalsFor } from "./signals";
+import { sound } from "@/domain/evidence";
 import type { Opportunity } from "@/domain/opportunity";
 import { eventTable, habits, type EventRow, type Signal } from "@/domain/signals";
 import { doors, promising, readPage, type Link, type Page, type Topic as PageTopic } from "./site";
@@ -43,7 +46,7 @@ export type Cand = {
 export type Step = { at: number; org: string; topic: string; question: string; why: string; did: string; got: string; value: number };
 /** What the app already holds. It is only used after the blind search is over, to finish the longlist. */
 export type OnFile = { orgs: { id: string; name: string; site: string | null; kind: "foundation" | "company"; rank: number | null; gates: { id: string; rule: string }[] }[]; peers: { name: string; notes: string; revenue: string; url: string }[]; ties: { name: string; text: string; sure: boolean }[] };
-export type Run = { donors?: Donor[]; course?: Course; opps?: Opportunity[]; signals?: Record<string, Signal[]>; events?: EventRow[]; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; misses?: Record<string, number>; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; model: string }; stop: string; limits: Limits };
+export type Run = { donors?: Donor[]; course?: Course; opps?: Opportunity[]; signals?: Record<string, Signal[]>; events?: EventRow[]; nearby?: Nearby; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; misses?: Record<string, number>; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; model: string }; stop: string; limits: Limits };
 export type Limits = { steps: number; pages: number; calls: number; minutes: number; seeds: number };
 export const LIMITS: Limits = { steps: 260, pages: 480, calls: 650, minutes: 40, seeds: 28 };
 export const HOME = process.env.RSF_INTEL_DIR ?? path.resolve("data/intel");
@@ -176,7 +179,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
       for (const k of conflicts(c.facts)) { const id = `${c.id}/x${sha(k.a.id, k.b.id)}`; if (!run.objectives.some((y) => y.id === id)) run.objectives.push({ id, org: c.id, topic: "size", question: `Two pages give different limits for ${k.a.data.program}: ${usd(k.a.data.max!)} and ${usd(k.b.data.max!)}. Which is current?`, why: "The ask depends on it", value: 0, tries: 0, state: "open", origin: "conflict" }); } }
     const place = new Map(order.map((c, i) => [c.id, c.org ? Math.min(i, 9) : i])); for (const x of run.objectives) x.value = x.state === "open" ? worth(x, place.get(x.org) ?? 99) : 0; return run.objectives.filter((x) => x.state === "open").sort((a, b) => b.value - a.value); };
   const whyNot = (e: unknown) => { const m = (e as Error).message ?? ""; return /robots/i.test(m) ? "it asks apps not to read it" : /40[13]|refus|forbid/i.test(m) ? "it turns apps away" : /readable/i.test(m) ? "it had almost no text" : "it did not answer"; };
-  const digest = async (c: Cand, p: Page) => { c.read.push(p.url); c.links.push(...p.links.filter((l) => !c.links.some((x) => x.url === l.url)).slice(0, 250)); let n = 0; const parts = p.text.length > 30_000 ? [p.text.slice(0, 15_000), p.text.slice(15_000, 30_000)] : p.text.length > 16_000 ? [p.text.slice(0, 15_000), p.text.slice(15_000)] : [p.text]; for (const t of parts) n += keep(list((await study(P.EXTRACT, `Organization: ${c.name}\nPage: ${p.url}\n\n${t}`, 4000)).facts), p, c.facts); return n; };
+  const digest = async (c: Cand, p: Page) => { c.read.push(p.url); c.links.push(...p.links.filter((l) => !c.links.some((x) => x.url === l.url)).slice(0, 250)); let n = 0; const parts = p.text.length > 30_000 ? [p.text.slice(0, 15_000), p.text.slice(15_000, 30_000)] : p.text.length > 16_000 ? [p.text.slice(0, 15_000), p.text.slice(15_000)] : [p.text]; for (const t of parts) n += keep(list((await study(P.EXTRACT, `Organization: ${c.name}\nPage: ${p.url}\n\n${t}`, 4000)).facts), p, c.facts); c.facts = sound(c.name, c.facts, []).facts; return n; };
   const open = async (c: Cand) => { if (c.links.length || c.read.length) return; let tries = c.site ? [c.site] : [];
     if (!tries.length) tries = list<string>((await study(P.SITES, `${c.name}${c.city ? `, ${c.city}` : ", active near Santa Cruz, California"}`, 200)).sites).filter((x) => typeof x === "string").slice(0, 3);
     for (const u of tries) try { const p = await page(u.replace(/^http:/, "https:")), k = entityKey(c.name).split(" ").filter((w) => w.length > 3), t = p.text.toLowerCase(); if (!c.site && !(k.length && k.every((w) => t.includes(w)))) continue; c.site = p.url; delete c.unread; const n = await digest(c, p); await enter(c); return n; } catch (e) { if (u === c.site) c.unread = whyNot(e); }
@@ -296,14 +299,22 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
     say(`Audit of ${n} likely winners: ${found} missed rules sent back, ${[...before].filter(([id, l]) => run.cands.find((c) => c.id === id)!.lane !== l).length} changed status`); run.stage = "strategy"; save();
   }
 
+  /** Every year on file, not only the last, so an event can be seen growing or fading. */
+  const results = () => eventsOf(neighbours.filter((f) => f.type === "990").flatMap((f) => (refs.get(f.ein) ?? []).slice(0, 4).map((ref) => ({ name: nice(f.name), ein: f.ein, ref })))), around = async () => { Object.assign(L, { pages: Math.max(L.pages, run.stats.pages + 300), calls: Math.max(L.calls, run.stats.calls + 700) }); run.nearby = await nearby({ me, about, today, order: rank(), groups: neighbours.map((f) => ({ ...f, name: nice(f.name) })), held: await results(), page, say, telling }); };
+  // Local news and local events, on their own. The rest of the round stays as it was.
+  if (run.stage === "nearby") { await around(); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
+
   // 8. What could RSF do to become a strong candidate? Every idea is researched and argued against, and most are dropped.
   if (run.stage === "strategy") {
+    if (!run.nearby) await around();
+    // Older rounds kept people who work somewhere else, single pupils and dates that only promise news.
+    for (const c of run.cands) { Object.assign(c, sound(c.name, c.facts, c.gates)); if (c.dossier?.person && !c.facts.some((f) => f.kind === "contact" && f.data.name === c.dossier!.person!.name)) c.dossier.person = null; }
     Object.assign(L, { pages: Math.max(L.pages, run.stats.pages + 260), calls: Math.max(L.calls, run.stats.calls + 420) });
     const gifts = [...givers, ...others, ...near].flatMap((x) => { const f = latest(x.ein); return f ? localTo(f).map((g) => ({ funder: nice(f.name), to: g.to, amount: g.amount, year: f.period.slice(0, 4), purpose: g.purpose, url: filingUrl(f.ein), here: true })) : []; });
     // What fundraisers really earn here, from the event pages of neighbours' tax returns.
-    const revenue = new Map(neighbours.map((f) => [nice(f.name), f.revenue])); run.events = eventTable((await eventsOf(neighbours.filter((f) => f.type === "990").map((f) => ({ name: nice(f.name), ein: f.ein, ref: refs.get(f.ein)!.find((r) => r.id === f.id)! })))).map((h) => ({ ...h, size: revenue.get(h.org) ?? null })));
+    const revenue = new Map(neighbours.map((f) => [nice(f.name), f.revenue])); run.events = eventTable(newest(await results()).map((h) => ({ ...h, size: revenue.get(h.org) ?? null })));
     const pay = run.cands.filter((c) => c.judged && c.ein && latest(c.ein)), older = (ein: string) => { const f = latest(ein)!; return refs.get(ein)?.find((r) => r.period < f.period.slice(0, 7).replace("-", "")); }, past = await readFilings(pay.flatMap((c) => older(c.ein!)?.id ?? []), say), twoYears = Object.fromEntries(pay.flatMap((c) => { const o = older(c.ein!), b = o && past.get(o.id), h = b && habits(latest(c.ein!)!, b); return h ? [[c.id, h]] : []; }));
-    const found = await strategy({ events: run.events, habits: twoYears, me, about, today, order: rank(), groups: neighbours, gifts, telling, page, digest, say, filing: filingUrl, resettle: async (c) => { try { await settleOne(c); } catch (e) { say(`Could not settle ${c.name}: ${(e as Error).message}`); } } });
+    const found = await strategy({ events: run.events, running: running(run.nearby), habits: twoYears, me, about, today, order: rank(), groups: neighbours, gifts, telling, page, digest, say, filing: filingUrl, resettle: async (c) => { try { await settleOne(c); } catch (e) { say(`Could not settle ${c.name}: ${(e as Error).message}`); } } });
     run.opps = found.opps; run.signals = found.signals; rank(); if (o.ideasOnly) { run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; } run.stage = "donors"; save();
   }
 

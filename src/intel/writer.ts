@@ -1,6 +1,7 @@
 /** Writes a message to one person from checked facts. Studio's emails and the first messages on Ideas both come from here. */
 import { Refused } from "@/db/refused";
 import { assemble, drift, faults, headless, POLISH, PROOF, tidy, type Asked, type Gift, type Kit, type Letter, type To } from "@/domain/letter";
+import { namesPupil, personal } from "@/domain/evidence";
 import type { Fact } from "@/domain/facts";
 import type { Signal } from "@/domain/signals";
 import { askInLine as ask, type Msg } from "./ai";
@@ -8,11 +9,12 @@ import type { Cand, Profile } from "./run";
 
 const YOUNG = /\b(youth|young|school|sport|athlet|girls|boys|student|child|kids|college|scholar|recreation|mentor|trades|career)/i;
 /** A line that singles out one pupil never goes into a message or an export. */
-export const PUPIL = /\b(MVP|freshman|sophomore)\b/;
+export const PUPIL = { test: namesPupil };
+const purpose = (t: string) => (t.match(/\byear ending \d{4} for (?:for )?(.{4,120}?)\.?$/) ?? (/year ending/.test(t) ? null : t.match(/\bfor (?:for )?([^.]{4,120})\.?$/)))?.[1] ?? "";
 /** What a funder paid for, as records and not as sentences. A sponsor's logo or a line with no named receiver is not a gift. Sport first, then other work with young people. */
 export function giftsOf(facts: Fact[], topic: string): Gift[] {
   const sport = /\b(sport|athlet|football|futbol|soccer|fitness|recreation|police activities)/i, key = new Set(topic.toLowerCase().match(/[a-z]{5,}/g) ?? []), worth = (f: Fact) => (sport.test(f.text) ? 4 : 0) + (YOUNG.test(f.text) ? 3 : 0) + (f.from === "return" ? 1 : 0) + Math.min(2, (f.text.toLowerCase().match(/[a-z]{5,}/g) ?? []).filter((w) => key.has(w)).length);
-  return facts.filter((f) => f.kind === "award" && f.data.who && /\b(gave|awarded|granted|funded|grant)\b/i.test(f.text) && !/sponsor/i.test(f.text) && YOUNG.test(f.text)).sort((a, b) => worth(b) - worth(a)).map((f) => ({ to: String(f.data.who), purpose: f.text.match(/\bfor (?:for )?([^.]{4,120})\.?$/)?.[1] ?? "", year: f.text.match(/year ending (\d{4})/)?.[1] ?? "" }));
+  return facts.filter((f) => f.kind === "award" && f.data.who && /\b(gave|awarded|granted|funded|grant)\b/i.test(f.text) && !/sponsor/i.test(f.text) && YOUNG.test(f.text) && !personal(String(f.data.who)) && !namesPupil(f.text) && !(/\b(music|opera|symphony|theat(re|er)|ballet|orchestra)\b/i.test(String(f.data.who)) && !/music|art/i.test(topic))).sort((a, b) => worth(b) - worth(a)).map((f) => ({ to: String(f.data.who), purpose: purpose(f.text), year: f.text.match(/year ending (\d{4})/)?.[1] ?? "" }));
 }
 /** What RSF and an organization have really done together, from RSF's own public pages. "Knows them" is not enough to open an email with. */
 export function sharedWith(me: Profile, org: string): string[] {

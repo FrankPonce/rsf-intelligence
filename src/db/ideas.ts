@@ -6,24 +6,27 @@ import { about } from "@/domain/about";
 import { beats, HOWS, type Opportunity } from "@/domain/opportunity";
 import { advice, quality, three, type Quality } from "@/domain/quality";
 import type { EventRow, Signal } from "@/domain/signals";
+import { KINDS, kindOf } from "@/domain/kinds";
+import type { Chance } from "@/domain/nearby";
+import type { Nearby } from "@/intel/nearby";
 
 /** The rarest reasons come first. Nearly every funder gives; few have a birthday. */
 const RARE: Signal["kind"][] = ["milestone", "interest", "took part", "change", "event", "gives"];
 export type Src = { url: string; said: string };
-export type Idea = Omit<Opportunity, "openings" | "facts"> & { openings: (Opportunity["openings"][number] & { link: string; orgId: string | null })[]; src: Record<string, Src>; beats: string; label: string; three: ReturnType<typeof three>; quality: Quality; advice: string };
+export type Idea = Omit<Opportunity, "openings" | "facts"> & { openings: (Opportunity["openings"][number] & { link: string; orgId: string | null })[]; src: Record<string, Src>; beats: string; label: string; kind: string; three: ReturnType<typeof three>; quality: Quality; advice: string };
 /** A reason with who that person is, the idea built on it, and where to read on. */
 export type Reason = Signal & { funder: string; title: string; link: string; idea: { id: string; title: string } | null };
-export type Ideas = { list: Idea[]; dropped: { title: string; funder: string; why: string }[]; events: EventRow[]; signals: Reason[]; day: string };
+export type Ideas = { list: Idea[]; dropped: { title: string; funder: string; why: string }[]; events: EventRow[]; signals: Reason[]; day: string; nearby: (Omit<Nearby, "chances"> & { chances: (Omit<Chance, "payers"> & { payers: { name: string; why: string; link: string }[] })[] }) | null };
 /** The ideas from the latest round, each with the pages behind it. */
 export const getIdeas = cache(async (): Promise<Ideas | null> => {
   const intel = await getIntel(); if (!intel) return null; const r = (await (await db()).query<{ data: Run }>("select data from intel where id=$1", [intel.id])).rows[0]?.data; if (!r?.opps?.length) return null;
   const cand = new Map(r.cands.map((c) => [c.id, c])), at = new Map(r.cands.map((c) => [c.id, intel.finds.find((f) => f.name === c.name.replace(/(foundation|fund|trust)\s+c\/?o\s.*$/i, "$1"))])), rsf = r.profile ? about(r.profile) : [];
   const link = (id: string) => { const f = at.get(id); return `/explore?view=list&sel=${encodeURIComponent(f?.orgId ?? "find:" + (f?.key ?? ""))}`; }, held = r.opps.filter((o) => o.verdict !== "drop"), job = (id: string, name: string | null) => (name && cand.get(id)?.facts.find((f) => f.kind === "contact" && f.data.name === name && f.data.title)?.data.title) || "";
-  return { day: intel.day, events: r.events ?? [], dropped: r.opps.filter((o) => o.verdict === "drop").map((o) => ({ title: o.title, funder: o.openings.map((x) => x.funder).slice(0, 2).join(", "), why: o.why })), signals: Object.entries(r.signals ?? {}).flatMap(([k, v]) => v.map((s) => { const o = held.find((x) => x.signals.some((y) => y.id === s.id) && x.openings.some((y) => y.cand === k)); return { ...s, funder: (cand.get(k)?.name ?? "").replace(/,? Inc\.?$/i, ""), title: String(job(k, s.person)).replace(/^Executive Dir\.$/, "Executive Director"), link: link(k), idea: o ? { id: o.id, title: o.title } : null }; })).sort((a, b) => RARE.indexOf(a.kind) - RARE.indexOf(b.kind)),
+  return { nearby: r.nearby ? { ...r.nearby, chances: r.nearby.chances.map((c) => ({ ...c, payers: c.payers.map((p) => ({ name: p.name, why: p.why, link: link(p.cand) })) })) } : null, day: intel.day, events: r.events ?? [], dropped: r.opps.filter((o) => o.verdict === "drop").map((o) => ({ title: o.title, funder: o.openings.map((x) => x.funder).slice(0, 2).join(", "), why: o.why })), signals: Object.entries(r.signals ?? {}).flatMap(([k, v]) => v.map((s) => { const o = held.find((x) => x.signals.some((y) => y.id === s.id) && x.openings.some((y) => y.cand === k)); return { ...s, funder: (cand.get(k)?.name ?? "").replace(/,? Inc\.?$/i, ""), title: String(job(k, s.person)).replace(/^Executive Dir\.$/, "Executive Director"), link: link(k), idea: o ? { id: o.id, title: o.title } : null }; })).sort((a, b) => RARE.indexOf(a.kind) - RARE.indexOf(b.kind)),
     list: held.map(({ openings, facts, ...o }) => {
       const src: Record<string, Src> = {}, need = new Set(openings.flatMap((x) => x.conditions.flatMap((c) => c.facts)));
       for (const f of [...facts, ...openings.flatMap((x) => cand.get(x.cand)?.facts ?? []), ...o.signals]) if (need.has(f.id)) src[f.id] = { url: f.url, said: f.quote || f.text };
       for (const id of need) if (/^r\d+$/.test(id)) src[id] = ((l) => ({ url: l?.url ?? "https://reggiestephens.org/", said: l?.said ?? "From RSF's own website and its IRS record" }))(rsf[Number(id.slice(1)) - 1]);
-      return { ...o, src, three: three(o.parts), quality: quality({ ...o, openings, facts }, held), advice: advice(o), label: HOWS[o.how], beats: beats({ ...o, openings, facts }, r.opps!), openings: openings.map((x) => ({ ...x, orgId: at.get(x.cand)?.orgId ?? null, link: link(x.cand) })) };
+      return { ...o, src, three: three(o.parts), quality: quality({ ...o, openings, facts }, held), advice: advice(o), label: HOWS[o.how], kind: KINDS[kindOf(o.how)], beats: beats({ ...o, openings, facts }, r.opps!), openings: openings.map((x) => ({ ...x, orgId: at.get(x.cand)?.orgId ?? null, link: link(x.cand) })) };
     }) };
 });

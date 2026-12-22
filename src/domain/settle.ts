@@ -1,5 +1,6 @@
 /** Turns "not sure yet" into an answer, a date or a step, and only when the evidence on file says so. No I/O. */
 import type { Fact, Gate, Raw } from "./facts";
+import { edgeOf } from "./evidence";
 import { laneFor } from "./rules";
 
 const MONTH = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"], WEEK = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"], NTH = ["first", "second", "third", "fourth"];
@@ -48,7 +49,7 @@ export function settle(g: Gate, r: Raw, facts: Map<string, Fact>, mine: Map<stri
   if (call === "date") {
     // The day has to be one the funder's own words lead to, worked out here and not by the model.
     const can = cited.flatMap((f) => [...(f.data.day && f.data.day >= today ? [{ day: f.data.day, sure: true }] : []), ...datesIn(`${f.text} ${f.quote}`, today)]), want = s(r.day, 10), hit = can.find((c) => c.day === want) ?? can.find((c) => "whole" in c && c.whole && c.day.slice(0, 7) === want.slice(0, 7));
-    return hit ? done("pass", "date", { day: hit.day, edge: r.edge === "opens" ? "opens" : "closes", sure: hit.sure, ...("whole" in hit && hit.whole ? { whole: true } : {}), ...(step ? { step } : {}) }) : cited.length ? done("pass", "step", { step: step || (/before|ahead|within|advance/i.test(g.rule) ? "Time the request to meet this." : "Ask when the next round opens."), reason: why || "No date is published." }) : open;
+    return hit ? done("pass", "date", { day: hit.day, edge: edgeOf({ ...g, edge: r.edge === "opens" ? "opens" : "closes", facts: ids }, said), sure: hit.sure, ...("whole" in hit && hit.whole ? { whole: true } : {}), ...(step ? { step } : {}) }) : cited.length ? done("pass", "step", { step: step || (/before|ahead|within|advance/i.test(g.rule) ? "Time the request to meet this." : "Ask when the next round opens."), reason: why || "No date is published." }) : open;
   }
   // One program being closed does not close a funder that runs others.
   const own = cited.map((f) => f.data.program?.toLowerCase()).filter(Boolean), names = own.some((o) => g.rule.toLowerCase().includes(o!.replace(/ (grants?|program|fund)$/i, ""))), one = !!own.length && (names || own.length === cited.length) && [...facts.values()].some((f) => ["rule", "apply", "amount"].includes(f.kind) && f.from === "page" && f.data.program && f.data.effect !== "excludes" && !own.some((o) => f.data.program!.toLowerCase().includes(o!) || o!.includes(f.data.program!.toLowerCase())));
@@ -113,7 +114,7 @@ export function finish(gates: Gate[], facts: Fact[], shut: string[], pick: strin
   let out = gates.filter((g) => { if (g.id || g.state !== "unresolved" || core(g.rule)) return true; const own = about(g); return !(sound && ((own.length && other(own)) || spare(g))); });
   if (out.some((g) => g.state === "fail")) return out;
   // A deadline cited by a rule RSF already meets belongs to the program RSF would use, whoever picked another one first.
-  const next = nextDate(facts, shut, today, [...pick, ...out.filter((g) => g.state === "pass").flatMap((g) => g.facts)]), at = out.findIndex((g) => g.day && g.edge !== "opens");
+  const next = nextDate(facts, shut, today, [...pick, ...out.filter((g) => g.state === "pass").flatMap((g) => g.facts)]), at = out.findIndex((g) => g.day && g.edge === "closes");
   if (next && at < 0 && !out.some((g) => g.day)) out = [...out, next];
   else if (next && at >= 0 && next.day! < out[at].day!) out = out.map((g, i) => (i === at ? { ...g, day: next.day, sure: next.sure, whole: undefined, reason: next.reason, facts: next.facts } : g));
   const way = facts.some((f) => f.kind === "apply" || (f.kind === "deadline" && !shut.includes(f.id))) || out.some((g) => ASKS.test(g.rule) || g.how === "step" && ASKS.test(g.step ?? ""));
@@ -128,13 +129,15 @@ export type Standing = { text: string; tone: "" | "green" | "red" | "aqua"; key:
 const WAY = /\bappl(y|ication|ications|icants?)\b|online form|portal|submit|letter of (intent|inquiry)|proposal|\brequests?\b/i;
 export const UNREAD = "Open their website or call to see how they take requests.";
 export const wayIn = <T extends Seen & { basis?: string; reason?: string }>(gates: T[]) => gates.find((g) => g.state === "pass" && g.step !== UNREAD && WAY.test(`${g.rule} ${g.basis ?? g.reason ?? ""} ${g.step ?? ""}`) && !/tax return|solicited/i.test(g.basis ?? g.reason ?? ""));
-type Seen = Pick<Gate, "rule" | "state"> & { how?: string | null; step?: string | null; day?: string | null; edge?: string | null; whole?: boolean | null };
+type Seen = Pick<Gate, "rule" | "state"> & { sure?: boolean | null; how?: string | null; step?: string | null; day?: string | null; edge?: string | null; whole?: boolean | null };
 const short = (d: string, whole?: boolean | null) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", whole ? { month: "short", year: "numeric", timeZone: "UTC" } : { month: "short", day: "numeric", timeZone: "UTC" });
+/** A window from a year gone by says when the next one may come, not when it will. */
+const OLD = (g: Seen & { basis?: string; reason?: string }) => (`${g.rule} ${g.basis ?? g.reason ?? ""}`.match(/\b20\d\d\b/g) ?? []).some((y) => y < g.day!.slice(0, 4));
 /** What a busy person needs to know in three words. */
 export function standing(gates: Seen[], today: string): Standing {
   const lane = laneFor(gates), no = gates.filter((g) => g.state === "fail");
   if (lane === "blocked") return no.every((g) => g.how === "invited" || /invit|did not ask|unsolicited/i.test(g.rule)) ? { text: "Invitation only", tone: "", key: "intro", day: null } : { text: "Not a fit", tone: "red", key: "no", day: null };
   if (lane === "provisional") return { text: gates.length ? "Ask them first" : "No rules published", tone: "", key: "ask", day: null };
   const next = gates.filter((g) => g.day && g.day >= today).sort((a, b) => a.day!.localeCompare(b.day!))[0];
-  return next ? { text: `${next.edge === "opens" ? "Opens" : "Due"} ${short(next.day!, next.whole)}`, tone: "green", key: "dated", day: next.day! } : gates.some((g) => g.step === LETTER) ? { text: "Write to them", tone: "green", key: "go", day: null } : wayIn(gates) ? { text: "Good to go", tone: "green", key: "go", day: null } : { text: "Find the way in", tone: "", key: "ask", day: null };
+  return next ? { text: `${next.edge === "news" ? "News due" : next.edge === "opens" ? (next.sure === false && OLD(next) ? "May open" : "Opens") : "Due"} ${short(next.day!, next.whole)}`, tone: "green", key: "dated", day: next.day! } : gates.some((g) => g.step === LETTER) ? { text: "Write to them", tone: "green", key: "go", day: null } : wayIn(gates) ? { text: "Good to go", tone: "green", key: "go", day: null } : { text: "Find the way in", tone: "", key: "ask", day: null };
 }

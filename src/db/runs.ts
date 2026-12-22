@@ -32,11 +32,13 @@ const urls = (xs: Fact[]) => [...new Set(xs.map((x) => x.url))].slice(0, 6);
 const decides = (g: Cand["gates"][number], facts: Fact[]) => facts.find((f) => g.facts.includes(f.id))?.url ?? null;
 export async function putGate(q: Db, org: string, name: string, g: Cand["gates"][number], facts: Fact[] = []) {
   const id = `${org}/gate/${slug(g.rule).slice(0, 80)}`;
-  await q.query("insert into gate(id,org_id,rule,state,origin,basis,cell,how,day,edge,whole,step,src) values($1,$2,$3,$4,'research',$5,'Research round',$6,$7,$8,$9,$10,$11) on conflict(id) do update set state=excluded.state,basis=excluded.basis,how=excluded.how,day=excluded.day,edge=excluded.edge,whole=excluded.whole,step=excluded.step,src=excluded.src,checked_at=now() where gate.origin='research'", [id, org, g.rule, g.state, g.reason, g.how ?? null, g.day ?? null, g.edge ?? null, g.whole ?? false, g.step ?? null, decides(g, facts)]);
+  await q.query("insert into gate(id,org_id,rule,state,origin,basis,cell,how,day,edge,whole,step,src,sure) values($1,$2,$3,$4,'research',$5,'Research round',$6,$7,$8,$9,$10,$11,$12) on conflict(id) do update set state=excluded.state,basis=excluded.basis,how=excluded.how,day=excluded.day,edge=excluded.edge,whole=excluded.whole,step=excluded.step,src=excluded.src,sure=excluded.sure,checked_at=now() where gate.origin='research'", [id, org, g.rule, g.state, g.reason, g.how ?? null, g.day ?? null, g.edge ?? null, g.whole ?? false, g.step ?? null, decides(g, facts), g.sure ?? null]);
   if (g.state === "unresolved") await q.query("insert into question(id,org_id,kind,target,text,why) values($1,$2,'gate',$3,$4,$5) on conflict do nothing", [`q/${id}`, org, id, g.step || `Can RSF confirm: ${g.rule}?`, g.reason || `${name} is waiting on this.`]);
 }
 export async function putPeople(q: Db, org: string, c: Pick<Cand, "facts" | "dossier">) {
   const chief = c.dossier?.person, contacts = c.facts.filter((f) => f.kind === "contact").sort((a, b) => Number(b.data.name === chief?.name) - Number(a.data.name === chief?.name)); let n = 0;
+  // Somebody research once listed here by mistake goes when this round no longer finds them.
+  await q.query("delete from person where org_id=$1 and origin='research' and not (name = any($2::text[]))", [org, contacts.map((x) => x.data.name!)]);
   for (const p of contacts.filter((x, i) => contacts.findIndex((y) => y.data.name === x.data.name) === i).slice(0, 4)) await q.query("insert into person(id,org_id,name,title,channel,why,url,cell,ord,origin) values($1,$2,$3,$4,$5,$6,$7,'Research round',$8,'research') on conflict do nothing", [`${org}/person/${slug(p.data.name!)}`, org, p.data.name, p.data.title, p.data.email ?? p.data.phone ?? null, p.data.name === chief?.name ? plain(chief!.why) : p.text, p.url, n++]);
 }
 /** The ties research traced, drawn beside the ones people reported. Each round replaces its own. */
@@ -55,7 +57,7 @@ async function fill(q: Db, r: Run) {
   for (const c of r.cands.filter((x) => x.org)) {
     const org = c.org!, o = (await one<{ name: string }>("select name from org where id=$1 and cohort='institution' and merged_into is null", [org]))[0]; if (!o) continue;
     for (const g of c.gates.filter((x) => x.id)) {
-      const { affectedRows } = await q.query("update gate set state=$2,origin='research',basis=$3,cell='Research round',how=$4,day=$5,edge=$6,whole=$7,step=$8,src=$9,checked_at=now() where id=$1 and origin<>'staff' and (state='unresolved' or origin='research')", [g.id, g.state, g.reason, g.how ?? null, g.day ?? null, g.edge ?? null, g.whole ?? false, g.step ?? null, decides(g, c.facts)]); if (!affectedRows) continue;
+      const { affectedRows } = await q.query("update gate set state=$2,origin='research',basis=$3,cell='Research round',how=$4,day=$5,edge=$6,whole=$7,step=$8,src=$9,sure=$10,checked_at=now() where id=$1 and origin<>'staff' and (state='unresolved' or origin='research')", [g.id, g.state, g.reason, g.how ?? null, g.day ?? null, g.edge ?? null, g.whole ?? false, g.step ?? null, decides(g, c.facts), g.sure ?? null]); if (!affectedRows) continue;
       if (g.state === "unresolved") { sum.open++; if (g.step) await q.query("update question set text=$2 where target=$1 and status='open'", [g.id, g.step]); }
       else { sum.rules++; await q.query("update question set status='answered',answer=$2,answered_by=$3,visibility='internal',answered_at=now() where target=$1 and status='open'", [g.id, JSON.stringify({ result: g.state, evidence: `${g.reason}${g.step ? ` ${g.step}` : ""}` }), RESEARCH]); }
     }

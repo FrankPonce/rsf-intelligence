@@ -67,13 +67,14 @@ const INTRO = /\b(introduc\w*|invit(e|ed|ation)|nominat\w*)\b/i;
 export function nextMove(gates: Seen[], today: string): Move {
   const pick = (m: Omit<Move, "why" | "rule">, g?: Seen): Move => ({ ...m, why: g ? said(g) : "", rule: g?.rule ?? null });
   const st = standing(gates, today), open = gates.find((g) => g.state === "unresolved"), no = gates.filter((g) => g.state === "fail"), date = gates.filter((g) => g.day && g.day >= today).sort((a, b) => a.day!.localeCompare(b.day!))[0];
-  const ask = open && (/^ask rsf's staff\.?$/i.test(open.step ?? "") || !open.step ? `Ask RSF's staff: ${end(open.rule)}` : end(open.step)), left = ask ?? null, when = date ? ` ${date.edge === "opens" ? `Look again ${date.whole ? "in" : "on"}` : "The deadline is"} ${full(date.day!, date.whole)}.` : "";
+  const ask = open && (/^ask rsf's staff\.?$/i.test(open.step ?? "") || !open.step ? `Ask RSF's staff: ${end(open.rule)}` : end(open.step)), left = ask ?? null, when = date ? ` ${date.edge !== "closes" ? `Look again ${date.whole ? "in" : "on"}` : "The deadline is"} ${full(date.day!, date.whole)}.` : "";
   if (st.key === "no") return pick({ kind: "stop", verb: "Leave it", text: "Do not spend time here now.", left: null }, no.find((g) => g.how !== "invited") ?? no[0]);
   // By invitation: the date only matters once somebody has opened the door.
   const door = no[0] ?? gates.find((g) => g.state === "pass" && g.how === "step" && (INTRO.test(g.step ?? "") || (/\binvit/i.test(g.rule) && !/^(check|review)\b/i.test(g.step ?? "")))) ?? (open && INTRO.test(open.step ?? "") ? open : undefined);
   if (door) return pick({ kind: "intro", verb: "Ask for an introduction", text: end(door.step || "Find someone who knows them, and ask to be introduced") + when, left: door === open ? null : left }, door);
   if (open) return pick({ kind: "confirm", verb: "Confirm RSF qualifies", text: left! + when, left: null }, open);
   const look = gates.find((g) => g.step === UNREAD); if (look) return pick({ kind: "confirm", verb: "Find out how they take requests", text: UNREAD, left: null }, look);
+  if (date?.edge === "news") return pick({ kind: "revisit", verb: `Come back ${date.whole ? "in" : "on"} ${full(date.day!, date.whole)}`, text: "They say more about the next round then. No opening date is published yet.", left: null }, date);
   if (date?.edge === "opens") return pick({ kind: "revisit", verb: `Come back ${date.whole ? "in" : "on"} ${full(date.day!, date.whole)}`, text: "Applications are not open yet. Get the request ready before then.", left: null }, date);
   const letter = gates.find((g) => g.step === LETTER); if (letter && !date) return pick({ kind: "write", verb: "Write to them", text: LETTER, left: null }, letter);
   // "Apply" needs a published way in. Meeting every rule on file is not the same as knowing how to ask.

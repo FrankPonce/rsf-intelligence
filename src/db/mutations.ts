@@ -108,28 +108,28 @@ export async function updateAction(id: string, b: { owner?: string; due?: string
   return { ok: true };
 }
 
-export type DraftRow = { id: string; org_id: string; format: Format; audience: "internal" | "external"; revision: number; sections: Section[]; missing: string[] };
+export type DraftRow = { id: string; org_id: string; format: Format; audience: "internal" | "external"; revision: number; sections: Section[]; missing: string[]; pin?: string | null };
 export async function getDraft(orgId: string, format: Format) {
   const q = await db();
   return (await q.query<DraftRow>("select * from draft where id=$1", [`${orgId}/${format}`])).rows[0] ?? null;
 }
 
 async function storeDraft(q: Awaited<ReturnType<typeof db>>, d: DraftRow) {
-  await q.query(`insert into draft(id,org_id,format,audience,revision,sections,missing) values($1,$2,$3,$4,$5,$6,$7)
-    on conflict(id) do update set revision=excluded.revision, sections=excluded.sections, missing=excluded.missing, updated_at=now()`, [d.id, d.org_id, d.format, d.audience, d.revision, JSON.stringify(d.sections), JSON.stringify(d.missing)]);
+  await q.query(`insert into draft(id,org_id,format,audience,revision,sections,missing,pin) values($1,$2,$3,$4,$5,$6,$7,$8)
+    on conflict(id) do update set revision=excluded.revision, sections=excluded.sections, missing=excluded.missing, pin=excluded.pin, updated_at=now()`, [d.id, d.org_id, d.format, d.audience, d.revision, JSON.stringify(d.sections), JSON.stringify(d.missing), d.pin ?? null]);
   await q.query("insert into draft_revision(draft_id,revision,sections,actor) values($1,$2,$3,$4)", [d.id, d.revision, JSON.stringify(d.sections), ACTOR]);
 }
 
-const made = async (p: Prospect, format: Format) => compose(p, format, ACTOR, format === "one-pager" || format === "deck" ? await (await import("./proposal")).offerFor(p) : undefined);
+const made = async (p: Prospect, format: Format) => compose(p, format, ACTOR, format === "one-pager" || format === "deck" ? await (await import("./proposal")).offerFor(p) : undefined, format === "brief" ? await (await import("./pins")).pinFor(p) : null);
 export async function buildDraft(orgId: string, format: Format) {
   const f = FORMATS.find((x) => x.key === format);
   if (!f) throw new Refused("Unknown draft type.");
   const p = await prospect(orgId);
   if (f.audience === "external" && p.action?.status === "suppressed") throw new Refused(`Staff said ${p.name} does not want a follow-up, so outreach drafts are off.`, 403);
   const prev = await getDraft(orgId, format), next = await made(p, format), sections = mergeSections(prev?.sections ?? null, next.sections);
-  const missing = stillMissing(sections, next.missing);
-  if (prev && JSON.stringify([prev.sections, prev.missing]) === JSON.stringify([sections, missing])) return prev;
-  const d: DraftRow = { id: `${orgId}/${format}`, org_id: orgId, format, audience: f.audience, revision: (prev?.revision ?? 0) + 1, sections, missing };
+  const missing = stillMissing(sections, next.missing), pin = (await (await import("./pins")).pinFor(p))?.version ?? null;
+  if (prev && JSON.stringify([prev.sections, prev.missing, prev.pin ?? null]) === JSON.stringify([sections, missing, pin])) return prev;
+  const d: DraftRow = { id: `${orgId}/${format}`, org_id: orgId, format, audience: f.audience, revision: (prev?.revision ?? 0) + 1, sections, missing, pin };
   await tx((q) => storeDraft(q, d));
   return d;
 }

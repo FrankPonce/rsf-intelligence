@@ -43,7 +43,7 @@ export const getProspects = cache(async (): Promise<Prospect[]> => {
     (select json_build_object('excerpt',x.excerpt,'revision',x.revision,'by',x.by_name) from clearance x where x.claim_id=c.id order by x.id desc limit 1) cleared
     from claim c join source s on s.id=c.source_id where c.current order by c.id`);
   const ratings = await all<{ org_id: string; criterion: string; value: Rating }>("select org_id,criterion,value from rating where current");
-  const gates = await all<Gate & { org_id: string }>("select id,org_id,rule,state,basis,cell,origin,how,to_char(day,'YYYY-MM-DD') as day,edge,whole,step,src,to_char(checked_at,'YYYY-MM-DD') as checked from gate order by id");
+  const gates = await all<Gate & { org_id: string }>("select id,org_id,rule,state,basis,cell,origin,how,to_char(day,'YYYY-MM-DD') as day,edge,whole,sure,step,src,to_char(checked_at,'YYYY-MM-DD') as checked from gate order by id");
   const amounts = await all<Amount & { org_id: string; cell: string }>("select * from amount order by id");
   const photos = new Map((await getPhotos()).map((x) => [x.person_id, x])), people = (await all<Person>("select * from person order by org_id,ord")).map((x) => ({ ...x, photo: photos.get(x.id) ?? null })), awards = await getAwards();
   const edges = await all<Edge>("select * from edge order by org_id,step");

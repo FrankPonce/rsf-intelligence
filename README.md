@@ -67,21 +67,22 @@ qualifies, looks for someone RSF already knows there, and opens on a finished em
 
 ## 🔢 In numbers
 
-From the research run of 22 December 2026:
+From the research run of 23 December 2026:
 
 | | |
 |---:|---|
 | **18,058** | California grantmakers looked at |
 | **15,435** | tax returns read, to see who already pays for work like RSF's |
 | **616** | of them give in Santa Cruz or Monterey County |
-| **74** | funders investigated one by one, over 1,620 web pages |
+| **74** | funders investigated one by one, over 1,901 web pages |
 | **674** | AI claims thrown out by code because the page did not back them up |
 | **142 of 167** | open eligibility rules settled or given a next step. 25 still need a person to ask |
-| **13** | funders with a way in: 5 that know RSF, 8 one step away |
-| **155 → 43** | ideas tested, and ideas that survived |
-| **162** | reasons to call, from anniversaries to things a director says they enjoy |
+| **13** | funders with a way in: 9 that know RSF, 4 one step away |
+| **139 → 41** | ideas tested, and ideas that survived. One of them is a funding request with its own version for 17 funders |
+| **220 → 84 → 12** | local news stories read, developments the papers really describe, and openings kept |
+| **160** | reasons to call, from anniversaries to things a director says they enjoy |
 | **51** | individual donors kept, out of about 520 households looked at |
-| **175** | automated tests |
+| **204** | automated tests |
 
 <sub>An earlier run, compared with the hand-made workbook: [docs/benchmark.md](docs/benchmark.md). Nobody at a funder has confirmed these results.</sub>
 
@@ -95,7 +96,8 @@ From the research run of 22 December 2026:
 | 🏠&nbsp;**Today,&nbsp;Calendar** | The next conversation, the best idea right now, open questions and grant windows |
 | 💡&nbsp;**Ideas** | What RSF could do for each funder, scored from 0 to 100, with the person to contact, the first step and a first message |
 | 🎉&nbsp;**Reasons&nbsp;to&nbsp;call** | Anniversaries, what a named person says they enjoy, what is new, their own events, and what they already pay for. Each links to its source |
-| ⛳&nbsp;**What&nbsp;events&nbsp;earn** | What a golf day, gala, fishing trip or run really kept, from the tax returns of groups nearby |
+| 📰&nbsp;**Happening&nbsp;nearby** | Openings in the local news: a new field, a growing company, a group looking for partners. What RSF could add comes first, who might pay comes last |
+| ⛳&nbsp;**Local&nbsp;events** | What golf days, galas and runs nearby really kept over the years, with their venues, sponsors and ways to take part |
 | 🗺️&nbsp;**Explore** | Every prospect on a terrain map, a network of introductions, or a list, with a file on each |
 | ✨&nbsp;**New&nbsp;finds** | Funders the app found, read up on and ranked by itself. You add or pass on each one |
 | 💛&nbsp;**Individual&nbsp;donors** | People and family foundations that already give nearby: what they gave, to whom, how to reach them, and a score that shows its reasons |
@@ -121,7 +123,8 @@ Everything is public except RSF's own workbook. Each fact keeps a link to the pa
 | **Sponsor and donor pages** of similar local groups | Companies and households that already support youth, school and sport work |
 | **RSF's public site** | Programs, partners, sponsors and people, which is where every warm link starts |
 | **Four local papers** | Named gifts, events and news about people who give |
-| **Ten more newsrooms and trade papers** | News about funders and their leaders: new roles, awards, events, anniversaries |
+| **Ten more newsrooms and trade papers** | News about funders and their leaders, and what is being built, opened or started nearby |
+| **Event pages** of local groups | Venue, date, sponsors and how to take part |
 | **Wikidata** | Founding years, for anniversaries |
 | **ProPublica** | Nonprofit filings and similar groups |
 | **Grants.gov, California Grants Portal** | Federal and state grants |
@@ -147,6 +150,7 @@ flowchart LR
   L --> A["Audit the leaders"]
   A --> I["Find a reason and test ideas"]
   I --> G["Find people who give"]
+  N["Local news and events"] --> I
   G --> P["Plans, emails and course files"]
   P --> H{"A person decides"}
 ```
@@ -162,6 +166,10 @@ flowchart LR
   hours of work do not support. A different AI model then tries to prove each survivor wrong.
 - **It finds people who give, too.** Only from giving they made public: family foundations, donor lists, event sponsors and named
   gifts in local news. It keeps no home address, wealth or family details, and each gift links to its page.
+- **Some ideas start from the news.** It reads local stories for something that is really happening, asks what RSF could add, and only then
+  looks for who might pay.
+- **Each ask is judged by its own rules.** Money, a first meeting, donated goods, joining a program and running an event need different things.
+- **One idea, one version.** An email, its proposal and its brief are tied to the same version of the same idea.
 - **Events are compared with real ones.** What a golf day or a dinner keeps comes from the tax returns of groups nearby.
 - **A score is an order, not a chance.** Each idea shows three: what it could be worth, how ready RSF is, and how much is known.
 - **People stay in charge.** Research never changes a rating, the shortlist order, or anything a person wrote.

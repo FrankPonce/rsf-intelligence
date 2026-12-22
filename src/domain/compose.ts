@@ -15,7 +15,7 @@ type Gen = { key: string; heading: string; body: string; missing?: string; claim
  * Builds a draft from recorded facts only. A gap is reported as missing, never filled in.
  * Outside drafts can only see wording that someone cleared.
  */
-export function compose(p: Prospect, format: Format, actor: string, offer?: { who: string; plan: string; past: string[]; cost: string }): { sections: Gen[]; missing: string[] } {
+export function compose(p: Prospect, format: Format, actor: string, offer?: { who: string; plan: string; past: string[]; cost: string }, pin?: { title: string; what: string } | null): { sections: Gen[]; missing: string[] } {
   const audience = FORMATS.find((f) => f.key === format)!.audience;
   const usable = claimsFor(audience, p.claims), person = p.people[0], a = p.action;
   const get = (...fields: string[]) => usable.filter((c) => fields.includes(c.field ?? c.id.split("/").pop()!));
@@ -34,6 +34,7 @@ export function compose(p: Prospect, format: Format, actor: string, offer?: { wh
   } else {
     const open = p.questions.filter((q) => q.status === "open"), hist = p.offers;
     out.push(
+      ...(pin ? [{ key: "idea", heading: "The idea in the email and the proposal", body: `${pin.title}. ${pin.what}` }] : []),
       { key: "goal", heading: "Goal of the conversation", body: [a?.text, a?.ask].filter(Boolean).join("\n"), missing: a ? undefined : "No next step recorded." },
       { key: "who", heading: "Who to talk to", body: p.people.map((x) => `${x.name}, ${x.title}. ${x.why}${x.channel ? ` (${x.channel})` : ""}`).join("\n"), missing: p.people.length ? undefined : "No named contact has been verified." },
       { key: "route", heading: "Route in", body: p.edges.map((e) => `${e.from_node} ${e.verb} ${e.to_node} (${EDGE_LABEL[e.state] ?? e.state})`).join("\n") || "No existing link. This would be direct outreach." },

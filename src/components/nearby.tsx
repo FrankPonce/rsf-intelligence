@@ -1,0 +1,30 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { Building2, GraduationCap, Handshake, HandCoins, Trees, UserPlus, type LucideIcon } from "lucide-react";
+import type { Ideas } from "@/db/ideas";
+import { DOORS, MARKS, total, type Door, type Mark } from "@/domain/nearby";
+import { day } from "@/domain/format";
+
+type Near = NonNullable<Ideas["nearby"]>;
+const ICON: Record<Door, LucideIcon> = { place: Trees, company: Building2, school: GraduationCap, money: HandCoins, partner: Handshake, leader: UserPlus };
+const usd = (n: number) => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US"), site = (u: string) => { try { return new URL(u).hostname.replace("www.", ""); } catch { return u; } };
+const Out = ({ url, children }: { url: string; children?: React.ReactNode }) => <a className="small mute" href={url} target="_blank" rel="noreferrer">{children ?? site(url)}</a>;
+
+/** What is going on here, from the local papers, and what RSF could do about it. The news comes first and the money last. */
+export function Happening({ n }: { n: Near }) {
+  return <div className="whys"><p className="intro">From the local papers this year. Each one starts with something that is really happening, then what RSF could add, then who might pay.</p><div className="nears">{n.chances.map((c) => { const I = ICON[c.kind]; return <article key={c.id} className="near"><header><i><I size={24} aria-hidden /></i><div><p className="small mute">{DOORS[c.kind]}, {c.where || "nearby"}</p><h3>{c.title}</h3></div></header>
+    <p>{c.text}</p><blockquote>“{c.quote}” <Out url={c.url}>{site(c.url)}, {day(c.day)}</Out></blockquote>
+    <dl><dt>What RSF could add</dt><dd>{c.add} {c.helps}</dd><dt>Ask first</dt><dd>{c.ask}{c.person && <span className="mute"> The paper names {c.person.name}, {c.person.title}.</span>}{c.site && <> <Out url={c.site} /></>}</dd>{c.tie && <><dt>RSF knows them</dt><dd>{c.tie}</dd></>}{!!c.payers.length && <><dt>Who might pay later</dt><dd>{c.payers.map((p) => <span key={p.name} className="pay"><Link href={p.link}>{p.name}</Link>. {p.why}</span>)}</dd></>}<dt>What could stop it</dt><dd>{c.doubt}</dd></dl>
+    <footer className="small mute" title={(Object.keys(MARKS) as Mark[]).map((k) => `${MARKS[k]}: ${c.marks[k]} of 2`).join("\n")}>{total(c.marks)} of 10 from a second opinion. {c.hours[0]} to {c.hours[1]} hours until there is an answer.</footer></article>; })}</div>
+    {!!n.passed.length && <details className="fold"><summary>Looked at and left out ({n.passed.length})</summary><ul className="bul small">{n.passed.map((p) => <li key={p.url + p.title}><b>{p.title}</b> ({p.org}). {p.why} <Out url={p.url} /></li>)}</ul></details>}</div>;
+}
+
+/** The events themselves: how they did over the years, who pays for them and how to take part. */
+export function Local({ n }: { n: Near }) {
+  const [q, setQ] = useState(""), read = n.gatherings.filter((g) => !q || `${g.name} ${g.org} ${g.type} ${g.venue} ${g.sponsors.join(" ")}`.toLowerCase().includes(q.toLowerCase()));
+  return <><h2>Events that already run here</h2><input className="inp" type="search" placeholder="Find an event, a group or a sponsor" aria-label="Find an event, a group or a sponsor" value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="routine">{read.map((g) => { const y = g.years[0]; return <details key={g.org + g.name}><summary><strong>{g.name}</strong><span className="mute">{g.org}{g.venue && `, ${g.venue}`}</span><b>{usd(y.took - y.cost)}</b></summary>
+      <ul>{g.years.map((z) => <li key={z.year}>{z.year}: took in {usd(z.took)}, kept {usd(z.took - z.cost)} <Out url={z.url} /></li>)}{g.when && <li>When: {g.when}</li>}{g.contact && <li>Who runs it: {g.contact.name}, {g.contact.title}</li>}{g.ways.map((w) => <li key={w.quote} title={`“${w.quote}”`}>Way to take part: {w.text} <Out url={w.url} /></li>)}{!!g.sponsors.length && <li>Sponsors: {g.sponsors.join(", ")}</li>}{g.page && <li><Out url={g.page}>The event page</Out></li>}</ul></details>; })}</div>{!read.length && <p>Nothing by that name.</p>}
+    {!!n.backers.length && <><h2>Who sponsors events here</h2><p>Companies thanked by more than one event, or already tied to RSF.</p><ul className="bul">{n.backers.map((b) => <li key={b.name}><b>{b.name}</b>. {b.events.join("; ")}.{b.tie && <span className="mute"> {b.tie}</span>}</li>)}</ul></>}</>;
+}

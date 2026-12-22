@@ -1,2 +1,2 @@
-import { Contacts } from "@/components/contacts"; import { DATASET } from "@/db/client"; import { getProspects } from "@/db/queries";
-export default async function Page() { return <Contacts ps={await getProspects()} online={DATASET !== "demo" && !process.env.RSF_HOSTED} />; }
+import { Contacts } from "@/components/contacts"; import { DATASET } from "@/db/client"; import { getMarks } from "@/db/intel"; import { getProspects } from "@/db/queries";
+export default async function Page({ searchParams }: { searchParams: Promise<{ who?: string }> }) { return <Contacts ps={await getProspects()} marks={await getMarks()} first={(await searchParams).who} online={DATASET !== "demo" && !process.env.RSF_HOSTED} />; }

@@ -3,12 +3,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Copy, Download, Mail, Play } from "lucide-react";
 import type { Ready } from "@/db/letters";
+import type { Mark } from "@/db/intel";
+import { Pitch } from "./reasons";
 import { fileHref, rememberName, type Made } from "./form";
 import { sizeLabel } from "@/domain/door";
 import { Face, Next, send, useSend } from "./ui";
 
 const DONE = "rsf-contacted";
-export function Start({ list, first, ai, hosted }: { list: Ready[]; first?: string; ai: boolean; hosted: boolean }) {
+export function Start({ list, first, ai, hosted, marks }: { marks: Record<string, Mark>; list: Ready[]; first?: string; ai: boolean; hosted: boolean }) {
   const [id, setId] = useState(first ?? list[0]?.p.id), [done, setDone] = useState<string[]>([]), all = useSend(), x = list.find((r) => r.p.id === id) ?? list[0], n = list.filter((r) => r.letter).length;
   useEffect(() => { try { setDone(JSON.parse(localStorage.getItem(DONE) ?? "[]")); } catch {} }, []);
   const mark = (o: string) => setDone((d) => { const next = [...new Set([...d, o])]; try { localStorage.setItem(DONE, JSON.stringify(next)); } catch {} return next; });
@@ -19,7 +21,7 @@ export function Start({ list, first, ai, hosted }: { list: Ready[]; first?: stri
     <div className="row"><Link className="btn red" href="/present"><Play size={17} aria-hidden />Watch the presentation</Link><button className="btn" disabled={all.busy} onClick={() => all.run(deck)}><Download size={17} aria-hidden />Slides as PDF</button>{!hosted && <button className="btn" disabled={all.busy} onClick={() => all.run(async () => { for (const r of list) await send("POST", `letters/${r.p.id}`, {}); return "All written."; })}>{all.busy ? "Working" : n ? "Write all again" : "Write them all"}</button>}</div>{all.status}</header>
     <div className="desk trio"><section className="panel"><h2>Who to contact</h2><div className="stack" style={{ gap: 8, marginTop: 12 }}>{list.map((r) => <button key={r.p.id} className="pcard" aria-pressed={r.p.id === x.p.id} onClick={() => setId(r.p.id)}><Person r={r} /><span><strong>{r.letter?.to_name ?? (r.letter ? "Grants office" : r.p.people[0]?.name ?? r.p.name)}</strong><br /><span className="small mute">{r.p.name}</span></span>{done.includes(r.p.id) ? <span className="tick" title="You opened or copied this one"><Check size={15} aria-label="Opened" /></span> : <span className="n">{r.p.rank}</span>}</button>)}</div></section>
       <Letter key={x.p.id + (x.letter?.body ?? "") + (x.letter?.subject ?? "")} x={x} ai={ai} hosted={hosted} onUse={() => mark(x.p.id)} />
-      <Side x={x} hosted={hosted} /></div></div>;
+      <Side x={x} hosted={hosted} m={marks[x.p.id]} /></div></div>;
 }
 const Person = ({ r, big }: { r: Ready; big?: boolean }) => { const who = r.p.people.find((y) => y.name === r.letter?.to_name); return who ? <Face x={who} big={big} /> : <Face x={{ id: "", name: r.letter?.to_name ?? r.p.name }} big={big} />; };
 /** Saves a finished file straight away, so one press is enough. */
@@ -37,10 +39,11 @@ function Letter({ x: { p, letter: l, old }, ai, hosted, onUse }: { x: Ready; ai:
     <div className="row acts"><a className="btn dark" href={`mailto:${encodeURIComponent(to).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`} onClick={onUse}><Mail size={17} aria-hidden />Open in my email</a><button className="btn" onClick={copy}><Copy size={16} aria-hidden />{copied ? "Copied" : "Copy"}</button>{!hosted && again}</div>
     {!hosted && dirty && <form className="row who" onSubmit={(e) => { e.preventDefault(); const by = String(new FormData(e.currentTarget).get("by")); rememberName(by); run(async () => { await send("PUT", `letters/${p.id}`, { to_email: to, subject, body, by }); return "Saved."; }); }}><label className="small">Your name<input name="by" required /></label><button className="btn" disabled={busy}>Save changes</button></form>}{status}</article>;
 }
-function Side({ x, hosted }: { x: Ready; hosted: boolean }) {
+function Side({ x, hosted, m }: { x: Ready; hosted: boolean; m?: Mark }) {
   const { p, letter: l, checks } = x, { busy, run, status } = useSend(), who = p.people.find((y) => y.name === l?.to_name);
   return <section className="panel stack"><div className="row" style={{ flexWrap: "nowrap", alignItems: "center" }}><Person r={x} big /><div><h2>{l?.to_name ?? p.name}</h2><p className="small mute">{who?.title ?? l?.to_role ?? ""}</p></div></div>
     <Next m={p.move} />
+    {m && <div><h3>What to talk about</h3><Pitch m={m} who={l?.to_name ?? undefined} max={1} /></div>}
     {l?.why && <div><h3>Why them</h3><p>{l.why}</p></div>}
     <dl className="facts"><div><dt>What it could support</dt><dd>{p.need}</dd></div><div><dt>{sizeLabel(p.size.basis)}</dt><dd>{p.size.text}</dd></div></dl>
     {!!checks.length && <div><h3>Know before you send</h3><ul className="bul small">{checks.map((c) => <li key={c}>{c}</li>)}</ul></div>}

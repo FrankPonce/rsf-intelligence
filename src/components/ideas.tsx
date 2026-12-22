@@ -4,13 +4,12 @@ import { useState } from "react";
 import { Copy, Mail } from "lucide-react";
 import type { Idea, Ideas as Data } from "@/db/ideas";
 import { SIGNALS } from "@/domain/signals";
-import { Reasons, SignalIcon } from "./reasons";
+import { Reasons, Score, SignalIcon } from "./reasons";
 import { Head } from "./ui";
 
 const usd = (n: number) => "$" + n.toLocaleString("en-US"), site = (u: string) => { try { return new URL(u).hostname.replace("www.", ""); } catch { return u; } };
 const IS = { met: "True today", if: "True once it happens", unknown: "Nobody knows yet", no: "In the way" } as const;
 const live = (o: Idea) => o.openings.filter((x) => x.verdict !== "drop"), hours = ([a, b]: [number, number]) => `${a} to ${b} hours`;
-const Score = ({ n }: { n: number }) => <b className="score" style={{ "--n": `${n}%` } as React.CSSProperties} title="What to look at first, out of 100. Not a chance of getting the money."><span>{n}</span></b>;
 
 /** What RSF could do, best first. Each one was researched, argued against and scored before it got here. */
 export function Ideas({ d, first }: { d: Data | null; first?: string }) {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Bike, Bird, BookOpen, CakeSlice, CalendarHeart, ChessKnight, CookingPot, Fish, Footprints, Gift, HandHeart, Heart, LandPlot, Lightbulb, Medal, Megaphone, Mountain, Music, Palette, PawPrint, Plane, Sailboat, Scale, Trophy, UserPlus, Volleyball, Waves, type LucideIcon } from "lucide-react";
 import type { Ideas, Reason } from "@/db/ideas";
+import type { Mark } from "@/db/intel";
 import { milestone, topics, type SignalKind, type Topic } from "@/domain/signals";
 
 const KIND: Record<SignalKind, LucideIcon> = { milestone: CakeSlice, interest: Heart, "took part": Medal, change: Megaphone, event: CalendarHeart, gives: Gift };
@@ -21,7 +22,7 @@ function Birthday({ s }: { s: Reason }) {
 function Someone({ name, xs }: { name: string; xs: Reason[] }) {
   const all = topics(xs.map((s) => s.text).join(" ")), Lead = all[0] ? TOPIC[all[0].key] : KIND[xs[0].kind];
   return <article className="someone"><header><i><Lead size={26} aria-hidden /></i><div><h3>{name}</h3><p className="small mute">{xs[0].title ? `${xs[0].title}, ` : ""}{xs[0].funder}</p></div></header>
-    {!!all.length && <ul className="likes">{all.map((t) => { const I = TOPIC[t.key]; return <li key={t.key}><I size={16} aria-hidden />{t.label}</li>; })}</ul>}
+    <Likes text={xs.map((s) => s.text).join(" ")} />
     {xs.map((s) => <p key={s.id} title={s.quote ? `“${s.quote}”` : undefined}>{s.text}{!s.stated && s.kind === "took part" && <span className="mute"> Seen once, so it may not be a hobby.</span>}</p>)}
     <footer><Use xs={xs} /><Src s={xs[0]} /></footer></article>;
 }
@@ -40,4 +41,15 @@ export function Reasons({ d }: { d: Ideas }) {
         : k === "who" ? <div className="folks">{people.map(([n, v]) => <Someone key={n} name={v[0].person ?? v[0].funder} xs={v} />)}</div>
         : k === "news" ? <ul className="news">{xs.map((s) => <News key={s.id + s.funder} s={s} />)}</ul>
         : <div className="routine">{group(xs, (s) => s.funder).sort((a, b) => b[1].length - a[1].length).map(([n, v]) => <Routine key={n} name={n} xs={v} />)}</div>}</section>)}</div>;
+}
+
+export const Score = ({ n }: { n: number }) => <b className="score" style={{ "--n": `${n}%` } as React.CSSProperties} title="What to look at first, out of 100. Not a chance of getting the money."><span>{n}</span></b>;
+export const Likes = ({ text }: { text: string }) => { const all = topics(text); return all.length ? <ul className="likes">{all.map((t) => { const I = TOPIC[t.key]; return <li key={t.key}><I size={16} aria-hidden />{t.label}</li>; })}</ul> : null; };
+/** The best idea for this funder and why to call now, wherever the funder or the person shows up. Name a person and theirs come first. */
+export function Pitch({ m, who, max = 2 }: { m?: Mark; who?: string; max?: number }) {
+  if (!m) return null; const theirs = (o: Mark["offers"][number]) => Number(!!who && o.to.startsWith(who + ",")), offers = [...m.offers].sort((a, b) => theirs(b) - theirs(a) || b.points - a.points).slice(0, max), reasons = m.reasons.filter((r) => !who || !r.person || r.person === who).sort((a, b) => Number(b.person === who) - Number(a.person === who)).slice(0, who ? 4 : 2);
+  if (!offers.length && !reasons.length) return null;
+  return <div className="pitch">{reasons.map((r) => <p key={r.id} className="why"><i><SignalIcon kind={r.kind} size={18} /></i><span>{r.text} <a className="small mute" href={r.url} target="_blank" rel="noreferrer" title={r.quote ? `“${r.quote}”` : undefined}>{site(r.url)}</a></span></p>)}
+    {who && <Likes text={reasons.filter((r) => r.person === who).map((r) => r.text).join(" ")} />}
+    {offers.map((o) => <Link key={o.id} className="offer" href={`/ideas?i=${encodeURIComponent(o.id)}`}><Score n={o.points} /><span><strong>{o.title}</strong><span className="small mute">{theirs(o) ? "Idea to bring to them" : o.to ? `Idea. Talk to ${o.to}` : "Idea. No name to write to yet"}</span></span></Link>)}</div>;
 }

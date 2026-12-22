@@ -1,13 +1,15 @@
 "use client";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BriefcaseBusiness, CalendarDays, Landmark, List, MapPin, Share2, Sparkles, UserRound } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, Landmark, Lightbulb, List, MapPin, Share2, Sparkles, UserRound } from "lucide-react";
 import type { Prospect } from "@/db/queries";
 import type { Find } from "@/db/intel";
 import { Dossier } from "./dossier";
 import { FindPanel, FindWait } from "./find";
 import { Network } from "./network";
+import { SignalIcon } from "./reasons";
 import { Head, KindIcon, Lane, Rate, Warm } from "./ui";
 const MapView = dynamic(() => import("./map"), { ssr: false, loading: () => <p style={{ padding: 20 }}>Loading map</p> });
 
@@ -17,7 +19,7 @@ const SIZES: [string, string, (n: number | null) => boolean][] = [["small", "Und
 const LINE = { eligible: 0, provisional: 1, blocked: 2 };
 const order = (p: Prospect) => (p.cohort === "institution" ? 0 : p.cohort === "found" ? 1 : 2);
 /** A find's full file is big, so the page carries only which ones exist and the one on show. The rest load quietly once the page is up. */
-export type FindRef = Pick<Find, "key" | "orgId">;
+export type FindRef = Pick<Find, "key" | "orgId"> & { idea: { id: string; title: string; points: number } | null; sign: Pick<Find["reasons"][number], "kind" | "text"> | null };
 const read = (key = "") => fetch(`/api/finds${key && `/${encodeURIComponent(key)}`}`).then((x) => (x.ok ? (x.json() as Promise<Find[]>) : []), () => []);
 function useFile(finds: FindRef[], first: Find | null, key?: string) {
   const [files, setFiles] = useState<Record<string, Find>>({}), file = key ? files[key] ?? (first?.key === key ? first : undefined) : undefined, missing = file ? undefined : key;
@@ -65,7 +67,7 @@ export function Explore({ all, finds, first, hosted }: { all: Prospect[]; finds:
       <div className={`stage ${view === "map" ? "" : "scroll"}`}>
         {view === "map" ? <MapView items={items} selected={sel} onPick={pick} onMore={(place) => set({ view: "list", place }, true)} /> : view === "network" ? <Network items={items} selected={sel} onPick={pick} /> :
           items.length ? <table><thead><tr><th>Organization</th><th>Status</th><th>Mission</th><th>Geography</th><th>Warm link</th><th>Ask size</th></tr></thead><tbody>{items.map((p) => <tr key={p.id} className={sel === p.id ? "sel" : ""}>
-            <td><button className="link row" style={{ flexWrap: "nowrap" }} aria-pressed={sel === p.id} onClick={() => pick(p.id)}><KindIcon kind={p.kind} />{p.rank ? `${p.rank}. ` : ""}{p.name}</button>{p.cohort === "found" && get("type") !== "found" && <span className="small mute">New find</span>}</td>
+            <td><button className="link row" style={{ flexWrap: "nowrap" }} aria-pressed={sel === p.id} onClick={() => pick(p.id)}><KindIcon kind={p.kind} />{p.rank ? `${p.rank}. ` : ""}{p.name}{find(p.id)?.sign && <span className="hot sig" title={find(p.id)!.sign!.text}><SignalIcon kind={find(p.id)!.sign!.kind} size={17} /></span>}</button>{p.cohort === "found" && get("type") !== "found" && <span className="small mute">New find</span>}{find(p.id)?.idea && <Link className="small mute sig inlist" href={`/ideas?i=${find(p.id)!.idea!.id}`} title={`Best idea, ${find(p.id)!.idea!.points} of 100`}><Lightbulb size={15} aria-hidden />{find(p.id)!.idea!.title}</Link>}</td>
             {p.cohort === "institution" || p.cohort === "found" ? <><td><Lane s={p.stand} /></td><td><Rate v={p.ratings.mission} /></td><td><Rate v={p.ratings.geography} /></td><td><Warm v={p.ratings.warm} /></td><td>{p.size.text}</td></> : <td colSpan={5} className="mute">{p.cohort === "sponsor" ? "Logo on the 2026 golf flyer. Participation not confirmed." : p.cohort === "individual" ? ["Individual donor", p.place].filter(Boolean).join(", ") : p.place}</td>}
           </tr>)}</tbody></table> : <div style={{ padding: 24 }}><p>Nothing matches these filters. Clear one to see more.</p></div>}
       </div>

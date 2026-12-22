@@ -109,6 +109,7 @@ flowchart LR
 - **Warm links start from RSF.** It follows RSF's own sponsors, partners and board to each funder. Every funder it reads gets an
   answer: knows RSF, a way in, or a cold start.
 - **It argues with itself.** A second reading looks for rules the first one missed on the likely winners.
+- **Ideas follow the funder.** The best one, and any reason to call, shows on the map panel, the list, Contacts and the emails.
 - **Ideas have to survive.** It looks for public reasons to call, such as an anniversary or something a director says they enjoy,
   suggests ideas, looks up partners, and drops what the funder's own rules or the hours of work do not support.
 - **Events are compared with real ones.** What a golf day or a dinner keeps comes from the tax returns of groups nearby.

@@ -10,6 +10,7 @@ import { sizeOf, type Fact } from "@/domain/facts";
 import { domainOf, entityKey } from "@/domain/research";
 import { askSize, slug, type Ranked } from "@/domain/rules";
 import type { Cand, Dossier, Run } from "@/intel/run";
+import type { Signal } from "@/domain/signals";
 
 /** Where a funder sits on the map: its town, never a street address. */
 const TOWN: Record<string, [number, number]> = { "santa cruz": [36.974, -122.031], aptos: [36.977, -121.899], capitola: [36.975, -121.953], soquel: [36.988, -121.957], "scotts valley": [37.051, -122.015], watsonville: [36.91, -121.757], felton: [37.051, -122.073], monterey: [36.6, -121.895], salinas: [36.677, -121.656], seaside: [36.611, -121.852], marina: [36.684, -121.802], "pacific grove": [36.618, -121.917], carmel: [36.555, -121.923], "carmel valley": [36.48, -121.733], "pebble beach": [36.567, -121.947], castroville: [36.766, -121.758], "king city": [36.213, -121.126], hollister: [36.852, -121.402], gilroy: [37.006, -121.568], "morgan hill": [37.13, -121.654], "san jose": [37.336, -121.886], "los gatos": [37.236, -121.962], "santa clara": [37.354, -121.955], "mountain view": [37.386, -122.084], "palo alto": [37.442, -122.143], "los altos": [37.385, -122.114], "menlo park": [37.453, -122.182], sunnyvale: [37.369, -122.036], cupertino: [37.323, -122.032] };
@@ -17,9 +18,15 @@ export type Find = {
   key: string; name: string; kind: string; city: string; site: string | null; lat: number | null; lng: number | null; place: number; stand: Standing; move: Shown; lane: Cand["lane"]; found: string; state: "new" | "kept" | "passed"; orgId: string | null; closed: boolean;
   size: { text: string; max: number | null; basis: string }; case: string; against: string; ratings: Cand["ratings"]; gates: Cand["gates"]; facts: Fact[]; routes: Cand["routes"]; past: Cand["past"]; dossier: Dossier | null; steps: { question: string; did: string; got: string }[];
   offers: { id: string; title: string; what: string; points: number; to: string }[];
+  /** The rare reasons to call: a birthday, an interest, some news. That they give money is not one. */
+  reasons: Pick<Signal, "id" | "kind" | "text" | "quote" | "url" | "person" | "year" | "read">[];
 };
 export type Intel = { id: string; day: string; stats: Run["stats"]; stop: string; log: string[]; finds: Find[] };
 
+const ORDER: Signal["kind"][] = ["milestone", "interest", "took part", "change"];
+export type Mark = Pick<Find, "offers" | "reasons">;
+/** Ideas and reasons by the record they belong to, for screens that do not need the whole file. */
+export const getMarks = cache(async (): Promise<Record<string, Mark>> => Object.fromEntries(((await getIntel())?.finds ?? []).filter((f) => f.orgId && (f.offers.length || f.reasons.length)).map((f) => [f.orgId!, { offers: f.offers, reasons: f.reasons }])));
 const key = (c: Pick<Cand, "ein" | "name">) => (c.ein ? "ein-" + c.ein : "name-" + slug(c.name)).slice(0, 90);
 /** The same organization under a slightly different name, a tax ID apart. Shared web hosts do not count as a match. */
 export function twinOf(c: { name: string; site: string | null }, ps: Pick<Prospect, "id" | "name" | "website" | "cohort">[]) {
@@ -31,7 +38,8 @@ export const getIntel = cache(async (): Promise<Intel | null> => {
   return { id: row.id, day: row.day, stats: r.stats, stop: r.stop, log: r.log ?? [], finds: r.cands.filter((c) => c.judged).map((c, i) => {
     const k = key(c), d = said.get(k), twin = d?.org_id ?? twinOf(c, ps)?.id ?? null, t = TOWN[c.city.split(",")[0].toLowerCase().trim()], s = sizeOf(c.facts, new Set(c.shut), c.past, c.pick), day = new Date().toISOString().slice(0, 10), m = nextMove(c.gates, day), why = c.facts.find((x) => c.gates.find((g) => g.rule === m.rule)?.facts.includes(x.id));
     return { key: k, name: c.name.replace(/(foundation|fund|trust)\s+c\/?o\s.*$/i, "$1"), kind: c.kind, city: c.city, site: c.site, lat: t?.[0] ?? null, lng: t?.[1] ?? null, place: i + 1, stand: standing(c.gates, day), move: { ...m, src: why?.url ?? c.site, checked: why?.read ?? row.day }, lane: c.lane, found: c.found[0] ?? "", state: d?.state ?? "new", orgId: twin, closed: c.preselected, size: s, case: c.case, against: c.against, ratings: c.ratings, gates: c.gates, facts: c.facts, routes: c.routes, past: c.past, dossier: c.dossier, steps: r.steps.filter((x) => x.org === c.id).map((x) => ({ question: x.question, did: x.did, got: x.got })),
-      offers: (r.opps ?? []).flatMap((o) => { const at = o.verdict !== "drop" && o.openings.find((x) => x.cand === c.id && x.verdict !== "drop"); return at ? [{ id: o.id, title: o.title, what: o.what, points: o.points, to: at.person ? `${at.person.name}, ${at.person.title}` : "" }] : []; }).slice(0, 4) };
+      offers: (r.opps ?? []).flatMap((o) => { const at = o.verdict !== "drop" && o.openings.find((x) => x.cand === c.id && x.verdict !== "drop"); return at ? [{ id: o.id, title: o.title, what: o.what, points: o.points, to: at.person ? `${at.person.name}, ${at.person.title}` : "" }] : []; }).sort((a, b) => b.points - a.points).slice(0, 4),
+      reasons: (r.signals?.[c.id] ?? []).filter((s) => s.kind !== "gives" && s.kind !== "event").sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).map(({ id, kind, text, quote, url, person, year, read }) => ({ id, kind, text, quote, url, person, year, read })) };
   }) };
 });
 /** Finds nobody has listed yet, shaped so the map and the list can show them beside everything else. */

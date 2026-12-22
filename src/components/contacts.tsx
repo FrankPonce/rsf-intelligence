@@ -3,11 +3,13 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Person, Prospect } from "@/db/queries";
 import { EDGE_LABEL } from "@/domain/compose";
+import type { Mark } from "@/db/intel";
+import { Pitch, SignalIcon } from "./reasons";
 import { BY, Fold, Form, myName, rememberName } from "./form";
 import { Face, Head, KindIcon, Lane, send, useSend } from "./ui";
-export function Contacts({ ps, online }: { ps: Prospect[]; online: boolean }) {
+export function Contacts({ ps, online, marks, first }: { ps: Prospect[]; online: boolean; marks: Record<string, Mark>; first?: string }) {
   const [only, setOnly] = useState<"all" | "short" | "donors">("all"), all = ps.flatMap((p) => p.people.map((x) => ({ x, p }))).sort((a, b) => (a.p.rank ?? 9) - (b.p.rank ?? 9)), list = all.filter((a) => only === "all" || (only === "short" ? a.p.rank : a.p.cohort === "individual"));
-  const [id, setId] = useState(list[0]?.x.id), cur = list.find((l) => l.x.id === id) ?? list[0], gaps = only === "donors" ? [] : ps.filter((p) => p.rank && !p.people.length), bare = all.filter((a) => !a.x.photo && a.x.url);
+  const [id, setId] = useState(first ?? list[0]?.x.id), cur = list.find((l) => l.x.id === id) ?? list[0], gaps = only === "donors" ? [] : ps.filter((p) => p.rank && !p.people.length), bare = all.filter((a) => !a.x.photo && a.x.url);
   const { busy, run, status } = useSend(), [at, setAt] = useState("");
   // One at a time, so no website gets a burst of requests.
   const pull = () => run(async () => { let n = 0, ask = 0; for (const [i, a] of bare.entries()) { setAt(`Looking for ${a.x.name}, ${i + 1} of ${bare.length}`); const r = await send<{ summary: string }>("POST", `photos/${a.x.id}`, { do: "find" }); if (/added/.test(r.summary)) n++; else if (/Found one/.test(r.summary)) ask++; } setAt(""); return `${n} photos added, ${ask} to confirm, ${bare.length - n - ask} not found`; });
@@ -17,14 +19,15 @@ export function Contacts({ ps, online }: { ps: Prospect[]; online: boolean }) {
       {online && !!bare.length && <button className="chip" disabled={busy} onClick={pull}>{at || `Find ${bare.length} photos`}</button>}{status}</div>
     <div className="people"><div className="panel stack"><h2>{list.length} {list.length === 1 ? "contact" : "contacts"}</h2>
       {only === "donors" && <Fold label="Add an individual donor" open={!list.length}><Form path="individuals" submit="Add donor" fields={[{ name: "name", label: "Full name" }, { name: "place", label: "City", optional: true }, { name: "tie", label: "How they know RSF", type: "area" }, { name: "basis", label: "Where this came from", hint: "A person's name, an event list, a public page" }, { name: "interest", label: "What they care about", type: "select", optional: true, options: ["Youth sports", "Girls' flag football", "Scholarships", "Workforce and trades", "Education", "Community"].map((x) => [x, x]) }, { name: "knows", label: "Who at RSF knows them", optional: true }, { name: "channel", label: "How they prefer to be reached", optional: true }, BY]} /></Fold>}
-      {list.map(({ x, p }) => <button key={x.id} className="pcard" aria-pressed={x.id === cur?.x.id} onClick={() => setId(x.id)}><Face x={x} /><span><strong>{x.name}</strong><br /><span className="small">{x.title}</span>{p.cohort !== "individual" && <><br /><span className="small mute">{p.name}</span></>}</span>{p.rank && <span className="tag solid">{p.rank}</span>}</button>)}
+      {list.map(({ x, p }) => <button key={x.id} className="pcard" aria-pressed={x.id === cur?.x.id} onClick={() => setId(x.id)}><Face x={x} /><span><strong>{x.name}</strong><br /><span className="small">{x.title}</span>{p.cohort !== "individual" && <><br /><span className="small mute">{p.name}</span></>}</span><span className="row" style={{ gap: 8 }}>{marks[p.id]?.reasons.some((r) => r.person === x.name) && <span className="hot sig" title="There is something to talk about"><SignalIcon kind={marks[p.id].reasons.find((r) => r.person === x.name)!.kind} size={18} /></span>}{p.rank && <span className="tag solid">{p.rank}</span>}</span></button>)}
       {gaps.map((p) => <Link key={p.id} className="pcard" style={{ textDecoration: "none", borderStyle: "dashed" }} href={`/explore?view=list&sel=${p.id}`}><span className="ini" aria-hidden>?</span><span><strong>No named contact</strong><br /><span className="small mute">{p.name}. The course needs a name and title.</span></span><span className="tag solid">{p.rank}</span></Link>)}</div>
-      {cur ? <Detail key={cur.x.id} {...cur} online={online} /> : <div className="panel"><p>{only === "donors" ? "No individual donors yet. Add the first one on the left." : "No named contacts have been verified yet."}</p></div>}</div>
+      {cur ? <Detail key={cur.x.id} {...cur} online={online} m={marks[cur.p.id]} /> : <div className="panel"><p>{only === "donors" ? "No individual donors yet. Add the first one on the left." : "No named contacts have been verified yet."}</p></div>}</div>
   </>;
 }
-function Detail({ x, p, online }: { x: Person; p: Prospect; online: boolean }) {
+function Detail({ x, p, online, m }: { x: Person; p: Prospect; online: boolean; m?: Mark }) {
   const one = p.cohort === "individual";
   return <div className="stack"><section className="panel row" style={{ gap: 22 }}><Face x={x} big any /><div className="stack" style={{ gap: 6 }}><h2 style={{ fontSize: 30 }}>{x.name}</h2><p>{x.title}</p>{!one && <p className="row"><KindIcon kind={p.kind} />{p.name}</p>}<div className="row"><Link className="btn red" href={`/studio?org=${p.id}&format=email`}>Draft email</Link>{p.website && <a className="btn" href={p.website} target="_blank" rel="noreferrer">Website</a>}<Link className="btn" href={`/explore?view=list&sel=${p.id}`}>Open dossier</Link></div></div></section>
+    {m && <section className="panel stack"><h2>What to talk about</h2><Pitch m={m} who={x.name} /></section>}
     <div className="two"><section className="panel stack"><h2>{one ? "How they know RSF" : "Why this contact"}</h2><p>{x.why}</p><p className="small mute">Source: {x.cell}{x.url && <>, <a href={x.url} target="_blank" rel="noreferrer">{new URL(x.url).hostname}</a></>}.{!one && " Confirm the title is current before writing."}</p></section>
       <section className="panel stack"><h2>Key details</h2><dl className="facts"><div><dt>Channel</dt><dd style={{ overflowWrap: "anywhere" }}>{x.channel ?? "No direct channel found"}</dd></div><div><dt>Location</dt><dd>{p.place ?? "Not recorded"}</dd></div><div><dt>Ask size</dt><dd>{p.size.text}</dd></div></dl>{!one && <div><Lane s={p.stand} /></div>}</section>
       <section className="panel stack"><h2>Route in</h2>{p.edges.map((e) => <div key={e.id} className={`edge ${e.state}`}><span>{e.from_node} <em>{e.verb}</em> {e.to_node}</span><span className="small mute">{EDGE_LABEL[e.state]}</span></div>)}{!p.edges.length && <p className="mute">No link found. Write to them directly.</p>}</section>

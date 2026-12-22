@@ -7,6 +7,7 @@ import { CRITERIA } from "@/domain/rules";
 import { EDGE_LABEL } from "@/domain/compose";
 import type { Find } from "@/db/intel";
 import { Research } from "./find";
+import { Pitch } from "./reasons";
 import { ActionForm, Answer } from "./answer";
 import { day } from "@/domain/format";
 import { BY, Fold, Form, type FieldSpec } from "./form";
@@ -59,6 +60,7 @@ export function Dossier({ p, f, onClose }: { p: Prospect; f?: Find; onClose?: ()
       <div className="row tags">{inst && <Lane s={p.stand} />}{p.focus.map((f) => <span className="tag" key={f}>{f}</span>)}</div>
       {(inst || p.kind === "individual") && <p>Could support <b>{(p.need ?? "a program not set yet").toLowerCase()}</b>. Ask: <b>{p.size.text.toLowerCase()}</b>.</p>}
       {inst && <Next m={p.move} />}
+      <Pitch m={f} />
       {a && <Card icon={Target} title={inst ? "Who does it" : "Next step"} tag={a.owner ?? (a.status === "waiting" || a.status === "suppressed" ? undefined : "No owner")} peek={inst ? (a.owner ? `${a.owner}${a.due ? `, by ${day(a.due)}` : ""}` : "Give it an owner and a date") : a.text} open={!inst}>{!inst && <strong>{a.text}</strong>}{a.ask && <p>{a.ask}</p>}{a.caution && <p className="small mute">{a.caution}</p>}<ActionForm key={a.status + a.owner + a.due} {...a} /></Card>}
       {(inst || p.kind === "individual") && <Card icon={Users} title="People and route" tag={lead ? `${p.people.length} named` : "No contact"} sand={!lead} peek={lead ? `${lead.name}, ${lead.title}${route ? `. Through ${route}` : ""}` : route ? `Through ${route}` : "This would be direct outreach"}>
         {p.people.map((x) => <div key={x.id} className="who-row"><Face x={x} /><div><strong>{x.name}</strong>, {x.title}<p className="small mute">{x.why} {x.channel}</p></div></div>)}

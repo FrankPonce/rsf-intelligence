@@ -2,7 +2,7 @@
 import { entityKey } from "./research";
 export type SignalKind = "milestone" | "interest" | "took part" | "gives" | "change" | "event";
 /** `stated` means they said it themselves or their own site did. Being seen at an event once is only "took part". */
-export type Signal = { id: string; kind: SignalKind; text: string; quote: string; url: string; read: string; year: number | null; person: string | null; stated: boolean };
+export type Signal = { id: string; kind: SignalKind; text: string; quote: string; url: string; read: string; year: number | null; person: string | null; stated: boolean; when?: string };
 export const SIGNALS: Record<SignalKind, string> = { milestone: "Anniversary", interest: "Cares about", "took part": "Took part in", gives: "Already gives", change: "What is new", event: "Their event" };
 
 const s = (v: unknown, n = 300) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""), flat = (t: string) => t.normalize("NFKC").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
@@ -33,30 +33,35 @@ export function provenSignal(r: Record<string, unknown>, page: { url: string; te
   return { id, kind, text, quote, url: page.url, read: page.read, year, person: known, stated: kind !== "took part" && (own || /["“”]|\b(says?|said|loves?|enjoys?|passion\w*|avid)\b/i.test(quote)) };
 }
 
-export type Held = { name: string; org: string; took: number; cost: number; year: string; url: string };
+export type Held = { name: string; org: string; took: number; cost: number; year: string; url: string; size?: number | null };
 const TYPES: [string, RegExp][] = [["Golf tournament", /golf/i], ["Run, walk or ride", /\b(run|walk|race|5k|10k|ride|marathon|triathlon|jog)\b/i], ["Dinner or gala", /gala|dinner|ball\b|banquet|feast|luncheon|breakfast|brunch|barbecue|bbq|crab/i], ["Auction", /auction/i], ["Food or wine festival", /wine|beer|food|chili|festival|taste|fair\b/i], ["Fishing or boating", /fish|boat|regatta|sail/i], ["Concert or show", /concert|music|show|theat|film|comedy/i], ["Tournament or games", /tournament|bowling|poker|casino|bingo|game|cup\b/i]];
 export const eventType = (name: string) => TYPES.find(([, r]) => r.test(name))?.[0] ?? null;
 const mid = (x: number[]) => { const a = [...x].sort((p, q) => p - q); return a[Math.floor(a.length / 2)]; };
-export type EventRow = { type: string; count: number; kept: number; share: number; best: Held[] };
+export type EventRow = { type: string; count: number; kept: number; share: number; best: Held[]; lost?: number; small?: { count: number; kept: number } | null; worst?: Held | null };
 /** What groups like RSF really kept from each kind of event. The middle one, so one huge gala does not set the bar. */
 export function eventTable(held: Held[]): EventRow[] {
-  const by = new Map<string, Held[]>(); for (const h of held) { const t = eventType(h.name); if (t && h.took >= 1000) by.set(t, [...(by.get(t) ?? []), h]); }
-  return [...by].filter(([, v]) => v.length >= 3).map(([type, v]) => ({ type, count: v.length, kept: Math.round(mid(v.map((h) => h.took - h.cost)) / 100) * 100, share: Math.round(mid(v.map((h) => h.cost / h.took)) * 100), best: [...v].sort((a, b) => b.took - b.cost - (a.took - a.cost)).slice(0, 3) })).sort((a, b) => b.kept - a.kept);
+  const by = new Map<string, Held[]>(); for (const h of held) { const t = eventType(h.name); if (t && h.took > 0) by.set(t, [...(by.get(t) ?? []), h]); }
+  return [...by].filter(([, v]) => v.length >= 3).map(([type, v]) => ({ type, count: v.length, kept: Math.round(mid(v.map((h) => h.took - h.cost)) / 100) * 100, share: Math.round(mid(v.map((h) => h.cost / h.took)) * 100), best: [...v].sort((a, b) => b.took - b.cost - (a.took - a.cost)).slice(0, 3), lost: v.filter((h) => h.took <= h.cost).length, small: ((w) => (w.length >= 3 ? { count: w.length, kept: Math.round(mid(w.map((h) => h.took - h.cost)) / 100) * 100 } : null))(v.filter((h) => h.size && h.size < 500_000)), worst: [...v].sort((a, b) => a.took - a.cost - (b.took - b.cost))[0] })).sort((a, b) => b.kept - a.kept);
 }
 
 export type Part = { key: string; label: string; weight: number; value: number; why: string };
-export const PARTS: Record<string, [string, number]> = { money: ["What it could bring", 20], doable: ["RSF can do it", 20], mission: ["Fits RSF's work", 15], people: ["A way to the right person", 15], timing: ["Why now", 10], proof: ["How much is known", 10], lasting: ["Could last", 10] };
-/** Seven plain questions, added up. It says what to look at first. It is not a chance of getting the money. */
-export function priority(x: { max: number | null; funders: number; mission?: string; hours: number; unasked: number; fresh: boolean; event: boolean; warm: "direct" | "step" | "none"; named: boolean; day: string | null; signal: boolean; unknown: number; conditions: number; precedents: number; repeat: boolean }, today: string): { total: number; parts: Part[] } {
-  const clip = (n: number) => Math.max(0, Math.min(100, Math.round(n))), days = x.day ? (Date.parse(x.day) - Date.parse(today)) / 864e5 : null, usd = (n: number) => "$" + n.toLocaleString("en-US");
+export const PARTS: Record<string, [string, number]> = { idea: ["How good the idea is", 40], money: ["What it could bring", 12], mission: ["Fits RSF's work", 9], lasting: ["Could last", 5], fresh: ["Different from the rest", 4], doable: ["RSF can do it", 7], people: ["A way to the right person", 6], timing: ["Why now", 5], proof: ["How much is known", 12] };
+/** Nine plain questions, added up. It says what to look at first. It is not a chance of getting the money. */
+export function priority(x: { likely: number | null; max: number | null; funders: number; mission?: string; hours: number; unasked: number; fresh: boolean; event: boolean; warm: "direct" | "step" | "none"; named: boolean; reach?: boolean; day: string | null; quick?: boolean; signal: "dated" | "soft" | null; unknown: number; conditions: number; precedents: number; own?: boolean; proven?: number; repeat: boolean; twins?: number }, today: string): { total: number; parts: Part[] } {
+  const clip = (n: number) => Math.max(0, Math.min(100, Math.round(n))), days = x.day ? (Date.parse(x.day) - Date.parse(today)) / 864e5 : null, usd = (n: number) => "$" + n.toLocaleString("en-US"), t = x.twins ?? 0;
   const v: Record<string, [number, string]> = {
-    money: [clip((x.max ? 28 * (Math.log10(x.max) - 2.4) + 20 : 30) + (x.funders > 1 ? 12 : 0)), x.max ? `Up to ${usd(x.max)} from one funder${x.funders > 1 ? `, and ${x.funders} could pay` : ""}` : "No gift size is known"],
-    doable: [clip(108 - x.hours * 0.75 - x.unasked * 10 - (x.fresh ? 8 : 0) - (x.event ? 15 : 0)), `About ${x.hours} hours at most${x.unasked ? `, and ${x.unasked === 1 ? "a partner" : `${x.unasked} partners`} to ask` : ""}`],
+    // Filled in once the seven quality questions are answered. Until then it counts for nobody and against nobody.
+    idea: [50, "Not judged yet"],
+    // A first gift is rarely the published most, so the size that counts is the likely one. A second funder helps a little: two cannot pay for the same cost.
+    money: [clip((x.likely ? 28 * (Math.log10(x.likely) - 2.4) + 20 : 30) + (x.funders > 1 ? 15 : 0)), x.likely ? `A first gift may be around ${usd(x.likely)}${x.max && x.max > x.likely ? `, ${usd(x.max)} at most` : ""}${x.funders > 1 ? `. ${x.funders} funders could take a part` : ""}` : "No gift size is known"],
     mission: [{ Strong: 95, Partial: 60, Unknown: 35, Weak: 15 }[x.mission ?? "Unknown"] ?? 35, { Strong: "They pay for work like RSF's", Partial: "Part of what they pay for", Unknown: "Not clear what they pay for", Weak: "Not what they usually pay for" }[x.mission ?? "Unknown"] ?? ""],
-    people: [clip((x.warm === "direct" ? 75 : x.warm === "step" ? 50 : 15) + (x.named ? 25 : 0)), `${x.warm === "direct" ? "RSF already knows them" : x.warm === "step" ? "Someone RSF knows can introduce them" : "No shared contact found"}${x.named ? ", and there is a name to write to" : ""}`],
-    timing: [clip((days !== null && days > 10 ? (days <= 150 ? 80 : 55) : 25) + (x.signal ? 20 : 0)), days !== null && days > 10 ? (days <= 150 ? "A date in the next few months" : "A date later in the year") : x.signal ? "Something they said or are celebrating" : "No date to work toward"],
-    proof: [clip(100 - (x.conditions ? (x.unknown / x.conditions) * 70 : 60) - (x.precedents ? 0 : 20)), x.unknown ? `${x.unknown} thing${x.unknown > 1 ? "s" : ""} nobody has confirmed` : "Every rule has an answer on file"],
-    lasting: [clip((x.repeat ? 70 : 45) + (x.funders > 1 ? 20 : 0) + (x.event ? 0 : 10)), x.repeat ? "They give every year" : "Not known if they give again"],
+    lasting: [clip((x.repeat ? 75 : 45) + (x.event ? 0 : 15)), x.repeat ? "They give every year" : "Not known if they give again"],
+    fresh: [clip(100 - t * 22), t ? `${t} more like it on the list` : "Nothing else like it on the list"],
+    doable: [clip(108 - x.hours * 0.75 - x.unasked * 10 - (x.fresh ? 8 : 0) - (x.event ? 15 : 0)), `About ${x.hours} hours at most${x.unasked ? `, and ${x.unasked === 1 ? "a partner" : `${x.unasked} partners`} to ask` : ""}`],
+    // A name is a start. A name with an address is a way in.
+    people: [clip((x.warm === "direct" ? 70 : x.warm === "step" ? 45 : 15) + (x.named ? 10 : 0) + (x.reach ? 20 : 0)), `${x.warm === "direct" ? "RSF already knows them" : x.warm === "step" ? "Someone RSF knows can introduce them" : "No shared contact found"}${x.reach ? ", and there is an address to write to" : x.named ? ", and there is a name but no address" : ""}`],
+    timing: [clip((days !== null && (days > 10 || (x.quick && days >= 1)) ? (days <= 150 ? 80 : 55) : 25) + (x.signal === "dated" ? 25 : x.signal ? 8 : 0)), days !== null && days > 10 ? (days <= 150 ? "A date in the next few months" : "A date later in the year") : days !== null && x.quick && days >= 1 ? "A date within days, and little to do" : x.signal === "dated" ? "Something is happening there now" : x.signal ? "Something they care about, at any time of year" : "No date to work toward"],
+    proof: [clip(100 - (x.conditions ? (x.unknown / x.conditions) * 65 : 60) - (x.own ? 0 : x.precedents ? 10 : 22) - (x.unasked && !x.proven ? 15 : 0)), [x.unknown ? `${x.unknown} thing${x.unknown > 1 ? "s" : ""} nobody has confirmed` : "Every rule has an answer on file", x.own ? "they paid for work like it before" : ""].filter(Boolean).join(", and ")],
   };
   const parts = Object.entries(PARTS).map(([key, [label, weight]]) => ({ key, label, weight, value: v[key][0], why: v[key][1] })); return { total: Math.round(parts.reduce((a, p) => a + p.value * p.weight, 0) / 100), parts };
 }

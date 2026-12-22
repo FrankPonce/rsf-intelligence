@@ -40,6 +40,8 @@ export function settle(g: Gate, r: Raw, facts: Map<string, Fact>, mine: Map<stri
   const about = [...mine.values()].join(" ").toLowerCase(), alien = SPORTS.some((x) => g.rule.toLowerCase().includes(x) && !about.includes(x)), firm = core(g.rule) && g.state === "fail" && !g.id;
   if (["met", "shape", "step"].includes(call) && (alien || (firm && !ids.some((x) => mine.has(x))))) return firm ? g : open;
   if (firm && ["other", "unstated", "step", "date"].includes(call)) return g;
+  // A gift to somebody else, or an unticked box on a tax return, is a good sign and not a rule. It turns into a question to ask first.
+  if (call === "met" && cited.length && cited.every((f) => ["award", "filing", "sponsor"].includes(f.kind)) && !g.id) return done("pass", "step", { step: step || "Ask them to confirm this before writing a full request." });
   if (call === "met") return done("pass", "proof");
   if (call === "shape") return step && cited.length + (g.id ? 1 : 0) ? done("pass", "shape", { step }) : open;
   if (call === "step") return step && cited.length + (g.id ? 1 : 0) ? done("pass", "step", { step }) : open;

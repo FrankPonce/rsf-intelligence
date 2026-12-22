@@ -8,6 +8,7 @@ import path from "node:path";
 import { checked, conflicts, middle, proven, score, sizeOf, without, worth, type Fact, type Gate, type Objective, type Rated, type Raw, type Topic } from "@/domain/facts";
 import { bare, guard, windows } from "@/domain/door";
 import { admit, aside, distinct, finish, reopen, settle } from "@/domain/settle";
+import { about as aboutLines } from "@/domain/about";
 import { personKey as who, trace, warmth, type Link as Way, type Tie } from "@/domain/ties";
 import { invented } from "@/domain/letter";
 import { domainOf, entityKey, host } from "@/domain/research";
@@ -17,7 +18,7 @@ import { MODEL, study, usage } from "./ai";
 import { ensureLists, filingUrl, filingsByEin, isPerson, listed, local, readFilings, title, type Filing, type Ref } from "./irs";
 import { courseDrafts, type Course } from "./course";
 import * as P from "./prompts";
-import { strategy } from "./strategy";
+import { strategy, writeNotes } from "./strategy";
 import { donorsOf } from "./donors";
 import type { Donor } from "@/domain/donors";
 import { eventsOf, signalsFor } from "./signals";
@@ -55,7 +56,7 @@ const ORDER = ["rule", "apply", "deadline", "amount", "contact", "sponsor", "awa
 const usd = (x: number) => "$" + x.toLocaleString("en-US");
 const RSF = { ein: "823969806", site: "https://reggiestephens.org/" };
 
-export async function research(o: { limits?: Partial<Limits>; resume?: Run; known?: OnFile; hold?: boolean; donorsOnly?: boolean; log?: (s: string) => void } = {}): Promise<Run> {
+export async function research(o: { limits?: Partial<Limits>; resume?: Run; known?: OnFile; hold?: boolean; donorsOnly?: boolean; ideasOnly?: boolean; log?: (s: string) => void } = {}): Promise<Run> {
   const today = new Date().toISOString().slice(0, 10), t0 = Date.now(), before = o.resume?.stats.seconds ?? 0, L = { ...LIMITS, ...o.limits }, u0 = { ...usage };
   const run: Run = o.resume ?? { id: new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"), started: new Date().toISOString(), ended: null, stage: "start", profile: null, cands: [], objectives: [], steps: [], log: [], stats: { funders: 0, returns: 0, localGivers: 0, pages: 0, failed: 0, proposed: 0, refused: {}, citedAway: 0, seconds: 0, calls: 0, input: 0, output: 0, model: MODEL() }, stop: "", limits: L };
   const c0 = { calls: run.stats.calls, input: run.stats.input, output: run.stats.output };
@@ -90,7 +91,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
     const got: Fact[] = []; await each(parts, 4, async (s) => { for (const x of list((await study(P.BACKGROUND, s, 3000)).facts)) { const hit = lean.map((y) => proven({ ...x, kind: "focus" }, y.p, "b" + sha(x.quote).slice(0, 7))).find((v) => "fact" in v); if (hit && "fact" in hit && !got.some((g) => g.quote === hit.fact.quote)) got.push(hit.fact); } });
     p0.deep = got.map((g) => ({ text: g.text, quote: g.quote, url: g.url })); say(`${pages.length} RSF pages read for background: ${got.length} facts`); save();
   }
-  const me = run.profile!, about = [...me.facts, ...me.programs.map((p) => `Runs ${p.name}: ${p.what} (“${p.quote}”)`), me.partners.length ? `Names these partners on its site: ${me.partners.join(", ")}.` : "", me.people.length ? `People: ${me.people.map((p) => `${p.name}, ${p.title}`).join("; ")}.` : "", ...me.deep!.map((d) => `${d.text} (“${d.quote.replace(/\s+/g, " ")}”)`), "Budget, audited accounts and number of residents served by county are not public."].filter(Boolean).join("\n");
+  const me = run.profile!, about = aboutLines(me).map((x) => x.text).join("\n");
 
   // 2. Follow the money: who already pays for youth work on this coast.
   await ensureLists(say); const L0 = listed(), byEin = new Map(L0.map((x) => [x.ein, x])), givers = L0.filter((x) => ["02", "03", "04"].includes(x.foundation) || /^T/.test(x.ntee)), near = L0.filter((x) => local(x.city) && !/^[TX]/.test(x.ntee) && !givers.includes(x));
@@ -300,11 +301,14 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
     Object.assign(L, { pages: Math.max(L.pages, run.stats.pages + 260), calls: Math.max(L.calls, run.stats.calls + 420) });
     const gifts = [...givers, ...others, ...near].flatMap((x) => { const f = latest(x.ein); return f ? localTo(f).map((g) => ({ funder: nice(f.name), to: g.to, amount: g.amount, year: f.period.slice(0, 4), purpose: g.purpose, url: filingUrl(f.ein), here: true })) : []; });
     // What fundraisers really earn here, from the event pages of neighbours' tax returns.
-    run.events = eventTable(await eventsOf(neighbours.filter((f) => f.type === "990").map((f) => ({ name: nice(f.name), ein: f.ein, ref: refs.get(f.ein)!.find((r) => r.id === f.id)! }))));
+    const revenue = new Map(neighbours.map((f) => [nice(f.name), f.revenue])); run.events = eventTable((await eventsOf(neighbours.filter((f) => f.type === "990").map((f) => ({ name: nice(f.name), ein: f.ein, ref: refs.get(f.ein)!.find((r) => r.id === f.id)! })))).map((h) => ({ ...h, size: revenue.get(h.org) ?? null })));
     const pay = run.cands.filter((c) => c.judged && c.ein && latest(c.ein)), older = (ein: string) => { const f = latest(ein)!; return refs.get(ein)?.find((r) => r.period < f.period.slice(0, 7).replace("-", "")); }, past = await readFilings(pay.flatMap((c) => older(c.ein!)?.id ?? []), say), twoYears = Object.fromEntries(pay.flatMap((c) => { const o = older(c.ein!), b = o && past.get(o.id), h = b && habits(latest(c.ein!)!, b); return h ? [[c.id, h]] : []; }));
     const found = await strategy({ events: run.events, habits: twoYears, me, about, today, order: rank(), groups: neighbours, gifts, telling, page, digest, say, filing: filingUrl, resettle: async (c) => { try { await settleOne(c); } catch (e) { say(`Could not settle ${c.name}: ${(e as Error).message}`); } } });
-    run.opps = found.opps; run.signals = found.signals; rank(); run.stage = "donors"; save();
+    run.opps = found.opps; run.signals = found.signals; rank(); if (o.ideasOnly) { run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; } run.stage = "donors"; save();
   }
+
+  // Writes the first messages again and touches nothing else.
+  if (run.stage === "notes") { const n = await writeNotes((run.opps ?? []).filter((o) => o.verdict !== "drop"), run.cands, me, today); say(`${n} first messages written again`); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
 
   // Reads what is new about funders that already have ideas, and leaves the ideas alone.
   if (run.stage === "signals") {

@@ -30,7 +30,9 @@ RSF_AI_KEY_FILE=C:/path/to/key.txt
 # or RSF_AI_KEY=...   optional: RSF_AI_URL, RSF_AI_MODEL (Verda and DeepSeek V4.1 Flash by default)
 ```
 
-- Emails on this screen send the funder's research notes, the contact's name and title, and what RSF says about itself in public. Staff notes, contact lists, unconfirmed introductions, anything confidential and anything out of date are never sent.
+- Code lays the email out first: the order, who Reggie is, what RSF runs and the sign-off are already written. The AI fills two or three small blanks, and each blank gets only its own facts. Code then checks names, numbers, dates and stock phrases, a second AI pass checks the facts, and a last pass smooths the wording without being allowed to add anything.
+- What is sent: the funder's research notes, its past gifts, the idea that fits it, what RSF and the reader have done together in public, the contact's name and title, and what RSF says about itself in public. Staff notes, contact lists, unconfirmed introductions, anything confidential and anything out of date are never sent.
+- One-page proposals are put together by code: who RSF is, the idea, the funder's own past gifts, and a budget. No AI words them until someone presses a rewording button.
 - Rewording in Studio sends only the draft and wording cleared for outside use. Meeting briefs are refused.
 - Wording with a number or name that is not in the facts is thrown away. This cannot catch two true facts joined into a false one, so a person still has to read it.
 

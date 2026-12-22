@@ -51,7 +51,7 @@ qualifies, looks for someone RSF already knows there, and opens on a finished em
 
 | Every prospect on real terrain | Ideas with a score and a person to call |
 |---|---|
-| ![Explore: funders on a terrain map of Monterey Bay, with one funder's file open](docs/images/explore.jpg) | ![Ideas: a job site day scored 91, why now, who to contact and what to do first](docs/images/ideas.jpg) |
+| ![Explore: funders on a terrain map of Monterey Bay, with one funder's file open](docs/images/explore.jpg) | ![Ideas: a job site day with its three scores, why now, who to contact and what to do first](docs/images/ideas.jpg) |
 | **Reasons to call this year** | **People who already give nearby** |
 | ![Reasons to call: anniversaries, what people care about, and what is new](docs/images/reasons.jpg) | ![Individual donors on the map, with what each one gave and to whom](docs/images/donors.jpg) |
 | **The next conversation** | **Emails already written** |
@@ -74,14 +74,14 @@ From the research run of 22 December 2026:
 | **18,058** | California grantmakers looked at |
 | **15,435** | tax returns read, to see who already pays for work like RSF's |
 | **616** | of them give in Santa Cruz or Monterey County |
-| **74** | funders investigated one by one, over 1,287 web pages |
-| **602** | AI claims thrown out by code because the page did not back them up |
+| **74** | funders investigated one by one, over 1,620 web pages |
+| **674** | AI claims thrown out by code because the page did not back them up |
 | **142 of 167** | open eligibility rules settled or given a next step. 25 still need a person to ask |
 | **13** | funders with a way in: 5 that know RSF, 8 one step away |
-| **61 → 31** | ideas tested, and ideas that survived |
-| **175** | reasons to call, from anniversaries to things a director says they enjoy |
+| **155 → 43** | ideas tested, and ideas that survived |
+| **162** | reasons to call, from anniversaries to things a director says they enjoy |
 | **51** | individual donors kept, out of about 520 households looked at |
-| **153** | automated tests |
+| **175** | automated tests |
 
 <sub>An earlier run, compared with the hand-made workbook: [docs/benchmark.md](docs/benchmark.md). Nobody at a funder has confirmed these results.</sub>
 
@@ -121,6 +121,7 @@ Everything is public except RSF's own workbook. Each fact keeps a link to the pa
 | **Sponsor and donor pages** of similar local groups | Companies and households that already support youth, school and sport work |
 | **RSF's public site** | Programs, partners, sponsors and people, which is where every warm link starts |
 | **Four local papers** | Named gifts, events and news about people who give |
+| **Ten more newsrooms and trade papers** | News about funders and their leaders: new roles, awards, events, anniversaries |
 | **Wikidata** | Founding years, for anniversaries |
 | **ProPublica** | Nonprofit filings and similar groups |
 | **Grants.gov, California Grants Portal** | Federal and state grants |
@@ -157,11 +158,12 @@ flowchart LR
 - **It argues with itself.** A second reading looks for rules the first one missed on the likely winners.
 - **Ideas follow the funder.** The best one, and any reason to call, shows on the map panel, the list, Contacts and the emails.
 - **Ideas have to survive.** It looks for public reasons to call, such as an anniversary or something a director says they enjoy,
-  suggests ideas, looks up partners, and drops what the funder's own rules or the hours of work do not support.
+  thinks up ideas freely, turns the best into small plans, looks up partners, and drops what the funder's own rules or the
+  hours of work do not support. A different AI model then tries to prove each survivor wrong.
 - **It finds people who give, too.** Only from giving they made public: family foundations, donor lists, event sponsors and named
   gifts in local news. It keeps no home address, wealth or family details, and each gift links to its page.
 - **Events are compared with real ones.** What a golf day or a dinner keeps comes from the tax returns of groups nearby.
-- **A score is an order, not a chance.** Seven questions with fixed weights say what to look at first.
+- **A score is an order, not a chance.** Each idea shows three: what it could be worth, how ready RSF is, and how much is known.
 - **People stay in charge.** Research never changes a rating, the shortlist order, or anything a person wrote.
 
 The app also enforces a few rules of its own:

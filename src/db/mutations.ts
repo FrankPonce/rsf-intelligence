@@ -120,12 +120,13 @@ async function storeDraft(q: Awaited<ReturnType<typeof db>>, d: DraftRow) {
   await q.query("insert into draft_revision(draft_id,revision,sections,actor) values($1,$2,$3,$4)", [d.id, d.revision, JSON.stringify(d.sections), ACTOR]);
 }
 
+const made = async (p: Prospect, format: Format) => compose(p, format, ACTOR, format === "one-pager" || format === "deck" ? await (await import("./proposal")).offerFor(p) : undefined);
 export async function buildDraft(orgId: string, format: Format) {
   const f = FORMATS.find((x) => x.key === format);
   if (!f) throw new Refused("Unknown draft type.");
   const p = await prospect(orgId);
   if (f.audience === "external" && p.action?.status === "suppressed") throw new Refused(`Staff said ${p.name} does not want a follow-up, so outreach drafts are off.`, 403);
-  const prev = await getDraft(orgId, format), next = compose(p, format, ACTOR), sections = mergeSections(prev?.sections ?? null, next.sections);
+  const prev = await getDraft(orgId, format), next = await made(p, format), sections = mergeSections(prev?.sections ?? null, next.sections);
   const missing = stillMissing(sections, next.missing);
   if (prev && JSON.stringify([prev.sections, prev.missing]) === JSON.stringify([sections, missing])) return prev;
   const d: DraftRow = { id: `${orgId}/${format}`, org_id: orgId, format, audience: f.audience, revision: (prev?.revision ?? 0) + 1, sections, missing };
@@ -143,7 +144,7 @@ export async function saveDraft(orgId: string, format: Format, b: { sections: { 
     if (e.acceptProposed && s.proposed != null) return { ...s, body: s.proposed, base: s.proposed, proposed: undefined, locked: false };
     return { ...s, body: String(e.body), locked: !!e.locked };
   });
-  const p = await prospect(orgId), d = { ...prev, sections, revision: prev.revision + 1, missing: stillMissing(sections, compose(p, format, ACTOR).missing) };
+  const p = await prospect(orgId), d = { ...prev, sections, revision: prev.revision + 1, missing: stillMissing(sections, (await made(p, format)).missing) };
   await tx((q) => storeDraft(q, d));
   return d;
 }

@@ -1,11 +1,12 @@
-import { aiOn, ask, MODEL, type Msg } from "@/intel/ai";
+import { aiOn, ask, MODEL, type Msg } from "@/intel/ai"; import { compose, kitOf } from "@/intel/writer";
 import { ACTOR, audit, db } from "./client";
 import { buildDraft, getDraft, need, Refused, tx } from "./mutations";
 import { getProspects, type Prospect } from "./queries";
 import { opt, type In } from "./records";
 import { claimsFor } from "@/domain/rules";
 import type { Format } from "@/domain/compose";
-import { checksFor, invented, letterFacts, plain, prompt, recipient, tidy, wrap, type Letter } from "@/domain/letter";
+import { checksFor, invented, letterFacts, NO_KIT, plain, prompt, recipient, sameWork, tidy, wrap, type Kit, type Letter, type To } from "@/domain/letter";
+import type { Run } from "@/intel/run"; import { getIntel } from "./intel";
 
 export { aiOn };
 /** Two tries. Wording that adds a name or number of its own is never kept. */
@@ -28,9 +29,17 @@ export async function getReady(): Promise<Ready[]> {
   const ps = (await getProspects()).filter((p) => p.rank && p.action?.status !== "suppressed").sort((a, b) => a.rank! - b.rank!), { rows } = await (await db()).query<LetterRow>("select org_id,to_name,to_role,to_email,subject,body,why,facts,model,by_name,to_char(at,'YYYY-MM-DD') as day from letter");
   return ps.map((p) => { const letter = rows.find((r) => r.org_id === p.id) ?? null; return { p, letter, checks: checksFor(p), old: !!letter && letter.facts.some((f) => { const c = p.claims.find((x) => x.id === f.id); return !c || !!c.stale || c.revision !== f.revision; }) }; });
 }
+/** What the latest research knows that belongs in an email to this reader. Facts from public pages only: private notes never pass through here. */
+export async function kitFor(p: Prospect, to: To): Promise<Kit> {
+  const intel = await getIntel(), run = intel && (await (await db()).query<{ data: Run }>("select data from intel where id=$1", [intel.id])).rows[0]?.data; if (!intel || !run?.profile) return NO_KIT;
+  const f = intel.finds.find((x) => x.orgId === p.id), c = (f && run.cands.find((x) => x.judged && (x.org === p.id || x.name === f.name))) ?? null, boss = p.people.find((x) => x.name !== to.name), shared = letterFacts(p).map((x) => x.text).filter((t) => /\bRSF\b|Reggie Stephens/.test(t));
+  const fits = sameWork(p.action?.ask ?? "");
+  return kitOf(run.profile, c, to, { idea: f?.offers.find((o) => fits(o.title)) ?? null, reasons: f?.reasons ?? [], target: to.friend && boss ? { name: boss.name, title: boss.title } : null, shared, topic: `${p.need ?? ""} ${p.action?.ask ?? ""}` });
+}
 export async function writeLetter(orgId: string) {
-  const p = await one(orgId), to = recipient(p), facts = letterFacts(p); let l: Letter = plain(p, to); const ai = aiOn();
-  if (ai) { const q = prompt(p, to); l = await write(q.source, [{ role: "system", content: q.system }, { role: "user", content: q.user }], (o) => { const [subject, body, why] = [o.subject, o.body, o.why].map((x) => (typeof x === "string" ? tidy(x) : "")); return subject && body.length > 80 ? { value: { subject, body, why }, text: `${subject}\n${body}\n${why}` } : null; }); }
+  const p = await one(orgId), to = recipient(p); if (!to.friend && !to.email) { const who = (await getIntel())?.finds.find((x) => x.orgId === p.id)?.dossier?.person; if (who?.email) Object.assign(to, { name: who.name, role: who.title, email: who.email }); }
+  const facts = letterFacts(p), ai = aiOn(), kit = ai || to.friend ? await kitFor(p, to) : NO_KIT; if (kit.insider) to.role = `${kit.seat}, RSF`;
+  const l = ai ? await compose(prompt(p, to, kit), to) : plain(p, to);
   await tx(async (t) => {
     await t.query(`insert into letter(org_id,to_name,to_role,to_email,subject,body,why,facts,model,by_name) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict(org_id) do update set to_name=excluded.to_name,to_role=excluded.to_role,to_email=excluded.to_email,subject=excluded.subject,body=excluded.body,why=excluded.why,facts=excluded.facts,model=excluded.model,by_name=excluded.by_name,at=now()`,
       [p.id, to.name, to.role, to.email, l.subject, wrap(to, l.body), l.why, JSON.stringify(facts.map(({ id, revision }) => ({ id, revision }))), ai ? MODEL() : null, ACTOR]);

@@ -364,7 +364,7 @@ Scoring changes were made while looking at results, so weigh them yourself:
 3. Is anything in the dropped list a mistake?
 4. Which of the weaknesses in section 9 would you fix first?
 5. Are the budget and hosting assumptions reasonable for a group this size?
-6. How would you rate the design and the flow? Every screen is in [ui-review.md](ui-review.md), with its own questions.
+6. How would you rate the design and the flow? Every screen, with the real research in it, is in the private `ui-review.md` and `contact-sheet.pdf` you were given, with their own questions. The [public copy](ui-review.md) shows the same screens with invented records.
 
 ## 12. Where to look in the code
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finishOne, forFunder, guessed, HOURS, keeps, trims, merge, propose, similar, spread, tied, routed, portfolios, total, verdict, weigh, type Condition, type Idea, type Opening, type Partner, type Size } from "@/domain/opportunity";
+import { finishOne, forFunder, guessed, HOURS, keeps, onHand, trims, merge, propose, similar, spread, tied, routed, portfolios, total, verdict, weigh, type Condition, type Idea, type Opening, type Partner, type Size } from "@/domain/opportunity";
 import { best, judged, quality, three } from "@/domain/quality";
 import type { Gate } from "@/domain/facts";
 
@@ -76,6 +76,7 @@ describe("how good an idea is", () => {
     expect(a.parts.find((p) => p.key === "money")!.why).not.toMatch(/60,000/); expect(b.parts.find((p) => p.key === "people")!.value).toBeLessThan(a.parts.find((p) => p.key === "people")!.value);
     const p = portfolios(got.filter((o) => o.verdict !== "drop"))[0]; expect(p.routes.map((r) => r.funder).sort()).toEqual(["Dune Fund", "Kelp Fund"]); expect(p).not.toHaveProperty("total");
   });
+  it("lists only things that are really there, whole", () => { expect(onHand(["Harbor High School field", "Lantern Fund's preference for general support", "x".repeat(60), "RSF coaches"])).toEqual(["Harbor High School field", "RSF coaches"]); expect(onHand()).toEqual([]); });
   it("takes a claim out of a plan without letting a new one in", () => { const was = "RSF would ask for support to keep its free Sunday Sessions running for athletes across Alder County, including those who travel from Birch County. It would pay for 12 coaches."; expect(trims(was, "RSF would ask for support to keep its free Sunday Sessions running for athletes across Alder County. It would pay for 12 coaches.")).toBe(true); for (const bad of ["RSF would ask for support to keep its free Sunday Sessions running for athletes across Cedar County. It would pay for 12 coaches.", "RSF would ask for support to keep its free Sunday Sessions running for athletes across Alder County. It would pay for 15 coaches.", "RSF would ask."]) expect(trims(was, bad)).toBe(false); });
   it("takes a line without he or she only when no name or number was lost", () => { const was = "Ask Ilsa Verrow whether she can visit on January 24."; expect(guessed(was)).toBe(1); expect(keeps(was, "Ask Ilsa Verrow whether they can visit on January 24.")).toBe(true); expect(keeps(was, "Ask Ilsa whether they can visit on January 24.")).toBe(false); expect(keeps(was, "Ask Ilsa Verrow whether they can visit on January 25.")).toBe(false); });
   it("names the funder a shared plan is now for, even when the first one was shortened", () => {

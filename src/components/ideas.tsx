@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Copy, Mail } from "lucide-react";
 import type { Idea, Ideas as Data } from "@/db/ideas";
 import { DIMS, GROUPS, type Dim, type Group } from "@/domain/quality";
+import { onHand } from "@/domain/opportunity";
 import { SIGNALS } from "@/domain/signals";
 import { LANES, type Item, type Lane } from "@/domain/lanes";
 import { DEMANDS } from "@/domain/nearby";
@@ -58,7 +59,7 @@ function Outside({ h, d }: { h: NonNullable<Data["help"]>; d: Data }) {
 function One({ o, d, go }: { o: Idea; d: Data; go: (id: string) => void }) {
   const doors = d.doors.find((p) => p.name === o.initiative)?.routes.filter((r) => r.id !== o.id) ?? [];
   const xs = live(o), x = xs[0], [copied, setCopied] = useState(false), [, ...then] = o.steps;
-  return <article className="panel idea"><header><Score n={o.points} /><div><h2>{o.title}</h2><p>{o.what}</p>{o.host && <p className="small mute">{NAMES[o.host]}{!!o.borrow?.length && `. Borrow, do not buy: ${o.borrow.join(", ").toLowerCase()}`}</p>}</div></header>
+  return <article className="panel idea"><header><Score n={o.points} /><div><h2>{o.title}</h2><p>{o.what}</p>{o.host && <p className="small mute">{NAMES[o.host]}{!!onHand(o.borrow).length && `. Already there: ${onHand(o.borrow).join(", ")}`}</p>}</div></header>
     <Three o={o} />
     {!!o.signals.length && <div className="now"><strong className="sig"><SignalIcon kind={o.signals[0].kind} size={20} />Why now</strong><p>{o.hook || o.signals[0].text}</p>{o.signals.map((s) => <p key={s.id} className="small mute">{s.quote ? `“${s.quote}”` : s.text} <a href={s.url} target="_blank" rel="noreferrer">{site(s.url)}</a></p>)}</div>}
     <dl className="facts"><div><dt>{x.size.from === "their rules" ? "They offer" : x.size.from === "past grants" ? "Past gifts" : "Gift size"}</dt><dd>{x.size.text}</dd></div><div><dt>RSF&apos;s time, our estimate</dt><dd>{hours(o.hours)}</dd></div><div><dt>Who to contact</dt><dd>{x.person ? <>{x.person.name}<span className="small mute">{x.person.title}, <a href={x.person.url} target="_blank" rel="noreferrer">source</a></span></> : "No name found yet"}</dd></div><div><dt>Builds on</dt><dd>{o.builds_on}</dd></div></dl>

@@ -82,7 +82,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;font-size:14px
 table{border-collapse:collapse;width:100%;font-size:14px}th{font-weight:550;text-align:left;color:var(--mute);font-size:13px}th,td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 .stage table thead th{position:sticky;top:0;background:#101011;z-index:1}
 tr.sel td{background:#2a1413}.link{background:none;border:0;padding:0;min-height:28px;cursor:pointer;font-weight:600;text-align:left}.link:hover{text-decoration:underline}
-.scrollx{overflow-x:auto;min-width:0}
+.scrollx{overflow-x:auto;min-width:0;flex:none}.ideas>.panel.stack{grid-auto-rows:max-content}
 .rate{display:inline-flex;gap:3px;align-items:center;white-space:nowrap}.rate b{width:9px;height:9px;border-radius:var(--r);background:#434346}.rate b.on{background:var(--red)}.rate span{margin-left:5px;font-size:13px}
 
 .doss{position:relative;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;font-size:clamp(13px,1.62vh,15.5px);line-height:1.42}

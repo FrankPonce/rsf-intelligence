@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finishOne, HOURS, merge, propose, similar, spread, tied, routed, portfolios, total, verdict, weigh, type Condition, type Idea, type Opening, type Partner, type Size } from "@/domain/opportunity";
+import { finishOne, forFunder, guessed, HOURS, keeps, merge, propose, similar, spread, tied, routed, portfolios, total, verdict, weigh, type Condition, type Idea, type Opening, type Partner, type Size } from "@/domain/opportunity";
 import { best, judged, quality, three } from "@/domain/quality";
 import type { Gate } from "@/domain/facts";
 
@@ -75,5 +75,12 @@ describe("how good an idea is", () => {
     expect(got.map((o) => o.openings.length)).toEqual([1, 1, 1]); const [a, b, c] = got; expect(a.initiative).toBe(b.initiative); expect(c.initiative).toBeUndefined(); expect([a.signals.length, b.signals.length, b.hook]).toEqual([1, 0, ""]);
     expect(a.parts.find((p) => p.key === "money")!.why).not.toMatch(/60,000/); expect(b.parts.find((p) => p.key === "people")!.value).toBeLessThan(a.parts.find((p) => p.key === "people")!.value);
     const p = portfolios(got.filter((o) => o.verdict !== "drop"))[0]; expect(p.routes.map((r) => r.funder).sort()).toEqual(["Dune Fund", "Kelp Fund"]); expect(p).not.toHaveProperty("total");
+  });
+  it("takes a line without he or she only when no name or number was lost", () => { const was = "Ask Ilsa Verrow whether she can visit on January 24."; expect(guessed(was)).toBe(1); expect(keeps(was, "Ask Ilsa Verrow whether they can visit on January 24.")).toBe(true); expect(keeps(was, "Ask Ilsa whether they can visit on January 24.")).toBe(false); expect(keeps(was, "Ask Ilsa Verrow whether they can visit on January 25.")).toBe(false); });
+  it("names the funder a shared plan is now for, even when the first one was shortened", () => {
+    const names = ["Port Haven 88ers Foundation", "Kelp Harbor Runners Inc", "Lumora", "Dune Fund"], t = (x: string) => forFunder(x, "Dune Fund", names);
+    expect(t("RSF would request a gift from the 88ers Foundation to keep it free.")).toBe("RSF would request a gift from Dune Fund to keep it free."); expect(t("Lumora's grant pays for it.")).toBe("Dune Fund's grant pays for it."); expect(t("Kelp Harbor Runners would pay.")).toBe("Dune Fund would pay.");
+    expect(t("Young runners train at the Harbor with the Runners.")).toBe("Young runners train at the Harbor with the Runners."); expect(t("Dune Fund pays for coaches.")).toBe("Dune Fund pays for coaches.");
+    const two = make({ id: "a", lens: "usual", what: "RSF asks the 88ers Foundation for a year of support.", openings: [open({ cand: "a", funder: "Port Haven 88ers Foundation" }), open({ cand: "b", funder: "Dune Fund" })] }), got = routed([two], "2026-12-23", names); expect(got.map((o) => o.what)).toEqual(["RSF asks the 88ers Foundation for a year of support.", "RSF asks Dune Fund for a year of support."]);
   });
 });

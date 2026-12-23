@@ -28,7 +28,7 @@ export function proven(r: Raw, page: { url: string; text: string; read: string }
     f.data = { amount: k, min, max, program: s(r.program, 120), who: s(r.who, 160) };
   }
   if (kind === "contact") {
-    const name = s(r.name, 80), title = s(r.title, 120), email = s(r.email, 120), low = flat(page.text); if (!/^\p{Lu}[\p{L}.'’-]+(?: [\p{L}.'’-]+){1,4}$/u.test(name) || !title) return { why: "no named person with a title" };
+    const name = s(r.name, 80), title = s(r.title, 120), email = s(r.email, 120), low = flat(page.text); if (!/^\p{Lu}[\p{L}.'’-]+(?: [\p{L}.'’“”"()-]+){1,4}$/u.test(name) || !title) return { why: "no named person with a title" };
     const at = low.indexOf(flat(name)); if (at < 0 || !flat(quote).includes(flat(name))) return { why: "name is not in the quote" };
     if (!low.slice(Math.max(0, at - 300), at + 500).includes(flat(title))) return { why: "title is not next to the name" };
     f.data = { name, title, ...(/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(email) && low.includes(email.toLowerCase()) ? { email } : {}) };

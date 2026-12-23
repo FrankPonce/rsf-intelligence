@@ -22,6 +22,8 @@ const flat = (s: string) => s.normalize("NFKC").replace(/[\u2018\u2019\u02bc]/g,
 const nums = (t: string) => t.match(/\d[\d,.]*\d|\d/g) ?? [];
 const HERE = /\b(santa cruz|watsonville|aptos|capitola|soquel|scotts valley|felton|live oak|freedom|pajaro|monterey|salinas|seaside|marina|pacific grove|carmel|hollister|san benito|castroville|gonzales|soledad|greenfield|king city|san juan bautista|central coast|cabrillo|hartnell|csumb|ucsc)\b/i;
 const SAD = /\b(killed|died|death|murder\w*|shooting|stabb\w+|arrest\w*|lawsuit|sued|allegation\w*|misconduct|overdose|crash|deport\w*|immigration raid|memorial|obituary)\b/i;
+/** "Visit the website" and "donate online" are not ways in. */
+const JOINS = /\b(appl(y|ications?)|sign[- ]?up|regist(er|ration)|volunteer|nominat\w+|submit|proposals?|audition|enroll?|join (the|us|as|a)|partner with|host an?|attend|request)\b/i;
 /** Keeps a story only when the paper says it in these words, it is about here, it is recent, and nobody's bad day is used as an opening. */
 export function provenNews(r: Raw, page: { url: string; text: string; read: string; day: string }, id: string, today: string): News | { why: string } {
   const kind = r.kind as Door, quote = s(r.quote, 600), text = s(r.text, 260), need = s(r.need, 200), org = s(r.org, 90), body = flat(page.text), at = body.indexOf(flat(quote)); if (!(kind in DOORS) || quote.length < 20 || text.length < 15 || !org) return { why: "incomplete" };
@@ -33,7 +35,7 @@ export function provenNews(r: Raw, page: { url: string; text: string; read: stri
   const where = s(r.where, 60); if (!HERE.test(`${where} ${quote}`)) return { why: "not here" };
   // A need nobody wrote down is a guess, and a guess is not a reason to knock.
   const said = s(r.need_quote, 400), way = s(r.way, 200), wayQ = s(r.way_quote, 400), name = s(r.name, 80), title = s(r.title, 100), near = body.indexOf(flat(name)), known = name.includes(" ") && title && near >= 0 && body.slice(Math.max(0, near - 200), near + 300).includes(flat(title));
-  return { id, kind, org, where, text, need: need && said.length > 15 && body.includes(flat(said)) ? need : "", quote, url: page.url, read: page.read, day: page.day, ...(way && wayQ.length > 15 && body.includes(flat(wayQ)) && nums(way).every((x) => flat(wayQ).includes(x)) ? { way } : {}), person: known ? { name, title } : null };
+  return { id, kind, org, where, text, need: need && said.length > 15 && body.includes(flat(said)) ? need : "", quote, url: page.url, read: page.read, day: page.day, ...(way && JOINS.test(wayQ) && wayQ.length > 15 && body.includes(flat(wayQ)) && nums(way).every((x) => flat(wayQ).includes(x)) ? { way } : {}), person: known ? { name, title } : null };
 }
 /** Five plain questions, two points each. Something not happening, or that does not fit, is out whatever else it has. */
 export const total = (m: Chance["marks"]) => Object.values(m).reduce((a, b) => a + b, 0);
@@ -42,10 +44,12 @@ export const holds = (c: Chance) => c.marks.real > 0 && c.marks.fit > 0 && c.mar
 const names = (c: News) => new Set([...`${c.text} ${c.quote}`.matchAll(/\p{Lu}[\p{L}'’]+(?: \p{Lu}[\p{L}'’]+){2,}/gu)].map((m) => m[0].toLowerCase().replace(/’/g, "'").replace(/\b(santa cruz|monterey|san benito|county|unified|school district)\b/g, "").replace(/\s+/g, " ").trim()).filter((n) => n.split(" ").length > 1));
 export const oneDoor = (a: News, b: News) => { if (entityKey(a.org) === entityKey(b.org)) return true; const x = names(a); return [...names(b)].some((n) => x.has(n)); };
 /** A new building is not a request. Without somebody saying what they want or how to join, a place is only a maybe. */
-export const demandOf = (c: Pick<Chance, "kind" | "need" | "way" | "marks">): Demand => (c.need && c.marks.need > 0 ? "asking" : c.way ? "standing" : c.kind === "place" ? "maybe" : "opening");
-const RANK: Record<Demand, number> = { asking: 0, standing: 1, opening: 2, maybe: 3 };
-/** Real demand first, then the marks, and no group twice: two stories about one building are one door. Only a few maybes get in. */
-export const pick = (xs: Chance[], n = 12, maybes = 3) => xs.filter(holds).sort((a, b) => RANK[demandOf(a)] - RANK[demandOf(b)] || total(b.marks) - total(a.marks) || Number(!!b.tie) - Number(!!a.tie) || b.day.localeCompare(a.day)).reduce<Chance[]>((a, x) => (a.some((y) => oneDoor(x, y)) ? a : [...a, x]), []).filter((x, i, a) => demandOf(x) !== "maybe" || a.slice(0, i).filter((y) => demandOf(y) === "maybe").length < maybes).slice(0, n);
+/** The story itself can be the open door: "accepting applications", "open to students at". */
+const OPENLY = /\b(accepting applications|applications are (open|being accepted)|(can|may) apply|apply by|open to (all |any |local |area |high school )?(students|youth|nonprofits|schools|teens|families))\b/i;
+export const demandOf = (c: Pick<Chance, "kind" | "need" | "way" | "marks" | "quote">): Demand => (c.need && c.marks.need > 1 ? "asking" : c.way || OPENLY.test(c.quote) ? "standing" : c.kind === "place" ? "maybe" : "opening");
+const worth = (c: Chance) => total(c.marks) + { asking: 3, standing: 1, opening: 0, maybe: -2 }[demandOf(c)];
+/** Real demand counts for a lot, a weak fit still loses, and no group twice: two stories about one building are one door. Only a few maybes get in. */
+export const pick = (xs: Chance[], n = 12, maybes = 3) => xs.filter(holds).sort((a, b) => worth(b) - worth(a) || Number(!!b.tie) - Number(!!a.tie) || b.day.localeCompare(a.day)).reduce<Chance[]>((a, x) => (a.some((y) => oneDoor(x, y)) ? a : [...a, x]), []).filter((x, i, a) => demandOf(x) !== "maybe" || a.slice(0, i).filter((y) => demandOf(y) === "maybe").length < maybes).slice(0, n);
 
 /** One event over the years, with who runs it, where, who pays for it and how somebody can take part. */
 export type Gathering = { org: string; name: string; type: string | null; years: { year: string; took: number; cost: number; url: string }[]; page: string | null; venue: string; when: string; sponsors: string[]; ways: { text: string; quote: string; url: string }[]; contact: { name: string; title: string } | null; /** What a sponsor pays and gets. */ levels?: { name: string; price: number; quote: string; url: string }[]; /** Who gets the money, and how they are chosen when the page says so. */ helps?: { text: string; quote: string; url: string; open: boolean } | null; /** Another group doing the work, when it is named. */ by?: string };

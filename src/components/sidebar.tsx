@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, CalendarDays, ChevronDown, Database, FileText, HeartHandshake, History, Home, Layers, Lightbulb, MapPin, PenLine, Search, Share2, Star, Undo2, Users, Wallet } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronDown, Database, FileText, HeartHandshake, History, Home, Layers, Lightbulb, MapPin, PenLine, Search, Share2, Star, Undo2, Users, Wallet, Workflow } from "lucide-react";
 type Counts = { longlist: number; shortlist: number; deep: number; passed: number; course: number; research: number; needs: number };
 export function Sidebar({ counts: c, demo, hosted, look }: { counts: Counts; demo: boolean; hosted: boolean; look: boolean }) {
   const at = usePathname();
@@ -11,7 +11,7 @@ export function Sidebar({ counts: c, demo, hosted, look }: { counts: Counts; dem
   // Three things to do: see what is next, look around, write. Everything that supports them sits one press away.
   const nav = [["/", "Today", Home, ["/", "/overview"]], ["/explore", "Explore", MapPin, ["/explore"]], ["/ideas", "Ideas", Lightbulb, ["/ideas"]], ["/start", "Studio", Layers, ["/start", "/studio"]]] as const;
   // The site is for RSF leadership, so course paperwork and file tools stay off its menu. The open demo has nothing to change.
-  const more = ([["/about", "About RSF", HeartHandshake, ""], ["/find", "Find new", Search, ""], ["/changes", "Recent changes", Undo2, ""], ["/pipeline", "Shortlist", Star, c.shortlist], ["/contacts", "Contacts", Users, ""], ["/relationships", "Relationships", Share2, ""], ["/calendar", "Calendar", CalendarDays, ""], ["/insights", "Insights", BarChart3, ""], ["/needs", "Needs", Wallet, c.needs], ["/research", "Research", Search, c.research], ["/coursework", "Coursework", PenLine, ""], ["/deliverables", "Deliverables", FileText, `${c.passed}/${c.course}`], ["/log", "Research log", History, ""], ["/data", "Files and backups", Database, ""]] as const).filter(([h]) => !hosted || ["/pipeline", "/contacts", "/relationships", "/insights", "/about", ...(look ? [] : ["/find", "/changes", "/calendar", "/needs"])].includes(h));
+  const more = ([["/about", "About RSF", HeartHandshake, ""], ["/find", "Find new", Search, ""], ["/changes", "Recent changes", Undo2, ""], ["/pipeline", "Shortlist", Star, c.shortlist], ["/contacts", "Contacts", Users, ""], ["/relationships", "Relationships", Share2, ""], ["/calendar", "Calendar", CalendarDays, ""], ["/insights", "Insights", BarChart3, ""], ["/how", "How it works", Workflow, ""], ["/needs", "Needs", Wallet, c.needs], ["/research", "Research", Search, c.research], ["/coursework", "Coursework", PenLine, ""], ["/deliverables", "Deliverables", FileText, `${c.passed}/${c.course}`], ["/log", "Research log", History, ""], ["/data", "Files and backups", Database, ""]] as const).filter(([h]) => !hosted || ["/pipeline", "/contacts", "/relationships", "/insights", "/how", "/about", ...(look ? [] : ["/find", "/changes", "/calendar", "/needs"])].includes(h));
   const inside = more.some(([h]) => h === at), [open, setOpen] = useState(inside); useEffect(() => { if (inside) setOpen(true); }, [inside]);
   return (
     <aside className="side">

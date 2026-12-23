@@ -14,11 +14,11 @@ import { invented } from "@/domain/letter";
 import { domainOf, entityKey, host } from "@/domain/research";
 import { Refused } from "@/db/refused";
 import { LIVE } from "@/research/providers";
-import { MODEL, study, usage } from "./ai";
+import { byModel, MODEL, study, usage } from "./ai";
 import { ensureLists, filingUrl, filingsByEin, isPerson, listed, local, readFilings, title, type Filing, type Ref } from "./irs";
 import { courseDrafts, type Course } from "./course";
 import * as P from "./prompts";
-import { strategy, writeNotes } from "./strategy";
+import { sayThey, strategy, writeNotes } from "./strategy";
 import { donorsOf } from "./donors";
 import type { Donor } from "@/domain/donors";
 import { newest } from "@/domain/nearby";
@@ -27,6 +27,7 @@ import { resources, type Found } from "./resources"; import { shapeWants, wantLi
 import { eventsOf, signalsFor } from "./signals";
 import { sound } from "@/domain/evidence";
 import type { Opportunity } from "@/domain/opportunity";
+import { batches, pieces, pointed, sheet } from "@/domain/pieces";
 import { eventTable, habits, type EventRow, type Signal } from "@/domain/signals";
 import { doors, promising, readPage, type Link, type Page, type Topic as PageTopic } from "./site";
 
@@ -47,7 +48,7 @@ export type Cand = {
 export type Step = { at: number; org: string; topic: string; question: string; why: string; did: string; got: string; value: number };
 /** What the app already holds. It is only used after the blind search is over, to finish the longlist. */
 export type OnFile = { orgs: { id: string; name: string; site: string | null; kind: "foundation" | "company"; rank: number | null; gates: { id: string; rule: string }[] }[]; peers: { name: string; notes: string; revenue: string; url: string }[]; ties: { name: string; text: string; sure: boolean }[] };
-export type Run = { donors?: Donor[]; course?: Course; opps?: Opportunity[]; signals?: Record<string, Signal[]>; events?: EventRow[]; nearby?: Nearby; help?: Found; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; misses?: Record<string, number>; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; model: string }; stop: string; limits: Limits };
+export type Run = { donors?: Donor[]; course?: Course; opps?: Opportunity[]; signals?: Record<string, Signal[]>; events?: EventRow[]; nearby?: Nearby; help?: Found; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; misses?: Record<string, number>; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; by?: Record<string, { calls: number; input: number; output: number }>; model: string }; stop: string; limits: Limits };
 export type Limits = { steps: number; pages: number; calls: number; minutes: number; seeds: number };
 export const LIMITS: Limits = { steps: 260, pages: 480, calls: 650, minutes: 40, seeds: 28 };
 export const HOME = process.env.RSF_INTEL_DIR ?? path.resolve("data/intel");
@@ -61,10 +62,10 @@ const usd = (x: number) => "$" + x.toLocaleString("en-US");
 const RSF = { ein: "823969806", site: "https://reggiestephens.org/" };
 
 export async function research(o: { limits?: Partial<Limits>; resume?: Run; known?: OnFile; hold?: boolean; donorsOnly?: boolean; ideasOnly?: boolean; own?: string[]; partners?: string[]; wants?: Wants; log?: (s: string) => void } = {}): Promise<Run> {
-  const today = new Date().toISOString().slice(0, 10), t0 = Date.now(), before = o.resume?.stats.seconds ?? 0, L = { ...LIMITS, ...o.limits }, u0 = { ...usage };
+  const today = new Date().toISOString().slice(0, 10), t0 = Date.now(), before = o.resume?.stats.seconds ?? 0, L = { ...LIMITS, ...o.limits }, u0 = { ...usage }, m0 = structuredClone(byModel);
   const run: Run = o.resume ?? { id: new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"), started: new Date().toISOString(), ended: null, stage: "start", profile: null, cands: [], objectives: [], steps: [], log: [], stats: { funders: 0, returns: 0, localGivers: 0, pages: 0, failed: 0, proposed: 0, refused: {}, citedAway: 0, seconds: 0, calls: 0, input: 0, output: 0, model: MODEL() }, stop: "", limits: L };
-  const c0 = { calls: run.stats.calls, input: run.stats.input, output: run.stats.output };
-  const tick = () => { run.stats.seconds = before + Math.round((Date.now() - t0) / 1000); run.stats.calls = c0.calls + usage.calls - u0.calls; run.stats.input = c0.input + usage.input - u0.input; run.stats.output = c0.output + usage.output - u0.output; };
+  const c0 = { calls: run.stats.calls, input: run.stats.input, output: run.stats.output, by: structuredClone(run.stats.by) };
+  const tick = () => { run.stats.seconds = before + Math.round((Date.now() - t0) / 1000); run.stats.calls = c0.calls + usage.calls - u0.calls; run.stats.input = c0.input + usage.input - u0.input; run.stats.output = c0.output + usage.output - u0.output; for (const [k, v] of Object.entries(byModel)) { const a = c0.by?.[k], b = m0[k]; (run.stats.by ??= {})[k] = { calls: (a?.calls ?? 0) + v.calls - (b?.calls ?? 0), input: (a?.input ?? 0) + v.input - (b?.input ?? 0), output: (a?.output ?? 0) + v.output - (b?.output ?? 0) }; } };
   const save = () => { tick(); fs.mkdirSync(HOME, { recursive: true }); const f = path.join(HOME, `${run.id}.json`); fs.writeFileSync(f + ".part", JSON.stringify(run)); fs.renameSync(f + ".part", f); };
   const say = (s: string) => { tick(); const l = `${run.stats.seconds}s ${s}`; run.log.push(l); o.log?.(l); };
   const spent = () => { tick(); return run.stats.calls >= L.calls ? "Reached the AI limit." : run.stats.pages >= L.pages ? "Reached the page limit." : run.stats.seconds >= L.minutes * 60 ? "Reached the time limit." : ""; };
@@ -182,7 +183,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
       for (const k of conflicts(c.facts)) { const id = `${c.id}/x${sha(k.a.id, k.b.id)}`; if (!run.objectives.some((y) => y.id === id)) run.objectives.push({ id, org: c.id, topic: "size", question: `Two pages give different limits for ${k.a.data.program}: ${usd(k.a.data.max!)} and ${usd(k.b.data.max!)}. Which is current?`, why: "The ask depends on it", value: 0, tries: 0, state: "open", origin: "conflict" }); } }
     const place = new Map(order.map((c, i) => [c.id, c.org ? Math.min(i, 9) : i])); for (const x of run.objectives) x.value = x.state === "open" ? worth(x, place.get(x.org) ?? 99) : 0; return run.objectives.filter((x) => x.state === "open").sort((a, b) => b.value - a.value); };
   const whyNot = (e: unknown) => { const m = (e as Error).message ?? ""; return /robots/i.test(m) ? "it asks apps not to read it" : /40[13]|refus|forbid/i.test(m) ? "it turns apps away" : /readable/i.test(m) ? "it had almost no text" : "it did not answer"; };
-  const digest = async (c: Cand, p: Page) => { c.read.push(p.url); c.links.push(...p.links.filter((l) => !c.links.some((x) => x.url === l.url)).slice(0, 250)); let n = 0; const parts = p.text.length > 30_000 ? [p.text.slice(0, 15_000), p.text.slice(15_000, 30_000)] : p.text.length > 16_000 ? [p.text.slice(0, 15_000), p.text.slice(15_000)] : [p.text]; for (const t of parts) n += keep(list((await study(P.EXTRACT, `Organization: ${c.name}\nPage: ${p.url}\n\n${t}`, 4000)).facts), p, c.facts); c.facts = sound(c.name, c.facts, []).facts; return n; };
+  const digest = async (c: Cand, p: Page) => { c.read.push(p.url); c.links.push(...p.links.filter((l) => !c.links.some((x) => x.url === l.url)).slice(0, 250)); let n = 0; for (const b of batches(pieces(p.text)).slice(0, 2)) n += keep(list((await study(P.EXTRACT, `Organization: ${c.name}\nPage: ${p.url}\n\n${sheet(b)}`, 4000)).facts).map((r) => pointed(r, b)), p, c.facts); c.facts = sound(c.name, c.facts, []).facts; return n; };
   const open = async (c: Cand) => { if (c.links.length || c.read.length) return; let tries = c.site ? [c.site] : [];
     if (!tries.length) tries = list<string>((await study(P.SITES, `${c.name}${c.city ? `, ${c.city}` : ", active near Santa Cruz, California"}`, 200)).sites).filter((x) => typeof x === "string").slice(0, 3);
     for (const u of tries) try { const p = await page(u.replace(/^http:/, "https:")), k = entityKey(c.name).split(" ").filter((w) => w.length > 3), t = p.text.toLowerCase(); if (!c.site && !(k.length && k.every((w) => t.includes(w)))) continue; c.site = p.url; delete c.unread; const n = await digest(c, p); await enter(c); return n; } catch (e) { if (u === c.site) c.unread = whyNot(e); }
@@ -322,7 +323,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
   }
 
   // Writes the first messages again and touches nothing else.
-  if (run.stage === "notes") { const n = await writeNotes((run.opps ?? []).filter((o) => o.verdict !== "drop"), run.cands, me, today); say(`${n} first messages written again`); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
+  if (run.stage === "notes") { const said = await sayThey((run.opps ?? []).filter((o) => o.verdict !== "drop")); if (said) say(`${said} lines no longer guess he or she`); const n = await writeNotes((run.opps ?? []).filter((o) => o.verdict !== "drop"), run.cands, me, today); say(`${n} first messages written again`); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
 
   // Reads what is new about funders that already have ideas, and leaves the ideas alone.
   if (run.stage === "signals") {

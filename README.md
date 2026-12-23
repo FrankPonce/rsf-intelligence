@@ -97,16 +97,19 @@ From the research run of 23 December 2026:
 | ↩️&nbsp;**Recent&nbsp;changes** | Who saved what on the live site, with undo |
 | 📨&nbsp;**Ready&nbsp;to&nbsp;go** | A finished email, the reason and a meeting brief for each shortlisted funder |
 | 🏠&nbsp;**Today,&nbsp;Calendar** | The next conversation, the best idea right now, open questions and grant windows |
+| 🚀&nbsp;**Start&nbsp;here** | The best few things to do, in four lanes: ask for money, get to know them, get help or goods, good for the young people. RSF rates each one and records what came of it |
+| 🤲&nbsp;**Free&nbsp;help** | Programs that already give what RSF may need: interns, rides, gyms, gear, introductions, scholarships. Each one in the giver's own words |
 | 💡&nbsp;**Ideas** | What RSF could do for each funder, scored from 0 to 100, with the person to contact, the first step and a first message |
 | 🎉&nbsp;**Reasons&nbsp;to&nbsp;call** | Anniversaries, what a named person says they enjoy, what is new, their own events, and what they already pay for. Each links to its source |
-| 📰&nbsp;**Happening&nbsp;nearby** | Openings in the local news: a new field, a growing company, a group looking for partners. What RSF could add comes first, who might pay comes last |
-| ⛳&nbsp;**Local&nbsp;events** | What golf days, galas and runs nearby really kept over the years, with their venues, sponsors and ways to take part |
+| 📰&nbsp;**In&nbsp;the&nbsp;news** | Openings in the local papers. Groups that ask for something, or that anyone can join, come before doors that only might open |
+| ⛳&nbsp;**Local&nbsp;events** | What golf days, galas and runs nearby really kept over the years, with their venues, sponsors, packages, who they help and ways to take part |
 | 🗺️&nbsp;**Explore** | Every prospect on a terrain map, a network of introductions, or a list, with a file on each |
 | ✨&nbsp;**New&nbsp;finds** | Funders the app found, read up on and ranked by itself. You add or pass on each one |
 | 💛&nbsp;**Individual&nbsp;donors** | People and family foundations that already give nearby: what they gave, to whom, how to reach them, and a score that shows its reasons |
 | 👥&nbsp;**Contacts,&nbsp;Relationships** | Named people, how to reach them, and which introductions are confirmed |
 | ⭐&nbsp;**Needs,&nbsp;Shortlist** | What RSF has to pay for, who could pay for it, and a ranking people control |
-| 📈&nbsp;**Insights** | What outreach has led to, and how RSF compares with similar nonprofits |
+| 🔀&nbsp;**How it works** | The whole pipeline as a board you can click through, with code, AI and people in different colors |
+| 📈&nbsp;**Insights** | What RSF thinks of the ideas, what outreach has led to, and how RSF compares with similar nonprofits |
 | 🔬&nbsp;**Research** | Each step the engine took, and rounds that recheck old facts |
 | 🎤&nbsp;**Studio,&nbsp;Present** | Emails, one-page proposals, pitch decks and briefs, plus [animated slides](https://rsf-intelligence-demo.vercel.app/present) you can present and record |
 | 🎓&nbsp;**Coursework,&nbsp;Deliverables** | The extern's own writing, checked against what the course asks for |
@@ -141,6 +144,10 @@ DeepSeek V4.1 Flash does the reading and the wording. It is not a source: a clai
 ---
 
 ## ⚙️ How it works
+
+![The whole pipeline as a board of connected steps: find who gives, read a page without guessing, judge the funder, start from Santa Cruz, test ideas, write to them](docs/images/workflow.jpg)
+
+This is a page in the app. Press **Play a run** to walk through it, or click a step to see what goes in, what comes out and the code behind it. [Try it in the demo](https://rsf-intelligence-demo.vercel.app/how).
 
 ```mermaid
 flowchart LR

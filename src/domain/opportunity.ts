@@ -67,12 +67,22 @@ export function merge(ideas: Idea[], groups: unknown): Idea[] {
  * One plan, one funder, one record. Two funders can share an idea and nothing else: not a contact, a gift size, a date or a score.
  * What they share is only a name, so the app can show that several doors lead to the same work.
  */
-export function routed(all: Opportunity[], today: string): Opportunity[] {
+export function routed(all: Opportunity[], today: string, names: string[] = []): Opportunity[] {
   const plain = (o: Opportunity) => o.lens === "usual" && o.how === "grant" && !o.partners.length;
   const one = all.flatMap((o) => (o.openings.length < 2 ? [o] : o.openings.map((x, i) => finishOne({ ...o, /* A reason to call was found at the first funder and means nothing at the next. */ ...(i ? { hook: "", signals: [] } : {}), id: `${o.id}-${entityKey(x.funder).replace(/\W+/g, "").slice(0, 10)}`, initiative: o.title, openings: [x] }, today))));
   const named = one.map((o) => (plain(o) && o.verdict !== "drop" ? { ...o, initiative: `Support for ${o.builds_on.replace(/^RSF /, "")}` } : o)), n = new Map<string, number>(); for (const o of named) if (o.initiative && o.verdict !== "drop") n.set(o.initiative, (n.get(o.initiative) ?? 0) + 1);
-  return named.map((o) => { if (!o.initiative || (n.get(o.initiative) ?? 0) > 1) return o; const { initiative: _, ...rest } = o; return rest; });
+  return named.map((o) => renamed(o, names)).map((o) => { if (!o.initiative || (n.get(o.initiative) ?? 0) > 1) return o; const { initiative: _, ...rest } = o; return rest; });
 }
+const COMMON_NAME = /^(the|of|for|and|to|inc|llc|foundation|foundations|fund|community|family|charitable|benevolent|trust|club|company|corporation|county|city|hospital|health|national|american|america|youth|football|california|santa|cruz|monterey|peninsula|salinas|watsonville|san|francisco|jose|silicon|valley|bay|area|coast|central|big|sur)$/i;
+/** People shorten names: "the Harbor Foundation" can be the Port Haven Harbor Foundation. A shared plan must name the funder it is now for, not the one it was first written for. One word of a longer name is not enough: it may be a place or a sport. */
+export function forFunder(text: string, funder: string, names: string[]): string {
+  const safe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), split = (n: string) => n.split(/\s+/).filter(Boolean), mine = new Set(split(funder.toLowerCase())); let out = text;
+  for (const n of names) { if (n === funder) continue; const w = split(n.replace(/,? (Inc|LLC)\.?$/i, "")), own = w.filter((x) => x.length > 3 && !COMMON_NAME.test(x) && !mine.has(x.toLowerCase())), any = w.map(safe).join("|"), core = [w.map(safe).join(" "), ...own.map(safe)].join("|"); if (funder.includes(w.join(" "))) continue;
+    out = out.replace(new RegExp(`(?:\\b[Tt]he )?(?<![\\w-])(?:(?:${any}) )*(?:${core})(?:(?: |-)(?:${any}))*(?![\\w-])`, "g"), (hit) => (w.length === 1 || split(hit.replace(/^the /i, "")).length > 1 ? funder : hit)); }
+  return out;
+}
+/** Only for a plan several funders share. One that names another funder as a partner means it. */
+export const renamed = (o: Opportunity, names: string[]): Opportunity => { if (!o.initiative || o.openings.length !== 1) return o; const me = o.openings[0].funder, rest = names.filter((n) => !o.partners.some((p) => p.name === n) && entityKey(o.builds_on) !== entityKey(n)), t = (x: string) => forFunder(x, me, rest); return { ...o, title: t(o.title), what: t(o.what), trail: o.trail.map(t), openings: o.openings.map((x) => ({ ...x, ask: t(x.ask) })), steps: o.steps.map((s) => ({ ...s, text: t(s.text) })) }; };
 export type Portfolio = { name: string; cost: number | null; routes: { id: string; funder: string; program: string; size: string; day: string | null; points: number }[] };
 /** Every door to the same piece of work, side by side. Nothing is added up: two funders cannot pay for the same cost. */
 export function portfolios(live: Opportunity[]): Portfolio[] {
@@ -136,7 +146,7 @@ export function aim(ask: string, funder: string, names: string[]): string {
   return names.some((n) => { const x = n.toLowerCase(); return x.length > 8 && !me.includes(x) && to.replace(/^the /, "").startsWith(x.replace(/^the /, "")); }) ? `Ask ${funder} how it takes requests like this one.` : ask;
 }
 /** The same check for results that were saved before it existed. */
-export const aimed = (opps: Opportunity[], names: string[]): Opportunity[] => opps.map((o) => { const now = o.openings.map((x) => ({ ...x, ask: aim(x.ask, x.funder, names) })), swap = new Map(o.openings.flatMap((x, i) => (x.ask !== now[i].ask ? [[x.ask, now[i].ask] as const] : []))); return swap.size ? { ...o, openings: now, steps: o.steps.map((s) => ({ ...s, text: swap.get(s.text) ?? s.text })) } : o; });
+export const aimed = (opps: Opportunity[], names: string[]): Opportunity[] => opps.map((y) => { const o = renamed(y, names); const now = o.openings.map((x) => ({ ...x, ask: aim(x.ask, x.funder, names) })), swap = new Map(o.openings.flatMap((x, i) => (x.ask !== now[i].ask ? [[x.ask, now[i].ask] as const] : []))); return swap.size ? { ...o, openings: now, steps: o.steps.map((s) => ({ ...s, text: swap.get(s.text) ?? s.text })) } : o; });
 
 /** What one opening comes to: a rule it cannot meet ends it, an unanswered one makes it a question, and small money for a lot of work is a no. */
 export function verdict(c: Condition[], size: Size, funder: string, fresh: boolean, r: Raw = {}, goods = false): Pick<Opening, "verdict" | "why" | "ask"> {
@@ -157,6 +167,10 @@ export function similar(all: (Similar & { here: boolean })[], words: string[]): 
 }
 /** One line about all of it. A partner nobody has asked is never called a partner. */
 const GOODS: Partial<Record<How, string>> = { inkind: "Goods or space, not money", staff: "Depends on who takes part", join: "Depends on the event", invite: "No money asked for" };
+/** How often a text says he or she. */
+export const guessed = (t: string) => (t.match(/\b(he|she|him|her|his|hers|himself|herself)\b/gi) ?? []).length;
+/** The same names and numbers, about the same length. */
+export const keeps = (a: string, b: string) => { const bits = (t: string) => (t.match(/\d[\d,.]*\d|\d|\b[A-Z][\w’'-]+/g) ?? []).map((w) => w.toLowerCase()).filter((w) => !/^(he|she|his|her|they|their|the|if)$/.test(w)), y = new Set(bits(b)); return b.length > a.length * 0.7 && b.length < a.length * 1.4 && bits(a).every((w) => y.has(w)); };
 const FLOOR = "Big enough for this grant", southOnly = (cs: Condition[]) => cs.some((c) => /monterey/i.test(c.rule) && !/santa cruz/i.test(c.rule) && core(c.rule));
 /** Something is only "coming up" when a page gave a day that is still ahead. That an event exists says nothing about when. */
 export const coming = (signals: Signal[], today: string) => signals.flatMap((g) => datesIn(`${g.quote} ${g.text}`, today).filter((d) => d.sure && !d.whole && d.day > today).map((d) => d.day)).sort()[0] ?? null;

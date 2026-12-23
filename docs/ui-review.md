@@ -78,7 +78,7 @@ Staff, half a minute.
 | Screen | What it is for | How you get there | Computer | Phone |
 |---|---|---|---:|---:|
 | Today | Who to call next, the reason, and what is waiting on a person. | The first screen after signing in. | 1.0 | 1.6 |
-| Explore, map | Every funder, company and event around Monterey Bay. A pin opens its file on the right. | Menu: Explore. | 1.0 | 1.4 |
+| Explore, map | Every funder, company and event around Monterey Bay. A pin opens its file on the right. | Menu: Explore. | 1.0 | 1.3 |
 | Ideas, Recommended | Three to start with, each from a different place. Then the next best of each kind, and finds that fit together. | Menu: Ideas. | 1.0 | 3.0 |
 | Ideas, All opportunities | One idea in full: why now, first step, what has to be true, how it scores. | Ideas, second tab. Or “View opportunity” on any card. | 1.0 | 1.3 |
 | Ideas, Resources and support | City money, paid program work, sponsors, business deals and national programs, then help for each need. Each need starts with the easiest answer and compares every way to solve it. | Ideas, third tab. | 1.0 | 3.2 |
@@ -96,7 +96,7 @@ Staff, half a minute.
 | Relationships | Who could introduce RSF, and which links are only guesses. | Explore, at the top. | 1.8 | 3.7 |
 | Calendar | Grant windows and follow-ups. | The Calendar link on Today. | 1.0 | 1.0 |
 | Insights | What people thought of the ideas, what outreach led to, and similar groups. | Workspace: Insights. | 1.2 | 2.0 |
-| How it works | The search as a board of steps. Press a step to see what goes in and out. | Workspace: How it works. | 1.2 | 2.6 |
+| How it works | The search as a board of steps. Press a step to see what goes in and out. | Workspace: How it works. | 1.2 | 2.8 |
 | Match a cost | Start from one thing RSF has to pay for and see who could pay. | Linked from RSF profile. | 1.0 | 2.0 |
 
 Ideas, Explore and Contacts scroll inside their own panels on a computer, so they count as one screen there.
@@ -251,15 +251,17 @@ Seaside, CA
 Soquel, CA
 Sunnyvale, CA
 Watsonville, CA
-Ask size
+Gift size
 Under $10,000
 $10,000 to $50,000
 Over $50,000
 Unknown
 Status
-Ready to approach
+Good to go
+Has a date
 Ask them first
-Closed to RSF
+Invitation only
+Not a fit
 87 shown
 San Jose
 11 more
@@ -311,7 +313,7 @@ Foundation
 Priority 1
 Ask them first
 College access
-Could support college access. Ask: range unknown.
+Could support college access. Gift size: range unknown.
 Confirm RSF qualifies
 Ask Noor Castellan about county eligibility.
 Confirm county residents served example.org, checked Dec 22, 2026
@@ -990,7 +992,7 @@ Dinner or gala	$21,800	47%	$12,000	3 of 19	Sample Dinner Friends, $37,060
 Fishing or boating	$9,400	31%	Too few to say	0 of 4	Sample Fishing Friends, $15,980
 Run, walk or ride	$8,700	38%	$4,800	1 of 9	Sample Run, Friends, $14,790
 What golf sponsors pay here
-5 packages from 1 tournaments near here run from $250 to $10,000. The middle one is $400. RSF's own page shows Hole sponsor at $200.
+5 packages from 1 tournament near here run from $250 to $10,000. The middle one is $400. RSF's own page shows Hole sponsor at $200.
 All 5 packages
 Events that already run here
 Saltgrass Golf Classic
@@ -1183,7 +1185,7 @@ It works by itself and adds what it finds. Your notes, your answers and the orde
 Searches start on the live site.
 Before you search
 Is anything new at RSF? A new program, partner or award changes what it finds. Update the RSF profile
-You have 21 ideas to work through already. Open them
+You have 6 ideas to work through already. Open them
 ```
 
 </details>
@@ -1414,7 +1416,7 @@ Channel
 noor@example.org
 Location
 Santa Cruz, CA
-Ask size
+Gift size
 Range unknown
 Ask them first
 Route in
@@ -1639,7 +1641,8 @@ Find who gives
 Read a page without guessing
 Judge the funder
 Start from Santa Cruz
-Come up with ideas and test them
+Test every idea
+Check it all once more
 Write to them
 one more try
 Find new
@@ -1663,6 +1666,8 @@ Make it real
 Argue against it
 Second opinion
 Keep or drop
+Recheck old finds
+One last look
 Start here
 Reggie picks
 Lay out email

@@ -34,6 +34,8 @@ const lookup: net.LookupFunction = (name, opts, cb) => dns.lookup(name, { ...opt
 /** Sent from https to the very same page on http: that site only works on http. Anywhere else, https gets the first try. */
 export function follow(u: URL, to: string, old: boolean, bare: boolean) { const next = new URL(to, u), plain = old && next.protocol === "http:"; if (plain || bare) next.protocol = "https:"; return { href: next.href, bare: plain && next.href === u.href }; }
 export type Got = { url: string; type: string; body: string; raw: Buffer };
+/** What kind of file is wanted still counts after a redirect. Anything else in the headers was meant for the first address only. */
+export const carry = (h?: Record<string, string>) => (h?.accept ? { accept: h.accept } : undefined);
 export async function fetchPublic(raw: string, o: { json?: unknown; headers?: Record<string, string>; types?: RegExp; max?: number; old?: boolean } = {}, hops = 0, bare = false): Promise<Got> {
   // A few small foundations never set up https. Their public pages are read over plain http, only after https has failed, and never with a body.
   const u = checkUrl(raw), to = bare ? new URL(`http://${u.host}${u.pathname}${u.search}`) : u, body = o.json === undefined ? undefined : JSON.stringify(o.json);
@@ -52,7 +54,7 @@ export async function fetchPublic(raw: string, o: { json?: unknown; headers?: Re
     req.end(body);
   }).catch((e) => { if (o.old && !bare && !body && e instanceof SourceError && /could not be reached/.test(e.message)) return null; throw e; });
   if (!r) return fetchPublic(raw, o, hops, true);
-  if (r.status >= 300 && r.status < 400 && r.to) { if (hops >= 4) throw new SourceError("The page redirects too many times."); const n = follow(u, r.to, !!o.old, bare); return fetchPublic(n.href, { ...o, json: undefined, headers: undefined }, hops + 1, n.bare); }
+  if (r.status >= 300 && r.status < 400 && r.to) { if (hops >= 4) throw new SourceError("The page redirects too many times."); const n = follow(u, r.to, !!o.old, bare); return fetchPublic(n.href, { ...o, json: undefined, headers: carry(o.headers) }, hops + 1, n.bare); }
   if (r.status === 404 || r.status === 410) throw new SourceError("The page is gone (not found).");
   if (r.status === 401 || r.status === 403) throw new SourceError("The site refused an automated visit. Open it yourself and add what you see.");
   if (r.status === 429 || r.status >= 500) throw new SourceError(r.status === 429 ? "The source asked us to slow down." : "The site had a problem.", true, Math.min(r.wait, 120_000));

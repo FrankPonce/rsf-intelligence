@@ -1,6 +1,6 @@
 # How RSF Intelligence works: a report for a reviewer
 
-23 December 2026, fourth version, after your third review. Written from the code, for someone who cannot open the app. It contains no private names. The real research outputs are in a separate private file.
+23 December 2026, fifth version, after your fourth and fifth messages. Written from the code, for someone who cannot open the app. It contains no private names. The real research outputs are in a separate private file.
 
 ## 1. The short version
 
@@ -20,7 +20,7 @@ One rule runs through all of it: **the AI reads and words things, code decides w
 
 ## 2. The pipeline
 
-These numbers are from the latest full research data, run of 22 December 2026, with steps 9 and 10 run again on 23 December after your third review.
+These numbers are from the latest full research data, run of 22 December 2026, with steps 9 and 10 run again on 23 December after your third review, and step 9b added after your fifth message.
 
 | Step | What happens | Result |
 |---|---|---|
@@ -33,6 +33,7 @@ These numbers are from the latest full research data, run of 22 December 2026, w
 | 7. Settle open rules | Each becomes met, a date, a first step, by invitation, closed, or a question for a person | 142 of 167 closed or given a step |
 | 8. Audit | A second AI reading looks only for missed rules on likely winners | Missed rules go back to step 7 |
 | 9. Local news and events | Starts from what is happening here and only later asks who might pay. New, see section 5b | 220 stories read, 87 developments, 12 kept as openings. 83 offers of help read, 12 kept. 273 events found on tax returns |
+| 9b. Beyond grants | Public grants, paid program work, event sponsors, employee giving and national programs. New, see section 5d | 196 offers read, 22 kept, 21 golf sponsor packages priced |
 | 10. Reasons and ideas | Finds public reasons to call, suggests ideas, checks partners, tests each idea | 125 suggested, 59 hold up |
 | 11. Individual donors | Only giving people made public | 51 kept of about 520 households |
 | 12. Funder files | Why them, who to call, what to ask, what is unknown. A second AI reading flags unsupported sentences, which are cut | One for each leader |
@@ -194,6 +195,61 @@ What it does not do well yet:
 - **It varies.** Three runs in one night kept 20, 15 and 13. The first had looser rules. The last two shared some offers and each found good ones the other missed, because the AI names different places each time.
 - Checking the list by hand found two wrong entries: an endowment fund, which would only lock up RSF's own money, and a foundation marked "they are asking" because its page says "organizations seeking funding should have a plan". Both are now rules in the code, so 12 remain.
 
+## 5d. Money and help beyond charitable grants
+
+You asked for an audit before any building. This is what the code had when your message came, and what it has now.
+
+| Area you named | Before | Now |
+|---|---|---|
+| Public grants, contracts and paid program delivery | Absent. Public agencies turned up only by chance in local news | Two public lists read in full, federal award records, and a search for districts and agencies that pay outside groups |
+| Sponsorship | Partial. It knew who sponsors local events and read some package prices | Also looks for company sponsor request pages, trade by trade, and compares golf package prices with RSF's own |
+| Employee giving | Partial. A match or volunteer grant was noted only when a funder's own page had it | Its own search. The first step is always to find the employee, because RSF cannot apply alone |
+| National programs | Partial. Found only as free help | Its own search, for sport, college access and youth work |
+| Company developments | Partial. Local news and reasons to call | A web search for expansions, anniversaries and hiring news is added. Yearly reports filed with the SEC are used to find who employs people here |
+| Documented charitable behavior | Exists. Tax returns, named gifts, boards | No change, except that an anniversary now says whether the group announced a celebration or we worked it out |
+| RSF's own assets | Exists as "what RSF can offer" | An idea that rests on something RSF has not confirmed now says so, and drops below ones that do not |
+| Several groups around one project | Partial. Ideas could name partners | "Better together" joins separate finds around one RSF program. Code does it, using only offers already checked, each for a different part |
+
+**Confirmed or only an idea.** An offer on the owner's page is confirmed as an offer. A public award is confirmed as money somebody holds. What RSF could do about either is marked as an idea until somebody there answers. Nothing says a group is willing because it looks like a good match.
+
+**How each channel works, and where it stops**
+
+| Channel | Source | Access | How it is read | What it misses | Worth running again |
+|---|---|---|---|---|---|
+| State grants | California Grants Portal, open data | Free, no key | Code only: open, nonprofit may apply, youth work | County and city money that is not on the portal | Weekly |
+| Federal grants | Grants.gov | Free, no key | Code only, by who may apply and closing day | Money passed down through states | Weekly |
+| Paid program work | USAspending, then each agency's site through web search | Free. SAM.gov needs a key and Cal eProcure turned us away, so both are missing | Code adds up awards that are still running. AI reads the agency pages | Contracts only posted behind a vendor login | Monthly |
+| Event sponsors | Web search by trade, company pages, prices on event pages | Free | AI points at a passage, code checks the quote and price | Companies that sponsor but print nothing | Monthly |
+| Employee giving | Web search, company pages, SEC filings for who is local | Free | Same | Rules inside employee portals such as Benevity | Quarterly |
+| National programs | Web search, program pages | Free | Same | Programs announced only by email or social media | Monthly |
+
+**Results.** 196 offers were read in full and 22 kept, by rules and not by hand: 4 from paid program work, 6 event sponsors, 6 employee giving, 6 national programs, none from the two public grant lists. One of the 22 is our own idea about an award somebody else holds, and the app labels it that way. When the app shows them, 5 of the 22 move to plain “money for running costs”, because the page turned out to be an ordinary grant or donation.
+
+**California's list gave nothing, and that is the right answer today.** The portal listed 156 grants a nonprofit could ask for on the day of the run. 44 mentioned young people or recreation, and all of those were for things like rivers, wildfire and boats. The federal list gave two candidates, and neither fit.
+
+**The web search is Keenable.** We tried it for pages that are hard to find. It works without a key, returns clean lists, and puts the owner's page near the top. A result is only a place to look: the page is still opened, read and checked by the app, and no fact is taken from the search result. If a site refuses our reader, we do not go around it. Its other feature, pulling structured data out of a page by instruction, timed out in both of our tests, so it is not used.
+
+### A blind test for missed opportunities
+
+A separate agent was told about RSF and nothing about the app or its results. It did its own searching and listed what it would expect to find: 24 items, 16 of them confirmed on the owner's page. We then checked which of the 16 the app shows.
+
+| Version | Confirmed items shown | Found at all |
+|---|---:|---:|
+| Before these channels | 11 | 12 |
+| Channels, with places suggested from the AI's memory | 13 | 14 |
+| Channels with web search, first run | 12 | 14 |
+| Now, after the fixes below | **13** | **15** |
+
+So the web search did not raise the score by itself. Reading the misses showed why. Our reader failed on pages that redirect, the AI overlooked a single short offer under a long menu, and the last step threw away small but certain offers. All three are fixed for every page, not for the missed ones. The one item still not found at all is a local company's donation program: the reader now understands its page, but the search did not pick that page this time. Two more are found and left out, one because the reviewer doubts that RSF can show who its participants are.
+
+Reading all the kept offers by hand also found two mistakes that both models had missed. A national association's grants were for park agencies only, and a city fund had closed in March. Both are now rules.
+
+Read these numbers with care. There are 16 items and one list, so one item is 6 points. A match is made on the organization and a keyword, so "shown" sometimes means the program is on file inside a funder's record and not a recommendation of its own. The last fixes were made after looking at the misses, so the final row is partly tuned to this list. A fair next test needs a new list.
+
+**What it costs.** One full pass of the channels costs about $3.30, nearly all of it for the second opinion. The six passes made while building and fixing this cost about $6.70 together, because finished work is reused. The web search was free.
+
+**What it asks of RSF.** The app's own estimate for the first step of all 22 is 32 to 98 hours in total, or about 1.5 to 4.5 each. Nobody has timed it.
+
 ## 6. How emails and proposals are written
 
 **One idea, one version.** A draft is now tied to one idea, with a fingerprint of its wording, ask, size and funder. The email, the one-page proposal, the pitch deck and the meeting brief for a funder all read that same record. If staff chose a next step that no tested idea matches, the documents say what staff chose and do not borrow another idea. Sentences written for our own use are kept out of anything sent.
@@ -268,7 +324,26 @@ The old version gave the AI rough notes and a list of don'ts. It padded, guessed
 
 These are now tests, with invented names, in `tests/regression.test.ts` and `tests/opportunity.test.ts`.
 
-**Found while preparing this version.** The second model had flagged that a plan said Sunday Sessions already serves athletes from Monterey County, which no source shows. The flag was stored and shown, but the email was still written from the old wording. Now a step takes such claims out of the plan before any email is written, and code refuses the new wording if it adds a name or number. It changed 18 of 59 plans. Claude, the AI that helps build this, read all 18 changes. No person has yet.
+**From your fourth review:**
+
+| Problem found | What was really wrong | Change |
+|---|---|---|
+| Phone pages up to 21.6 screens long | Every card was open and every list complete | Short lists that open on request. The longest page is now about 6 screens |
+| Today did not answer "what now" on a phone | It was the computer page, stacked | Three things: the next conversation, a new opportunity, and one question to answer |
+| Hard to get around on a phone | The menu was a drawer | Four buttons at the bottom: Today, Explore, Ideas, Studio |
+| Answers seemed to do nothing | The effect was real but never shown | Yes, No and Not sure each say what will change |
+| Six idea tabs with vague names | Named after our steps | Recommended, All opportunities, Resources and support, Local openings, and two under Research |
+| Too much to choose from | All ideas had equal weight | Three to start with, then the next best of each kind |
+| Wrong contacts stayed on weaker ideas | The check ran only on the best ones | Every idea is checked, whatever its score |
+| Ideas built on things RSF has not confirmed | Nothing marked them | They say what they rest on and rank lower |
+| Anniversaries read as announcements | Our own arithmetic was worded as news | It says whether they announced it or we worked it out |
+| The second opinion is nearly the whole bill | Unchanged ideas were reviewed again | An unchanged idea keeps its review, and weak ones never reach the dear model |
+| A sign-in link that never ends | The cookie outlived the link | A new link ends every old visit, and a last day can be set |
+| Course deadlines in the founder's calendar | Two uses in one calendar | Removed from the calendar |
+
+**Found while doing this.** When a site sent our reader to a new address, the reader forgot it wanted a web page and asked for a picture. Strict sites answered with an error, and we had filed them as unreadable. It hid the school district proposal page that the blind test found. The channel search has been run again since. The older funder pages will get the benefit in the next full run.
+
+**Found while preparing the fourth version.** The second model had flagged that a plan said Sunday Sessions already serves athletes from Monterey County, which no source shows. The flag was stored and shown, but the email was still written from the old wording. Now a step takes such claims out of the plan before any email is written, and code refuses the new wording if it adds a name or number. It changed 18 of 59 plans. Claude, the AI that helps build this, read all 18 changes. No person has yet.
 
 ### The comparison you asked for: before and after your second review
 
@@ -340,7 +415,9 @@ What to keep in mind:
 9. **Budgets rest on our assumed counts** and a 2023 pay figure. The coach rate is worked out from a yearly average.
 10. **Results vary between runs,** because the model and the pages do.
 11. **Signals still miss a lot.** Podcast search and worldwide news search turned the engine away or do not allow it, and the two local daily papers are closed to it, so interviews and trade association pages are mostly unseen.
-12. **Being original is judged by proxies:** whether other plans on the list say the same thing, and a second AI. Nobody has measured real originality.
+12. **Paid program work is the thinnest channel.** Two of the biggest lists of public contracts are closed to us, and most finds there are ideas about somebody else's award.
+13. **The blind test is one list by one agent.** A person who knows Santa Cruz would write a better one.
+14. **Being original is judged by proxies:** whether other plans on the list say the same thing, and a second AI. Nobody has measured real originality.
 
 ## 10. The bar we are using
 
@@ -364,7 +441,8 @@ Scoring changes were made while looking at results, so weigh them yourself:
 3. Is anything in the dropped list a mistake?
 4. Which of the weaknesses in section 9 would you fix first?
 5. Are the budget and hosting assumptions reasonable for a group this size?
-6. How would you rate the design and the flow? Every screen, with the real research in it, is in the private `ui-review.md` and `contact-sheet.pdf` you were given, with their own questions. The [public copy](ui-review.md) shows the same screens with invented records.
+6. Section 5d: which channel would you trust least, and what would you add to the blind list?
+7. How would you rate the design and the flow? Every screen, with the real research in it, is in the private `ui-review.md` and `contact-sheet.pdf` you were given, with their own questions. The [public copy](ui-review.md) shows the same screens with invented records.
 
 ## 12. Where to look in the code
 
@@ -390,6 +468,9 @@ The code is public: [github.com/FrankPonce/rsf-intelligence](https://github.com/
 | `src/domain/nearby.ts`, `src/intel/nearby.ts` | Local news and events |
 | `src/domain/wants.ts` | What RSF needs, its limits and what it can offer |
 | `src/intel/resources.ts`, `src/domain/help.ts` | Finding help that already exists, and what counts |
+| `src/intel/channels.ts`, `src/domain/channels.ts` | The six channels beyond grants, and golf prices |
+| `src/intel/web.ts` | The web search, its limits and what it may not do |
+| `src/domain/combine.ts` | Finds from different places joined around one program |
 | `src/domain/lanes.ts`, `src/db/opinions.ts` | The Start here lanes, ratings by people and what came of each idea |
 | `src/domain/letter.ts`, `src/intel/writer.ts` | The email layout, blanks and checks |
 | `src/db/proposal.ts` | The one-page proposal |
@@ -603,6 +684,12 @@ You know which organizations really give small charities the kind of help descri
 
 ````text
 You read one web page for a small youth sports nonprofit that is looking for the kind of help described. Return JSON {"offers":[up to 3 {"name": what the program is called, as printed,"gives": one plain sentence on what a charity or its young people would get,"quote": the exact passage that says what is given, copied word for word, 8 to 60 words,"who": who can use it,"who_quote": the exact words that say so, or "","how": how to apply, sign up or ask,"how_quote": the exact words that say so, or "","when": dates or deadline as printed, or "","asks": what they say they are looking for from outside groups, or "","asks_quote": the exact words where they ask for it, or "","person": staff contact as printed, or "","title": their job as printed, or ""}]}. It must be something this organization itself offers to charities, community groups or young people from outside. Leave out things only for its own students, members or staff unless a charity can host or use them, news of things that are over, jobs at the organization, and requests for donations to it. Empty list if there is none, which is common.
+````
+
+### Pick from a web search
+
+````text
+You get numbered web search results and the kind of help a small youth nonprofit in Santa Cruz County, California is looking for. Return JSON {"pick":[up to 10 {"n": the number,"org": the organization that would give the help, as the result names it,"program": the name of its program if the result shows one, or "","what": a few words}]}. Pick pages that belong to an organization that gives, pays, hires, sponsors or lends, where a charity could read how to apply, propose or ask. Local ones first, then state and national ones that a charity there can use. Leave out advice articles, lists of other people's programs, news, companies selling software, pages of other charities asking for donations, and anything in another region that only serves that region. An empty list is a fine answer.
 ````
 
 ### Argue against an offer of help

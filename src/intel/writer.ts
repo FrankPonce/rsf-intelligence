@@ -6,6 +6,7 @@ import type { Fact } from "@/domain/facts";
 import type { Signal } from "@/domain/signals";
 import { askInLine as ask, type Msg } from "./ai";
 import type { Cand, Profile } from "./run";
+import { spell } from "@/domain/research";
 
 const YOUNG = /\b(youth|young|school|sport|athlet|girls|boys|student|child|kids|college|scholar|recreation|mentor|trades|career)/i;
 /** A line that singles out one pupil never goes into a message or an export. */
@@ -14,7 +15,7 @@ const purpose = (t: string) => (t.match(/\byear ending \d{4} for (?:for )?(.{4,1
 /** What a funder paid for, as records and not as sentences. A sponsor's logo or a line with no named receiver is not a gift. Sport first, then other work with young people. */
 export function giftsOf(facts: Fact[], topic: string): Gift[] {
   const sport = /\b(sport|athlet|football|futbol|soccer|fitness|recreation|police activities)/i, key = new Set(topic.toLowerCase().match(/[a-z]{5,}/g) ?? []), worth = (f: Fact) => (sport.test(f.text) ? 4 : 0) + (YOUNG.test(f.text) ? 3 : 0) + (f.from === "return" ? 1 : 0) + Math.min(2, (f.text.toLowerCase().match(/[a-z]{5,}/g) ?? []).filter((w) => key.has(w)).length);
-  return facts.filter((f) => f.kind === "award" && f.data.who && /\b(gave|awarded|granted|funded|grant)\b/i.test(f.text) && !/sponsor/i.test(f.text) && YOUNG.test(f.text) && !personal(String(f.data.who)) && !namesPupil(f.text) && !(/\b(music|opera|symphony|theat(re|er)|ballet|orchestra)\b/i.test(String(f.data.who)) && !/music|art/i.test(topic))).sort((a, b) => worth(b) - worth(a)).map((f) => ({ to: String(f.data.who), purpose: purpose(f.text), year: f.text.match(/year ending (\d{4})/)?.[1] ?? "" }));
+  return facts.filter((f) => f.kind === "award" && f.data.who && /\b(gave|awarded|granted|funded|grant)\b/i.test(f.text) && !/sponsor/i.test(f.text) && YOUNG.test(f.text) && !personal(String(f.data.who)) && !namesPupil(f.text) && !(/\b(music|opera|symphony|theat(re|er)|ballet|orchestra)\b/i.test(String(f.data.who)) && !/music|art/i.test(topic))).sort((a, b) => worth(b) - worth(a)).map((f) => ({ to: spell(String(f.data.who)), purpose: purpose(f.text), year: f.text.match(/year ending (\d{4})/)?.[1] ?? "" }));
 }
 /** What RSF and an organization have really done together, from RSF's own public pages. "Knows them" is not enough to open an email with. */
 export function sharedWith(me: Profile, org: string): string[] {

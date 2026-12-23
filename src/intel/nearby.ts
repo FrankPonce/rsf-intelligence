@@ -9,7 +9,7 @@ import { REVIEWER, study } from "./ai";
 import type { Filing } from "./irs";
 import * as P from "./prompts";
 import type { Cand, Profile } from "./run";
-import { press, PRESS, WIDER } from "./signals";
+import { press, PRESS, WIDER, wider } from "./signals";
 import type { Page } from "./site";
 
 export type Nearby = { chances: Chance[]; passed: { title: string; org: string; why: string; url: string }[]; gatherings: Gathering[]; backers: Backer[]; stats: { stories: number; proven: number; looked: number; events: number } };
@@ -18,10 +18,12 @@ const sha = (x: string) => crypto.createHash("sha256").update(x).digest("hex").s
 const each = async <T,>(xs: T[], width: number, f: (x: T) => Promise<unknown>) => { let i = 0; await Promise.all(Array.from({ length: Math.min(width, xs.length) }, async () => { while (i < xs.length) await f(xs[i++]); })); };
 /** What a local paper would write about. The second word has to be in the story, so a loose search does not drag in the whole paper. */
 const LOOK: [string, string][] = [["youth sports", "youth"], ["new athletic field", "field"], ["new gym", "gym"], ["recreation center", "recreation"], ["teen center", "teen"], ["after-school program", "school"], ["youth center opening", "youth"], ["high school football", "football"], ["girls flag football", "flag"], ["mentoring program", "mentor"], ["career technical education", "career"], ["internships students", "intern"], ["college outreach high school", "college"], ["scholarship fund", "scholarship"], ["grant youth program", "grant"], ["nonprofit seeking partners", "nonprofit"], ["volunteers needed youth", "volunteer"], ["new executive director", "director"], ["new location opening jobs", "open"], ["expansion hiring", "expan"], ["measure funding children", "children"], ["parks master plan", "park"], ["stadium renovation", "stadium"], ["community foundation", "foundation"], ["health wellness students", "wellness"], ["athletic director", "athletic"]];
+/** What companies, colleges and agencies announce themselves, which the local papers often miss. */
+const TOLD: [string, string][] = [["company expansion new facility jobs Watsonville Salinas Santa Cruz", "expan"], ["community investment youth announcement Monterey Santa Cruz County", "youth"], ["company anniversary celebration community giving Santa Cruz Monterey", "anniversary"], ["new workforce program young people Santa Cruz Monterey County announced", "workforce"], ["women's sports girls flag football investment Bay Area Central Coast", "girls"], ["school district community partners wanted youth program Santa Cruz County", "partner"], ["university outreach program local high school students Santa Cruz Monterey announced", "student"], ["nonprofit partnership youth center opening Watsonville Salinas", "youth"]];
 const DULL = /business filings|police (log|blotter)|obituar|letters? to the editor|crossword|horoscope|real estate transactions|weather|^sports roundup|scores?\b/i;
 
 async function stories(x: Ctx): Promise<Page[]> {
-  const from = new Date(Date.parse(x.today) - 300 * 864e5).toISOString().slice(0, 10), got = (await Promise.all(LOOK.map(([q, must]) => press(q, must, 60, false, [...PRESS, ...WIDER])))).flat() as (Page & { day: string })[], seen = new Set<string>();
+  const from = new Date(Date.parse(x.today) - 300 * 864e5).toISOString().slice(0, 10), got = (await Promise.all(LOOK.map(([q, must]) => press(q, must, 60, false, [...PRESS, ...WIDER])))).flat().concat((await Promise.all(TOLD.map(([q, must]) => wider(q, must, x.page, 6, "300d")))).flat() as never) as (Page & { day: string })[], seen = new Set<string>();
   const words = /youth|student|kids|teen|school|athlet|sport|football|recreation|mentor|nonprofit|scholar|field|gym|park|jobs|intern/gi;
   return got.filter((p) => p.day >= from && !DULL.test(p.text.split("\n")[0]) && !seen.has(p.url) && !!seen.add(p.url)).map((p) => ({ p, n: new Set((p.text.slice(0, 6000).match(words) ?? []).map((w) => w.toLowerCase())).size + (p.day >= new Date(Date.parse(x.today) - 120 * 864e5).toISOString().slice(0, 10) ? 2 : 0) })).sort((a, b) => b.n - a.n).slice(0, 220).map((y) => y.p);
 }

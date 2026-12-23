@@ -3,7 +3,7 @@ import { WEIGHTS, type Kind } from "./kinds";
 import { entityKey } from "./research";
 export type SignalKind = "milestone" | "interest" | "took part" | "gives" | "change" | "event";
 /** `stated` means they said it themselves or their own site did. Being seen at an event once is only "took part". */
-export type Signal = { id: string; kind: SignalKind; text: string; quote: string; url: string; read: string; year: number | null; person: string | null; stated: boolean; when?: string };
+export type Signal = { id: string; kind: SignalKind; text: string; quote: string; url: string; read: string; year: number | null; person: string | null; stated: boolean; when?: string; /** Milestones only: what they have said about marking it. Null after looking and finding nothing. */ plans?: { quote: string; url: string } | null };
 export const SIGNALS: Record<SignalKind, string> = { milestone: "Anniversary", interest: "Cares about", "took part": "Took part in", gives: "Already gives", change: "What is new", event: "Their event" };
 
 const s = (v: unknown, n = 300) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""), flat = (t: string) => t.normalize("NFKC").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
@@ -32,6 +32,20 @@ export function provenSignal(r: Record<string, unknown>, page: { url: string; te
   const words = entityKey(org).split(" ").filter((w) => w.length > 3).slice(0, 2); if (!own && !words.every((w) => near.includes(w))) return { why: "not about them" };
   const year = kind === "milestone" ? foundedIn(quote) : null; if (kind === "milestone" && (!year || !(own && /\b(we|our|us|the (company|foundation|organization|firm|club|bank|credit union))\b/i.test(quote)) && !words.every((w) => flat(quote).includes(w)))) return { why: "no founding year" };
   return { id, kind, text, quote, url: page.url, read: page.read, year, person: known, stated: kind !== "took part" && (own || /["“”]|\b(says?|said|loves?|enjoys?|passion\w*|avid)\b/i.test(quote)) };
+}
+
+const OPENING = /\b(launch\w*|open(s|ed|ing)?|expan(d|ds|ded|ding|sion)|new (program|grant|fund|initiative|facility|office|store|location|clinic|center|scholarship)|commit(s|ted|ment)|initiative|partner(s|ed|ship)?|accepting|applications?|scholarship|moved to)\b/i, STAFFING = /\b(new (president|ceo|chief|director|general counsel|cfo)|named|appointed|welcomed|joins|joined|hired|promoted)\b/i, PRAISE = /\b(received|won|honou?red|recogni[sz]ed|award(ed)?|top \d+|year in review|annual report|first-of-its-kind)\b/i, GONE = /\b(former|formerly|used to|previously|once (was|served|coached)|retired from)\b/i;
+/** Why somebody would call this week. An old prize, a job somebody used to have or news about the building is background: true, and no reason to write. */
+export function timely(g: Signal, today: string): boolean {
+  const said = `${g.text} ${g.quote}`, age = g.when ? (Date.parse(today) - Date.parse(g.when)) / 864e5 : null, years = (g.text.match(/\b(19|20)\d\d\b/g) ?? []).map(Number); if (age !== null && age > 540) return false;
+  if (g.kind === "milestone") return true; if (g.kind === "gives" || g.kind === "event") return false;
+  if (g.kind === "interest") return !GONE.test(g.text); if (g.kind === "took part") return g.stated && !GONE.test(g.text);
+  if (PRAISE.test(g.text) || (years.length && Math.max(...years) < Number(today.slice(0, 4)))) return false; if (STAFFING.test(g.text) && !OPENING.test(g.text)) return age !== null && age < 180 && /\b(president|ceo|executive director|grants?|communit|philanthrop)/i.test(g.text);
+  return OPENING.test(said) && (age === null || age < 400);
+}
+/** A birthday is only a date. Whether they plan to mark it is a separate fact, looked for on their pages and never assumed. */
+export function celebration(year: number, on: number, pages: { url: string; text: string; read: string }[]): { quote: string; url: string } | null {
+  const n = on - year; for (const p of pages) for (const m of p.text.matchAll(new RegExp(`[^.!?\\n]{0,160}\\b(${n}(th|st|nd|rd)?[ -](year )?(anniversary|birthday|years?)|${n} years)\\b[^.!?\\n]{0,160}`, "gi"))) if (/\b(celebrat\w*|event|gala|party|mark(s|ing)?|join us|festivit\w*|commemorat\w*)\b/i.test(m[0])) return { quote: m[0].replace(/\s+/g, " ").trim(), url: p.url }; return null;
 }
 
 export type Held = { name: string; org: string; took: number; cost: number; year: string; url: string; size?: number | null };

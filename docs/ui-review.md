@@ -1,6 +1,6 @@
 # Every screen: a guide for reviewing the design and the flow
 
-23 December 2026. Look at the pictures first: [contact-sheet.pdf](contact-sheet.pdf) has one page for each screen, computer beside phone. [contact-sheet.jpg](contact-sheet.jpg) is the same in one image. Everything shown is invented demo data. How the engine works is in [engine-report.md](engine-report.md).
+23 December 2026. Look at the pictures first: [contact-sheet.pdf](contact-sheet.pdf) has one page for each screen, computer beside phone. [contact-sheet.jpg](contact-sheet.jpg) is the same in one image. **Everything shown is invented demo data.** The real site has the same screens. How the engine works is in [engine-report.md](engine-report.md).
 
 **Who uses it.** Reggie Stephens, the founder of a small youth nonprofit. He is busy, often on a phone, and not a software person. A few staff help. He should know who to call and what to say within two minutes.
 
@@ -8,18 +8,17 @@
 
 1. Rate each from 1 to 10, with the one change that would raise it most: clarity in the first five seconds, finding your way around, looks, wording, phone use, trust in what it says.
 2. Reggie has never seen this and has two minutes. Which screen loses him, and where?
-3. Is each of the six flows as short as it could be? Which step would you cut?
-4. The menu has four main items and a Workspace drawer. Which drawer items should merge, move up or go?
-5. Ideas has six tabs. Do the names tell you what is inside? Would you keep six?
+3. Did the phone version get short enough? Which page is still too long?
+4. Contacts and Relationships now live under Explore, and Shortlist and Calendar under Today. Would you find them?
+5. Ideas now has four tabs and two research pages. Do the names tell you what is inside?
 6. Several screens show the same funder in a different way: Today, Explore, Contacts, Shortlist, Studio. Is that helpful or is it repetition?
 7. Which screens are too full, and which feel empty?
 8. What looks like a template instead of like RSF?
 
 ## Site map
 
-- **Main menu:** Today, Explore (map, network, list), Ideas (six tabs), Studio
-- **Workspace drawer on the real site:** About RSF, Find new, Recent changes, Shortlist, Contacts, Relationships, Calendar, Insights, How it works, Needs
-- **Only in the demo and on our own computer:** Research, Coursework, Deliverables, Research log, Files and backups. The photos show these in the drawer. Reggie does not see them.
+- **Main menu:** Today, Explore (map, network, list, contacts, relationships), Ideas (four tabs and two research pages), Studio. On a phone these four stay at the bottom
+- **Workspace drawer:** RSF profile and needs, Find new, Recent changes, Insights, How it works
 - **Everywhere:** search with Ctrl K. Any funder's name opens its file.
 - **Getting in:** a private link signs Reggie in. There is no password to remember.
 
@@ -29,16 +28,15 @@
 
 Reggie, two minutes.
 
-1. Today says who and why. Press “Write the email”.
-2. Studio opens on that person. Press “Write the email”.
-3. Read it, change it, press “Open in my email”. Reggie sends it.
+1. Today says who and why. Press “Read the email”.
+2. Studio opens with the email written. Change anything, then press “Open in my email”. Reggie sends it.
 
 ### 2. Give me something new
 
 Reggie, five minutes.
 
 1. Ideas opens on the best few of each kind.
-2. “See all of it” shows the plan, the first step and the proof.
+2. “View opportunity” shows the plan, the first step and the proof.
 3. “Tell us what you think” changes what comes up next time.
 
 ### 3. What is around here?
@@ -70,7 +68,7 @@ Reggie, in a meeting.
 Staff, half a minute.
 
 1. Today lists what only a person can answer.
-2. “Record an answer”: met, not met or still checking.
+2. Yes, No or Not sure. Each one says what it will change.
 3. The status and the order follow.
 
 ## Every screen
@@ -79,33 +77,33 @@ Staff, half a minute.
 
 | Screen | What it is for | How you get there | Computer | Phone |
 |---|---|---|---:|---:|
-| Today | Who to call next, the reason, and what is waiting on a person. | The first screen after signing in. | 1.0 | 3.9 |
-| Explore, map | Every funder, company and event around Monterey Bay. A pin opens its file on the right. | Menu: Explore. | 1.0 | 1.2 |
-| Ideas, start here | The best few of each kind, sorted by what RSF would do: ask for money, meet people, join in, get help. | Menu: Ideas. | 1.0 | 6.0 |
-| Ideas, all ideas | One idea in full: why now, first step, what has to be true, how it scores. | Ideas, second tab. Or “See all of it” on any card. | 1.0 | 7.0 |
-| Ideas, free help | Programs RSF could use, grouped by what RSF says it needs. | Ideas, third tab. | 1.0 | 7.3 |
-| Ideas, in the news | Local stories where somebody asked for something RSF has, or where anyone can join. | Ideas, fourth tab. | 1.0 | 4.1 |
-| Ideas, reasons to call | Anniversaries, new programs and public interests that make a call natural. | Ideas, fifth tab. | 1.0 | 4.2 |
-| Ideas, local events | What local fundraisers really keep after costs, and who sponsors them. | Ideas, sixth tab. | 1.0 | 1.9 |
-| Studio | Write, change and open the emails. Slides and briefs come from here too. | Menu: Studio. Or “Write the email” anywhere. | 1.0 | 2.1 |
+| Today | Who to call next, the reason, and what is waiting on a person. | The first screen after signing in. | 1.0 | 1.6 |
+| Explore, map | Every funder, company and event around Monterey Bay. A pin opens its file on the right. | Menu: Explore. | 1.0 | 1.4 |
+| Ideas, Recommended | Three to start with, each from a different place. Then the next best of each kind, and finds that fit together. | Menu: Ideas. | 1.0 | 2.9 |
+| Ideas, All opportunities | One idea in full: why now, first step, what has to be true, how it scores. | Ideas, second tab. Or “View opportunity” on any card. | 1.0 | 2.2 |
+| Ideas, Resources and support | Paid program work, sponsors, employee giving and national programs, then help for each need. | Ideas, third tab. | 1.0 | 2.6 |
+| Ideas, Local openings | Local stories where somebody asked for something RSF has, or where anyone can join. | Ideas, fourth tab. | 1.0 | 1.7 |
+| Ideas, Reasons to call | Anniversaries, new programs and public interests that make a call natural. | Ideas, under Research. | 1.0 | 3.3 |
+| Ideas, Fundraising events | What local fundraisers really keep after costs, and who sponsors them. | Ideas, under Research. | 1.0 | 1.9 |
+| Studio | Write, change and open the emails. Slides and briefs come from here too. | Menu: Studio. Or “Read the email” on Today. | 1.0 | 2.8 |
 | Presentation | Slides for the board, made from the current shortlist. | “Present” on Today, or “Watch the presentation” in Studio. | 1.0 | 1.0 |
-| About RSF | What every email and search says about RSF. Reggie can edit all of it. | Workspace: About RSF. | 3.1 | 5.3 |
-| About RSF, what RSF needs | Three buttons for each need. The answers steer the search for help. | Further down the same page. | 3.1 | 5.3 |
+| RSF profile and needs | What every email and search says about RSF. Reggie can edit all of it. | Workspace: RSF profile and needs. | 3.4 | 5.6 |
+| RSF profile, what RSF needs | Three buttons for each need. The answers steer the search for help. | Further down the same page. | 3.4 | 5.6 |
 | Find new | One button that runs the whole search. It is switched off in the demo. | Workspace: Find new. Or the button on Today. | 1.0 | 1.0 |
 | Recent changes | Every save, with undo. | Workspace: Recent changes. | 1.0 | 1.0 |
-| Shortlist | The five to approach first, in order, with a reason for each. | Workspace: Shortlist. | 1.9 | 4.4 |
-| Contacts | Named people and how to reach them. | Workspace: Contacts. | 1.0 | 5.3 |
-| Relationships | Who could introduce RSF, and which links are only guesses. | Workspace: Relationships. | 2.9 | 5.8 |
-| Calendar | Grant windows and follow-ups. | Workspace: Calendar. | 1.0 | 1.6 |
-| Insights | What people thought of the ideas, what outreach led to, and similar groups. | Workspace: Insights. | 1.2 | 2.1 |
-| How it works | The search as a board of steps. Press a step to see what goes in and out. | Workspace: How it works. | 1.2 | 2.7 |
-| Needs | Start from one thing RSF has to pay for and see who could pay. | Workspace: Needs. | 1.0 | 2.1 |
+| Shortlist | The five to approach first, in order, with a reason for each. | The Shortlist button on Today. | 1.9 | 4.2 |
+| Contacts | Named people and how to reach them. | Explore, at the top. | 1.0 | 3.7 |
+| Relationships | Who could introduce RSF, and which links are only guesses. | Explore, at the top. | 1.8 | 3.7 |
+| Calendar | Grant windows and follow-ups. | The Calendar link on Today. | 1.0 | 1.0 |
+| Insights | What people thought of the ideas, what outreach led to, and similar groups. | Workspace: Insights. | 1.2 | 2.0 |
+| How it works | The search as a board of steps. Press a step to see what goes in and out. | Workspace: How it works. | 1.2 | 2.6 |
+| Match a cost | Start from one thing RSF has to pay for and see who could pay. | Linked from RSF profile. | 1.0 | 2.0 |
 
 Ideas, Explore and Contacts scroll inside their own panels on a computer, so they count as one screen there.
 
 ## The words on each screen
 
-Copied from the running demo on a computer, without the menu.
+Copied from the running app on a computer, without the menu.
 
 <details><summary><b>Today</b></summary>
 
@@ -113,6 +111,7 @@ Copied from the running demo on a computer, without the menu.
 TODAY
 Who to talk to next, and what to do about each
 Find new opportunities
+Shortlist
 Present
 Ctrl K
 Confirm RSF qualifies
@@ -129,7 +128,7 @@ Owner
 Due
 Assign follow-up
 Mark done
-Write the email
+Read the email
 See the evidence
 2
 Ask them first
@@ -151,37 +150,42 @@ No rules published
 TIDEWATER FAMILY FOUNDATION
 Find out how they take requests
 Write to Odell Marsh before applications open.
-78
+77
 Best idea right now
-Friday night flag under the lights
-Grant, Pelagic Lantern Foundation
+Job site day for older players
+Grant, Lantern Community Fund
 Waiting on a person
 All 13 questions
 The ones that could change the top five come first.
 Alder County Giving Fund
 How many county residents would the project serve?
 Alder County Giving Fund cannot move forward until this is settled.
-Record an answer
+Yes
+No
+Not sure
 Harbor Trades Trust
 Can RSF confirm: A training partner is committed?
 Harbor Trades Trust cannot move forward until this is settled.
-Record an answer
+Yes
+No
+Not sure
 Harbor Trades Trust
 Would Bayside Training Center introduce RSF to Harbor Trades Trust?
 This step in the route is a guess until someone confirms the relationship and is willing to help.
-Record an answer
+Yes
+No
 Harbor Trades Trust
 Would Lin Okafor introduce RSF to Bayside Training Center?
 This step in the route is a guess until someone confirms the relationship and is willing to help.
-Record an answer
+Yes
+No
 Summit Field Supply
 Would Store managers introduce RSF to Summit Field Supply?
 This step in the route is a guess until someone confirms the relationship and is willing to help.
-Record an answer
+Yes
+No
 Coming up
 Calendar
-Jan 11, 2027
-Demo project due
 Feb 1, 2027
 Tidewater applications open
 Mar 15, 2027
@@ -199,6 +203,8 @@ EXPLORE
 Map
 Network
 List
+Contacts
+Relationships
 Ctrl K
 All
 New finds
@@ -328,146 +334,90 @@ Prepare outreach
 
 </details>
 
-<details><summary><b>Ideas, start here</b></summary>
+<details><summary><b>Ideas, Recommended</b></summary>
 
 ```text
 IDEAS
 What to do, and who could help
-Start here
-Ideas (21)
-Free help (8)
-In the news (3)
-Reasons to call (12)
-Local events
-The best few of each kind. Say what you think of each one, and it changes what comes up here. 1 of 12 rated so far. RSF has not said what it needs most yet. Set that in About RSF
-ASK FOR MONEY
-Grants, sponsors and fundraisers
-A door may be opening
-Friday night flag under the lights
-Pelagic Lantern Foundation
-They paid for girls' sport last year and their deadline is in the spring.
-Do this first. Write one page: who it serves, where, when, and what it costs.
-See all of it
-9 to 20 hours
+Recommended
+All opportunities
+Resources and support
+Local openings
+Research
+Reasons to call
+Fundraising events
+START WITH THESE THREE
+Anyone can apply or join Ask for money
+Community Sponsorships
+Pelican Bank
+Sponsors local charity events, up to $2,500.
+Do this first. Ask the branch manager if the All-Star Game fits this year's sponsorships.
+View opportunity
+1 to 4 hours
 Tell us what you think
-A door may be opening
-Job site day for older players
-Lantern Community Fund
-Players in their last two years of school spend a day on a working site and meet apprentices. The trust already runs the day for schools.
-Do this first. Ask Tamsin Reyes-Holt whether career days fit the youth cycle.
-See all of it
-18 to 37 hours
-Tell us what you think
-A door may be opening
-Job site day for older players
-Harbor Trades Trust
-They already bring students onto a job site each spring, so RSF would only add its players to the list.
-Do this first. Ask Imre Vale whether the trust's own training center counts as the partner.
-See all of it
-18 to 37 hours
-Tell us what you think
-GET TO KNOW THEM
-People worth meeting before asking
-They are asking for this
+They are asking for this Get to know them
 Plant visit for older players
 Fernhollow Packaging
 Fernhollow Packaging is adding 60 jobs at its Salinas plant next year.
 Do this first. Ask the plant's people team if ten students could walk the floor for an hour.
-See all of it
+View opportunity
 2 to 6 hours
 Tell us what you think
-Anyone can apply or join
-Open Table
-Two Counties Nonprofit Network
-A seat at a monthly breakfast with local donors.
-Do this first. Ask the network which month has a free seat.
-See all of it
-1 to 4 hours
-Tell us what you think
-Anyone can apply or join
-A say in where the new lights go
-City of Tidemarsh
-The city set aside money for lights at two parks and is asking groups which ones.
-Do this first. Ask the parks office how to add RSF's name to the list of field users.
-See all of it
-2 to 6 hours
-Tell us what you think
-GET HELP OR GOODS
-People, rides, places and equipment
-Anyone can apply or join
-Neighbor Nights
-Harvest Lark Foods
-Part of one evening's sales goes to a local youth group.
-Do this first. Ask the store manager how to nominate RSF for a spring evening.
-See all of it
-1 to 4 hours
-Worth acting on: yes. Sample Staff, Dec 23, 2026
-Change what you said
-Anyone can apply or join
-Bridge Internships
-Saltmarsh College
-A student intern for a term, paid by the college.
-Do this first. Ask the internship office if RSF can host one student this spring.
-See all of it
-1 to 4 hours
-Tell us what you think
-Anyone can apply or join
-Saturday Crews
-Tidemarsh Volunteer Hub
-A crew of up to ten volunteers for one day.
-Do this first. Ask the hub to list the All-Star Game as a crew day.
-See all of it
-1 to 4 hours
-Tell us what you think
-GOOD FOR THE YOUNG PEOPLE
-Things players could use or join
-They are asking for this
+They are asking for this Good for the young people
 Free training in the new Quillpoint gym
 Quillpoint Community Center
 Quillpoint Community Center opens a gym with two courts in March.
 Do this first. Ask the center's program director whether one weekday afternoon is still open in April.
-See all of it
+View opportunity
 2 to 6 hours
 Tell us what you think
-Anyone can apply or join
+NEXT BEST OF EACH KIND
+Ask for money
+Grants, sponsors and fundraisers
+After-School Partner Proposals
+Fernhollow School District
+Hours Into Dollars
+Summit Field Supply
+Get to know them
+People worth meeting before asking
+A say in where the new lights go
+City of Tidemarsh
+Get help or goods
+People, rides, places and equipment
+Neighbor Nights
+Harvest Lark Foods
+Bridge Internships
+Saltmarsh College
+Only if RSF needs it
+Build a set of practice goals
+Kestrelton Builders
+Good for the young people
+Things players could use or join
 Summer Paid Tryouts
 Harbor Trades Trust
-Six paid weeks on a job site for people aged 16 to 18.
-Do this first. Ask the program lead if RSF can suggest three players.
-See all of it
-1 to 4 hours
-Tell us what you think
-A door may be opening
 Charity team at the May 5K
 Coastline Run Club
-The race is already planned, insured and advertised.
-Do this first. Ask the race office when charity teams can register.
-See all of it
-13 to 26 hours
-Tell us what you think
 ```
 
 </details>
 
-<details><summary><b>Ideas, all ideas</b></summary>
+<details><summary><b>Ideas, All opportunities</b></summary>
 
 ```text
 IDEAS
 What to do, and who could help
-Start here
-Ideas (21)
-Free help (8)
-In the news (3)
-Reasons to call (12)
-Local events
-Every kind of ask
-Funding (14)
-Joining a program (1)
-Goods and help (6)
-78
-Friday night flag under the lights
-Grant, Pelagic Lantern Foundation
-What is new: Pelagic Lantern Foundation
+Recommended
+All opportunities
+Resources and support
+Local openings
+Research
+Reasons to call
+Fundraising events
+Every kind
+Ask for money (14)
+Get help or goods (6)
+Good for the young people (1)
+Ask for money
 77
 Job site day for older players
 Grant, Lantern Community Fund
@@ -479,18 +429,19 @@ Already gives: Harbor Trades Trust
 25 places for 25 years
 Anniversary gift, Summit Field Supply
 Anniversary: Summit Field Supply
-71
-Charity team at the May 5K
-Join their event, Coastline Run Club
-Their event: Coastline Run Club
 70
 Youth fishing day at the pier
 Sponsorship, Summit Field Supply
 Cares about: Dario Whitcombe
-70
-Boots on every player
-Goods or space, Lark & Anchor Outfitters
-Cares about: Corwin Violetree
+68
+Mentors for the winter term
+Grant, Copperwren Community Trust
+Anniversary: Copperwren Community Trust
+64
+Letters to next year's freshmen
+Grant, Starthistle Giving Circle
+Show 8 more like this
+Get help or goods
 69
 Build a set of practice goals
 Goods or space, Kestrelton Builders
@@ -499,10 +450,6 @@ Took part in: Gideon Galewright
 Breakfast before Sunday training
 Goods or space, Harvest Lark Foods
 Cares about: Harvest Lark Foods
-68
-Mentors for the winter term
-Grant, Copperwren Community Trust
-Anniversary: Copperwren Community Trust
 68
 Match what the staff give in March
 Staff giving and volunteering, Juniperson Engineering
@@ -513,72 +460,56 @@ Staff giving and volunteering, Galewright Tool Company
 67
 Money skills for the first paycheck
 Staff giving and volunteering, Lanternby Bank
-66
-Uniforms that fit girls
-Grant, Ravenshore Athletics Fund
-64
-Letters to next year's freshmen
-Grant, Starthistle Giving Circle
-63
-Team of the month
-Sponsorship, Wickersea Credit Union Fund
-Anniversary: Wickersea Credit Union Fund
-63
-First-aid cards for older players
-Grant, Seaglass Future Fund
-61
-A second training site in Watsonville
-Grant, Alderquay Foundation
-60
-Three campuses in three days
-Grant, Tidewell Scholars Fund
-58
-Water and shade at every practice
-Grant, Nettleford Growers Fund
-57
-Free sports checkups in August
-Grant, Mossgarden Children's Fund
+70
+Boots on every player
+Goods or space, Lark & Anchor Outfitters
+Cares about: Corwin Violetree
+Good for the young people
+71
+Charity team at the May 5K
+Join their event, Coastline Run Club
+Their event: Coastline Run Club
 Looked at and dropped (2)
-78
-FRIDAY NIGHT FLAG UNDER THE LIGHTS
-Four Friday games for girls at a field that already has lights. The fund pays for the coaches and the bus.
-A partner runs it
-Opportunity
-80
-Ready to do it
 77
-Evidence
-100
-Why now
-They paid for girls' sport last year and their deadline is in the spring.
-“For the first time we are setting money aside for girls' teams” example.org
+JOB SITE DAY FOR OLDER PLAYERS
+Players in their last two years of school spend a day on a working site and meet apprentices. The trust already runs the day for schools.
+At their place
 They offer
-$9,000 to $36,000
+$5,000 to $60,000
 RSF's time, our estimate
-9 to 20 hours
+18 to 37 hours
 Who to contact
-Anselm Quillbrook
-Community Programs Lead, source
+Tamsin Reyes-Holt
+Grants Manager, source
 Builds on
-Flag football
+Career mentoring
 Do this first
-Write one page: who it serves, where, when, and what it costs.
-Not ready to ask yet
-Find out who to ask first
+Ask Tamsin Reyes-Holt whether career days fit the youth cycle.
+Opportunity
+83
+Ready to do it
+63
+Evidence
+78
+Ready to ask
+Ask for Tamsin Reyes-Holt. No address was found, so call or use their form
 Ready to do it
 Nothing known stands in the way.
 Then
-Send it to Anselm Quillbrook, Community Programs Lead, at Pelagic Lantern Foundation by February 6, 2027.
+Write one page: who it serves, where, when, and what it costs.
+Send it to Tamsin Reyes-Holt, Grants Manager, at Lantern Community Fund by March 15, 2027.
+Bring players, families and coaches to their place on the day.
+Other funders for the same work
+Harbor Trades Trust. Up to $30,000, scored 74 on its own.
+Each has its own rules, size and date. Two funders cannot pay for the same cost.
 What has to be true
-True today
-Works with young people here. RSF serves players from 8 to 18 in both counties. example.org reggiestephens.org
-True today
-Takes requests. We take applications once a year. example.org
-Why it scores 78
+True once it happens
+Serves Salinas. A Salinas site would have to be part of it. example.org
+Why it scores 77
 How good the idea is
-8 of 12 on the questions below. Being new is shown but not counted. 7 is good. This is after a second opinion
+9 of 12 on the questions below. Being new is shown but not counted. 7 is good. This is after a second opinion
 What it could bring
-A first gift may be around $14,400, $36,000 at most
+A first gift may be around $24,000, $60,000 at most
 Fits RSF's work
 They pay for work like RSF's
 Could last
@@ -586,28 +517,26 @@ They give every year
 Different from the rest
 Nothing else like it on the list
 RSF can do it
-About 20 hours at most
+About 37 hours at most
 A way to the right person
-No shared contact found, and there is an address to write to
+No shared contact found, and there is a name but no address
 Why now
 A date in the next few months
 How much is known
-Every rule has an answer on file, and they paid for work like it before
+Every rule has an answer on file
 It says what to look at first. It is not a chance of getting the money.
 How good an idea it is: solid
-8 of 12, and 7 is solid. Being new is shown and not counted.
-Only fits this funder, 1 of 2. Rests on a reason found in public
-Something RSF may not know, 2 of 2. Nothing else like it on the list
-Backed by sources, 1 of 2. Invented for the demo
-Worth having, 2 of 2. A first gift may be around $14,400, $36,000 at most
-RSF can do it, 1 of 2. About 20 hours at most, and no proven partner
-First step is clear, 2 of 2. There is a person and a way to reach them
+9 of 12, and 7 is solid. Being new is shown and not counted.
+Only fits this funder, 1 of 2. Rests on it happens at their place
+Something RSF may not know, 1 of 2. 1 more like it on the list
+Backed by sources, 2 of 2. Every rule has an answer on file
+Worth having, 2 of 2. A first gift may be around $24,000, $60,000 at most
+RSF can do it, 2 of 2. About 37 hours at most
+First step is clear, 1 of 2. A name, but no address yet
 Beats the obvious ask, 1 of 2. Invented for the demo
 What a second opinion said
-The field is free on Fridays. The city page shows lights, not bookings.
-Get the four dates held before writing.
-Gifts nearby for the same kind of work
-Pelagic Lantern Foundation gave $18,000 to Strawberry Hill After School Club (2025): field lights
+The trust's own center can be the partner. The rules ask for one and do not say which.
+Settle the partner question in the first call.
 What it would cost
 One day for 50 young people: about $1,604, or $32 for each young person. The counts are a starting plan.
 City field: $396, 6 hours at $66
@@ -619,171 +548,226 @@ A partner hosts: about $1,058 and 20 to 40 hours, if the partner brings the plac
 The funder hosts: about $679 and 12 to 25 hours, if they give the place and some staff for the day
 Join an event that exists: no hire costs and 8 to 16 hours, if there is one that fits, with a place for youth
 Tell us what you think
-See everything on Pelagic Lantern Foundation
+See everything on Lantern Community Fund
 ```
 
 </details>
 
-<details><summary><b>Ideas, free help</b></summary>
+<details><summary><b>Ideas, Resources and support</b></summary>
 
 ```text
 IDEAS
 What to do, and who could help
-Start here
-Ideas (21)
-Free help (8)
-In the news (3)
-Reasons to call (12)
-Local events
-Programs that already exist and that RSF or its young people could use. The words in quotes are from their own pages. Nobody has asked them yet.
+Recommended
+All opportunities
+Resources and support
+Local openings
+Research
+Reasons to call
+Fundraising events
+Money and help that already exist, in the words of the people who give them. Nobody has asked them yet.
+Everything
+Paid to deliver programs (1)
+Event sponsors (1)
+Employee giving (1)
+National sports and education programs (1)
+Money for running costs (1)
+Staff and volunteers (1)
+Transportation (1)
+Places to train and meet (1)
+Equipment (1)
+Good things for the young people (1)
+PAID TO DELIVER PROGRAMS
+They already have public money for work like RSF's
+Anyone can apply or join
+After-School Partner Proposals
+Fernhollow School District
+Pays outside groups to run after-school sport and wellness sessions.
+Ask first. Ask the expanded learning office when fall proposals are read.
+“We contract with community groups to run after-school sport and wellness sessions” example.org
+Who can use it
+Community groups with insurance
+How
+Send a two-page proposal.
+What could stop it
+RSF would need staff on site every week.
+1 to 4 hours until there is an answer.
+Tell us what you think
+EVENT SPONSORS
+Marketing money, not grants
+Anyone can apply or join
+Community Sponsorships
+Pelican Bank
+Sponsors local charity events, up to $2,500.
+Up to $2,500.
+Ask first. Ask the branch manager if the All-Star Game fits this year's sponsorships.
+“Pelican Bank sponsors local charity events with up to $2,500” example.org
+Who can use it
+Local charities
+How
+Fill in the sponsor request form.
+What could stop it
+They want 60 days of notice.
+1 to 4 hours until there is an answer.
+Tell us what you think
+EMPLOYEE GIVING
+Matches, paid volunteer hours and staff picks
+Anyone can apply or join
+Hours Into Dollars
+Summit Field Supply
+Pays $500 to a charity where an employee volunteers 20 hours.
+$500.
+Ask first. Ask the coaches if anyone works at Summit Field Supply.
+“We give $500 to any charity where an employee volunteers 20 hours” example.org
+Who can use it
+Charities where staff volunteer
+How
+The employee sends the form.
+What could stop it
+RSF cannot ask on its own. An employee has to.
+1 to 4 hours until there is an answer.
+Tell us what you think
+NATIONAL SPORTS AND EDUCATION PROGRAMS
+Open to small groups anywhere
+Anyone can apply or join
+First Flags
+Open Field Alliance
+A starter kit of flag football equipment for new girls teams.
+Ask first. Ask the program desk when the next kits go out.
+“New girls teams receive a starter kit of flags, balls and equipment” example.org
+Who can use it
+Nonprofit youth teams anywhere
+How
+Apply online.
+What could stop it
+The page gives no date for the next round.
+1 to 4 hours until there is an answer.
+Tell us what you think
 MONEY FOR RUNNING COSTS
+Staff, rent, insurance and the everyday bills
 Anyone can apply or join
 Neighbor Nights
 Harvest Lark Foods
 Part of one evening's sales goes to a local youth group.
+Ask first. Ask the store manager how to nominate RSF for a spring evening.
 “Each month we pick a youth group and give it a share of the evening's sales” example.org
 Who can use it
 Local youth groups
 How
 Send in a nomination.
-Ask first
-Ask the store manager how to nominate RSF for a spring evening.
 What could stop it
 It only works if families turn up that night.
 1 to 4 hours until there is an answer.
 Worth acting on: yes. Sample Staff, Dec 23, 2026
 Change what you said
 STAFF AND VOLUNTEERS
+Interns, volunteers, coaches, office help
 Anyone can apply or join
 Bridge Internships
 Saltmarsh College
 A student intern for a term, paid by the college.
+Ask first. Ask the internship office if RSF can host one student this spring.
+It only helps if RSF needs more hands, and nobody has said so yet. Answer in the profile
 “The college covers the wages of students placed with a local nonprofit for the spring term” example.org
 Who can use it
 Nonprofits in the two counties
 How
 Send the host site form. Forms are due February 2
-Ask first
-Ask the internship office if RSF can host one student this spring. The page names Ilsa Verrow, Internship Coordinator.
+Who to ask
+Ilsa Verrow, Internship Coordinator
 What could stop it
 Somebody at RSF has to supervise the student every week.
 1 to 4 hours until there is an answer.
 Tell us what you think
-Anyone can apply or join
-Saturday Crews
-Tidemarsh Volunteer Hub
-A crew of up to ten volunteers for one day.
-“We match crews of ten with groups that need a hand on a Saturday” example.org
-Who can use it
-Any local charity
-How
-Post the day on the hub's board.
-Ask first
-Ask the hub to list the All-Star Game as a crew day.
-What could stop it
-Volunteers may have no experience with young people.
-1 to 4 hours until there is an answer.
-Tell us what you think
 TRANSPORTATION
+Vans, buses, fuel, drivers
 Anyone can apply or join
 Youth Group Rides
 Sample Coast Transit
 Free bus passes for a group of young people.
+Ask first. Ask the transit office for a group pass for one Sunday.
+It only helps if RSF needs help getting around, and nobody has said so yet. Answer in the profile
 “Youth groups can request a free group pass for trips on any line” example.org
 Who can use it
 Youth groups with an adult along
 How
 Fill in the group pass request.
-Ask first
-Ask the transit office for a group pass for one Sunday.
 What could stop it
 Buses run less often on Sundays.
 1 to 4 hours until there is an answer.
 Tell us what you think
 PLACES TO TRAIN AND MEET
+Fields, gyms, classrooms, an office
 Anyone can apply or join
 Community Use of Gyms
 Fernhollow School District
 A gym after school at no charge for youth programs.
+Ask first. Ask the facilities desk which gym is free on Tuesday evenings.
+It only helps if RSF needs a place to train or meet, and nobody has said so yet. Answer in the profile
 “Gyms are open to nonprofit youth programs at no charge on weekday evenings” example.org
 Who can use it
 Nonprofit youth programs
 How
 Apply for a facility use permit.
-Ask first
-Ask the facilities desk which gym is free on Tuesday evenings.
 What could stop it
 RSF would need its own insurance on file.
 1 to 4 hours until there is an answer.
 Tell us what you think
 EQUIPMENT
+Balls, flags, uniforms, laptops
 Anyone can apply or join
 Team Closet
 Second Whistle
 Used balls, flags and cones for free.
+Ask first. Ask Second Whistle what flag football gear is in stock.
+It only helps if RSF needs equipment, and nobody has said so yet. Answer in the profile
 “Pick up balls, flags and training gear for your team at no cost” example.org
 Who can use it
 Youth teams
 How
 Book a pickup time.
-Ask first
-Ask Second Whistle what flag football gear is in stock.
 What could stop it
 Stock changes every week.
 1 to 4 hours until there is an answer.
 Tell us what you think
-INTRODUCTIONS TO DONORS
-Anyone can apply or join
-Open Table
-Two Counties Nonprofit Network
-A seat at a monthly breakfast with local donors.
-“Small nonprofits tell donors about their work over breakfast each month” example.org
-Who can use it
-Small local nonprofits
-How
-Sign up for a month.
-Ask first
-Ask the network which month has a free seat.
-What could stop it
-One breakfast rarely brings money by itself.
-1 to 4 hours until there is an answer.
-Tell us what you think
 GOOD THINGS FOR THE YOUNG PEOPLE
+Scholarships, tutoring, jobs, trips
 Anyone can apply or join
 Summer Paid Tryouts
 Harbor Trades Trust
 Six paid weeks on a job site for people aged 16 to 18.
+Ask first. Ask the program lead if RSF can suggest three players.
 “Young people aged 16 to 18 earn a wage for six weeks on a real job site” example.org
 Who can use it
 Local young people
 How
 Apply online in spring.
-Ask first
-Ask the program lead if RSF can suggest three players.
 What could stop it
 Places may already be promised to schools.
 1 to 4 hours until there is an answer.
 Tell us what you think
-Looked at and left out (1)
+Looked at and left out (2)
 ```
 
 </details>
 
-<details><summary><b>Ideas, in the news</b></summary>
+<details><summary><b>Ideas, Local openings</b></summary>
 
 ```text
 IDEAS
 What to do, and who could help
-Start here
-Ideas (21)
-Free help (8)
-In the news (3)
-Reasons to call (12)
-Local events
+Recommended
+All opportunities
+Resources and support
+Local openings
+Research
+Reasons to call
+Fundraising events
 From the local papers this year. The ones where somebody asked for something, or where anyone can join, come first.
 They are asking for this A new place to play or learn, Watsonville
 Free training in the new Quillpoint gym
 Quillpoint Community Center opens a gym with two courts in March.
+Ask first. Ask the center's program director whether one weekday afternoon is still open in April.
 “We have the floor, now we want youth groups to fill the weekday afternoons” example.org, Dec 4, 2026
 What they say they want
 Youth groups for weekday afternoons
@@ -793,8 +777,8 @@ What RSF could add
 A ready-made training session with its own coaches, one afternoon a week for a month.
 Who it helps
 Players in Watsonville who now drive half an hour to train.
-Ask first
-Ask the center's program director whether one weekday afternoon is still open in April. The paper names Orla Tansworth, Program Director. example.org
+Who to ask
+Orla Tansworth, Program Director example.org
 Who might pay later
 Alderquay Foundation. Funds youth work in south county only.
 Juniperson Engineering. Opened an office in Watsonville this fall.
@@ -805,6 +789,7 @@ Tell us what you think
 They are asking for this A company is growing here, Salinas
 Plant visit for older players
 Fernhollow Packaging is adding 60 jobs at its Salinas plant next year.
+Ask first. Ask the plant's people team if ten students could walk the floor for an hour.
 “We want local kids to know these jobs exist before they leave town” example.org, Nov 18, 2026
 What they say they want
 Local young people who hear about the jobs
@@ -812,8 +797,8 @@ What RSF could add
 A group of players aged 16 to 18 from career mentoring, with their mentors.
 Who it helps
 Older players who want paid work close to home.
-Ask first
-Ask the plant's people team if ten students could walk the floor for an hour. example.org
+Who to ask
+Fernhollow Packaging example.org
 Who might pay later
 Harbor Trades Trust. Pays for visits to working job sites.
 What could stop it
@@ -823,6 +808,7 @@ Tell us what you think
 Anyone can apply or join New public or grant money, Salinas
 A say in where the new lights go
 The city set aside money for lights at two parks and is asking groups which ones.
+Ask first. Ask the parks office how to add RSF's name to the list of field users.
 “Groups that use the fields have until spring to tell us what they need” example.org, Oct 27, 2026
 What they say they want
 Groups that use the fields
@@ -832,8 +818,8 @@ What RSF could add
 Two years of knowing which evenings players cannot train because it is dark.
 Who it helps
 Every team that trains after school in winter.
-Ask first
-Ask the parks office how to add RSF's name to the list of field users. example.org
+Who to ask
+City of Tidemarsh example.org
 What could stop it
 It brings light, not money, and it could take two years.
 7 of 10 from a second opinion. 2 to 6 hours until there is an answer.
@@ -843,28 +829,25 @@ Looked at and left out (1)
 
 </details>
 
-<details><summary><b>Ideas, reasons to call</b></summary>
+<details><summary><b>Ideas, Reasons to call</b></summary>
 
 ```text
 IDEAS
 What to do, and who could help
-Start here
-Ideas (21)
-Free help (8)
-In the news (3)
-Reasons to call (12)
-Local events
+Recommended
+All opportunities
+Resources and support
+Local openings
+Research
+Reasons to call
+Fundraising events
 Everything
-12
+8
 Anniversaries
 3
 What people care about
 4
 What is new
-3
-Their own events
-1
-What they already pay for
 1
 ANNIVERSARIES
 25
@@ -872,6 +855,7 @@ YEARS
 IN 2027
 Summit Field Supply
 “We opened our first store in Watsonville in 2002” example.org
+Counted from the founding year. Ask if they plan to mark it.
 Our idea:
 25 places for 25 years
 50
@@ -879,6 +863,7 @@ YEARS
 IN 2027
 Copperwren Community Trust
 “Neighbors started the trust in 1977” example.org
+Counted from the founding year. Ask if they plan to mark it.
 Our idea:
 Mentors for the winter term
 60
@@ -886,6 +871,7 @@ YEARS
 IN 2027
 Wickersea Credit Union Fund
 “Nine members opened the first account in 1967” example.org
+Counted from the founding year. Ask if they plan to mark it.
 Our idea:
 Team of the month
 WHAT PEOPLE CARE ABOUT
@@ -919,42 +905,32 @@ Juniperson Engineering opened an office in Watsonville in September.
 Juniperson Engineering. example.org
 Our idea:
 Match what the staff give in March
-Lantern Community Fund named a new youth programs lead in October.
-Lantern Community Fund. example.org
-See the funder
-Pelagic Lantern Foundation added girls' sport to what it funds this fall.
-Pelagic Lantern Foundation. example.org
-Our idea:
-Friday night flag under the lights
-THEIR OWN EVENTS
-Coastline Run Club
-Coastline Run Club holds a 5K every May with a charity team division.
-1
-WHAT THEY ALREADY PAY FOR
-Harbor Trades Trust
-Harbor Trades Trust pays for school visits to working job sites.
-1
+Background, no reason to call by itself (4)
 ```
 
 </details>
 
-<details><summary><b>Ideas, local events</b></summary>
+<details><summary><b>Ideas, Fundraising events</b></summary>
 
 ```text
 IDEAS
 What to do, and who could help
-Start here
-Ideas (21)
-Free help (8)
-In the news (3)
-Reasons to call (12)
-Local events
+Recommended
+All opportunities
+Resources and support
+Local openings
+Research
+Reasons to call
+Fundraising events
 What local nonprofits kept from their own events after costs, from their tax returns. The middle result, so one huge gala does not set the bar.
 Kind of event	Usually kept	Costs, share of what came in	Small groups kept	Lost money	Best nearby
 Golf tournament	$24,300	44%	$13,400	1 of 11	Sample Golf Friends, $41,310
 Dinner or gala	$21,800	47%	$12,000	3 of 19	Sample Dinner Friends, $37,060
 Fishing or boating	$9,400	31%	Too few to say	0 of 4	Sample Fishing Friends, $15,980
 Run, walk or ride	$8,700	38%	$4,800	1 of 9	Sample Run, Friends, $14,790
+What golf sponsors pay here
+5 packages from 1 tournaments near here run from $250 to $10,000. The middle one is $400. RSF's own page shows Hole sponsor at $200.
+All 5 packages
 Events that already run here
 Saltgrass Golf Classic
 Harbor Youth Anglers, Mosswood Links
@@ -976,13 +952,13 @@ Summit Field Supply. Saltgrass Golf Classic, Harbor Youth Anglers; Tideline Supp
 <details><summary><b>Studio</b></summary>
 
 ```text
-LET'S GET THIS READY
-One press writes an email and a meeting brief for each person on the shortlist.
+ONE EMAIL IS READY
+Pick a person, read it, change anything you like, then open it in your email. Nothing goes out until you press send there.
 Watch the presentation
 Slides as PDF
-Write them all
+Write all again
 Who to contact
-AC
+NC
 Noor Castellan
 Alder County Giving Fund
 1
@@ -1002,20 +978,26 @@ TF
 Odell Marsh
 Tidewater Family Foundation
 5
-NO EMAIL YET
-It is written from the recorded facts about this funder and what RSF says about itself in public.
-Write the email
-AC
-Alder County Giving Fund
+To
+Subject
+Open in my email
+Copy
+Write again
+NC
+Noor Castellan
+Program Officer
 Confirm RSF qualifies
 Ask Noor Castellan about county eligibility.
 Confirm county residents served example.org, checked Dec 22, 2026
+Why them
+Noor, I'm writing to you now because a short eligibility call about college advising would help me move this forward.
 What it could support
 College access
 Gift size
 Range unknown
 Know before you send
 Still open: Serves county residents.
+Meeting brief
 See the evidence
 Other formats
 ```
@@ -1044,11 +1026,15 @@ Next
 
 </details>
 
-<details><summary><b>About RSF</b></summary>
+<details><summary><b>RSF profile and needs</b></summary>
 
 ```text
-ABOUT RSF
-What emails, proposals and research say about you
+RSF PROFILE
+Who RSF is and what it needs. Every search and email starts here
+Match a cost to a funder
+First, say what RSF needs
+Nobody has answered yet, so the search treats every need as a guess. Seven quick picks: we need this most, it would help, not now. It takes about two minutes.
+Answer now
 Who you are
 How you introduce yourself in an email
 Written as you, in one or two sentences.
@@ -1133,7 +1119,7 @@ Look for new funders, ideas and donors
 It works by itself and adds what it finds. Your notes, your answers and the order of your shortlist stay as they are.
 Searches start on the live site.
 Before you search
-Is anything new at RSF? A new program, partner or award changes what it finds. Update About RSF
+Is anything new at RSF? A new program, partner or award changes what it finds. Update the RSF profile
 You have 21 ideas to work through already. Open them
 ```
 
@@ -1241,6 +1227,11 @@ Save counterargument
 ```text
 CONTACTS
 Named people, why they are the right door, and how to reach them
+Map
+Network
+List
+Contacts
+Relationships
 Ctrl K
 All contacts
 Shortlist only
@@ -1382,6 +1373,11 @@ Add a photo you found
 ```text
 RELATIONSHIPS
 Which introductions are real, and which still need a yes
+Map
+Network
+List
+Contacts
+Relationships
 Ctrl K
 Routes into funders
 1. Alder County Giving Fund
@@ -1430,55 +1426,31 @@ Questions for RSF staff
 Alder County Giving Fund
 How many county residents would the project serve?
 Alder County Giving Fund cannot move forward until this is settled.
-Record an answer
+Yes
+No
+Not sure
 Harbor Trades Trust
 Can RSF confirm: A training partner is committed?
 Harbor Trades Trust cannot move forward until this is settled.
-Record an answer
+Yes
+No
+Not sure
 Harbor Trades Trust
 Would Bayside Training Center introduce RSF to Harbor Trades Trust?
 This step in the route is a guess until someone confirms the relationship and is willing to help.
-Record an answer
+Yes
+No
 Harbor Trades Trust
 Would Lin Okafor introduce RSF to Bayside Training Center?
 This step in the route is a guess until someone confirms the relationship and is willing to help.
-Record an answer
+Yes
+No
 Summit Field Supply
 Would Store managers introduce RSF to Summit Field Supply?
 This step in the route is a guess until someone confirms the relationship and is willing to help.
-Record an answer
-Summit Field Supply
-Would Team parents introduce RSF to Store managers?
-This step in the route is a guess until someone confirms the relationship and is willing to help.
-Record an answer
-Lantern Community Fund
-Would Partner coaches introduce RSF to Lantern Community Fund?
-This step in the route is a guess until someone confirms the relationship and is willing to help.
-Record an answer
-Blue Heron Realty
-What did Blue Heron Realty do at the 2026 Demo Golf Day, and would they welcome a follow-up?
-The flyer shows a logo. It does not show what they gave or who arranged it.
-Record an answer
-2026 Demo Golf Day
-Does RSF have a confirmed date and sponsor packages for the next tournament?
-Without this, a sponsor can be thanked but not quoted a price.
-Record an answer
-Paloma Print Shop
-What did Paloma Print Shop do at the 2026 Demo Golf Day, and would they welcome a follow-up?
-The flyer shows a logo. It does not show what they gave or who arranged it.
-Record an answer
-Quarry Street Dental
-What did Quarry Street Dental do at the 2026 Demo Golf Day, and would they welcome a follow-up?
-The flyer shows a logo. It does not show what they gave or who arranged it.
-Record an answer
-Coastline Run Club
-Can RSF confirm: RSF runs a youth running program?
-Coastline Run Club cannot move forward until this is settled.
-Record an answer
-Redwood Letters Foundation
-Can RSF confirm: RSF has been invited to apply?
-Redwood Letters Foundation cannot move forward until this is settled.
-Record an answer
+Yes
+No
+Show 8 more questions
 ```
 
 </details>
@@ -1487,7 +1459,7 @@ Record an answer
 
 ```text
 CALENDAR
-Grant windows, course deadlines and follow-ups
+Grant windows and follow-ups
 Ctrl K
 Previous
 December 2026
@@ -1535,7 +1507,6 @@ Sat
 1
 2
 All upcoming dates
-Jan 11, 2027 Demo project due
 Feb 1, 2027 Tidewater applications open
 Mar 15, 2027 Lantern deadline
 Grant dates come from the workbook. Check the funder’s page before relying on one.
@@ -1621,6 +1592,7 @@ Rank funders
 Local papers
 Free help
 Local events
+Beyond grants
 Who is asking?
 Try to reject it
 Dream
@@ -1649,11 +1621,12 @@ max: 25000
 
 </details>
 
-<details><summary><b>Needs</b></summary>
+<details><summary><b>Match a cost</b></summary>
 
 ```text
-NEEDS
-Start from what RSF has to pay for, then see who could help
+MATCH A COST
+Start from something RSF has to pay for, then see who could help
+What RSF needs
 Ctrl K
 What RSF needs money for
 Start with one real need. The list of funders then sorts itself by who could pay for it.
@@ -1689,8 +1662,6 @@ Pick a funder to compare a short meeting, an event and a pilot.
 
 Please make up your own mind first.
 
-- On a phone the Ideas tabs are long: “free help” is 7 screens of scrolling, “all ideas” 7.
-- On a phone the fourth menu item, Studio, is cut off at the edge, and the “Ctrl K” hint means nothing there.
-- “Needs” in the menu and “What RSF needs” in About RSF sound like the same thing.
+- Resources and support has the most in it. On a phone it shows four kinds of help and a button for the rest.
 - Explore's list and network leave the right side empty until something is picked.
-- Building this file showed two phone faults, now fixed: Today was blank below its title, and short pages had a gap above theirs.
+- Better together is our own idea about separate offers. We say so on the page, but it could still read as something the places agreed to.

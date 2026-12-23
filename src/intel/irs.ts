@@ -4,7 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { decode } from "@/domain/research";
+import { decode, spell } from "@/domain/research";
 
 export type Grant = { to: string; city: string; state: string; purpose: string; amount: number; zip?: string; person?: boolean };
 export type Person = { name: string; title: string };
@@ -48,7 +48,7 @@ const tag = (x: string, t: string) => { const m = x.match(new RegExp(`<${t}(?: [
 const block = (x: string, t: string) => x.match(new RegExp(`<${t}(?: [^>]*)?>([\\s\\S]*?)</${t}>`))?.[1] ?? "";
 const blocks = (x: string, t: string) => [...x.matchAll(new RegExp(`<${t}(?: [^>]*)?>([\\s\\S]*?)</${t}>`, "g"))].map((m) => m[1]);
 const num = (s: string) => (s === "" || Number.isNaN(Number(s)) ? null : Number(s));
-export const title = (s: string) => s.replace(/\s+/g, " ").trim().split(" ").map((w) => (/^(of|the|and|for|in|to|a|at|on|de|la)$/i.test(w) ? w.toLowerCase() : /^(II|III|IV|YMCA|YWCA|USA|CSU|UC|SF|INC|LLC|NFL|RSF|CFO|CEO|COO)[.,]?$/i.test(w) ? w.toUpperCase().replace("INC", "Inc") : /[a-z]/.test(w) ? w : w[0] + w.slice(1).toLowerCase())).join(" ").replace(/^./, (c) => c.toUpperCase());
+export const title = (s: string) => spell(s.replace(/\s+/g, " ").trim().split(" ").map((w) => (/^(of|the|and|for|in|to|a|at|on|de|la)$/i.test(w) ? w.toLowerCase() : /^(II|III|IV|YMCA|YWCA|USA|CSU|UC|SF|INC|LLC|NFL|RSF|CFO|CEO|COO)[.,]?$/i.test(w) ? w.toUpperCase().replace("INC", "Inc") : /[a-z]/.test(w) ? w : w[0] + w.slice(1).toLowerCase())).join(" ").replace(/^./, (c) => c.toUpperCase()));
 const biz = (x: string, t: string) => [tag(block(x, t), "BusinessNameLine1Txt"), tag(block(x, t), "BusinessNameLine2Txt")].filter(Boolean).join(" ");
 const site = (s: string) => { const h = s.toLowerCase().replace(/^https?:\/*/, "").replace(/\s/g, "").replace(/\/+$/, ""); return /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/.test(h) && !/^(n\.?a|none)$/.test(h) ? "https://" + h : null; };
 /** "See attached" is not a recipient. The money is real, but nobody can tell who got it from the return. */

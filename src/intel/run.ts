@@ -9,7 +9,7 @@ import { checked, conflicts, middle, proven, score, sizeOf, without, worth, type
 import { bare, guard, windows } from "@/domain/door";
 import { admit, aside, distinct, finish, reopen, settle } from "@/domain/settle";
 import { about as aboutLines } from "@/domain/about";
-import { personKey as who, trace, warmth, type Link as Way, type Tie } from "@/domain/ties";
+import { past as onceThere, personKey as who, trace, warmth, type Link as Way, type Tie } from "@/domain/ties";
 import { invented } from "@/domain/letter";
 import { domainOf, entityKey, host } from "@/domain/research";
 import { Refused } from "@/db/refused";
@@ -18,7 +18,8 @@ import { byModel, MODEL, study, usage } from "./ai";
 import { ensureLists, filingUrl, filingsByEin, isPerson, listed, local, readFilings, title, type Filing, type Ref } from "./irs";
 import { courseDrafts, type Course } from "./course";
 import * as P from "./prompts";
-import { sayThey, sayTrue, strategy, writeNotes } from "./strategy";
+import { channels, type Channels } from "./channels";
+import { rightContact, sayThey, sayTrue, strategy, writeNotes, type Told } from "./strategy";
 import { donorsOf } from "./donors";
 import type { Donor } from "@/domain/donors";
 import { newest } from "@/domain/nearby";
@@ -29,6 +30,7 @@ import { sound } from "@/domain/evidence";
 import type { Opportunity } from "@/domain/opportunity";
 import { batches, pieces, pointed, sheet } from "@/domain/pieces";
 import { eventTable, habits, type EventRow, type Signal } from "@/domain/signals";
+import { drawn } from "./web";
 import { doors, promising, readPage, type Link, type Page, type Topic as PageTopic } from "./site";
 
 export const FITS = /youth|boys|girls|athlet|sport|football|soccer|basketball|baseball|little league|recreation|scholar|school|education|college|student|kids|child|teen|ymca|after.?school|mentor|workforce|career|pop warner|police activities/i;
@@ -48,7 +50,7 @@ export type Cand = {
 export type Step = { at: number; org: string; topic: string; question: string; why: string; did: string; got: string; value: number };
 /** What the app already holds. It is only used after the blind search is over, to finish the longlist. */
 export type OnFile = { orgs: { id: string; name: string; site: string | null; kind: "foundation" | "company"; rank: number | null; gates: { id: string; rule: string }[] }[]; peers: { name: string; notes: string; revenue: string; url: string }[]; ties: { name: string; text: string; sure: boolean }[] };
-export type Run = { donors?: Donor[]; course?: Course; opps?: Opportunity[]; signals?: Record<string, Signal[]>; events?: EventRow[]; nearby?: Nearby; help?: Found; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; misses?: Record<string, number>; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; by?: Record<string, { calls: number; input: number; output: number }>; model: string }; stop: string; limits: Limits };
+export type Run = { donors?: Donor[]; reviews?: Record<string, Told>; channels?: Channels; course?: Course; opps?: Opportunity[]; signals?: Record<string, Signal[]>; events?: EventRow[]; nearby?: Nearby; help?: Found; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; misses?: Record<string, number>; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; by?: Record<string, { calls: number; input: number; output: number }>; model: string }; stop: string; limits: Limits };
 export type Limits = { steps: number; pages: number; calls: number; minutes: number; seeds: number };
 export const LIMITS: Limits = { steps: 260, pages: 480, calls: 650, minutes: 40, seeds: 28 };
 export const HOME = process.env.RSF_INTEL_DIR ?? path.resolve("data/intel");
@@ -69,7 +71,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
   const save = () => { tick(); fs.mkdirSync(HOME, { recursive: true }); const f = path.join(HOME, `${run.id}.json`); fs.writeFileSync(f + ".part", JSON.stringify(run)); fs.renameSync(f + ".part", f); };
   const say = (s: string) => { tick(); const l = `${run.stats.seconds}s ${s}`; run.log.push(l); o.log?.(l); };
   const spent = () => { tick(); return run.stats.calls >= L.calls ? "Reached the AI limit." : run.stats.pages >= L.pages ? "Reached the page limit." : run.stats.seconds >= L.minutes * 60 ? "Reached the time limit." : ""; };
-  const page = async (url: string): Promise<Page> => { run.stats.pages++; try { const p = await readPage(url); if (p.text.length < 150) throw new Error("almost no readable text"); return p; } catch (e) { run.stats.failed++; const why = (e as Error).message, m = (run.stats.misses ??= {}); m[why] = (m[why] ?? 0) + 1; throw e; } };
+  const page = async (url: string): Promise<Page> => { run.stats.pages++; try { let p = await readPage(url); if (p.text.length < 150) { const t = await drawn(url); if (t.length >= 150) p = { ...p, text: t }; } if (p.text.length < 150) throw new Error("almost no readable text"); return p; } catch (e) { run.stats.failed++; const why = (e as Error).message, m = (run.stats.misses ??= {}); m[why] = (m[why] ?? 0) + 1; throw e; } };
   const keep = (raw: Raw[], p: Page, into: Fact[]) => { let n = 0; for (const r of raw) { run.stats.proposed++; const v = proven(r, p, "f" + sha(p.url, r.quote, r.kind, r.text).slice(0, 7)); if ("why" in v) { const k = v.why.replace(/number \S+/, "a number"); run.stats.refused[k] = (run.stats.refused[k] ?? 0) + 1; } else if (!into.some((f) => f.id === v.fact.id || (f.quote === v.fact.quote && f.kind === v.fact.kind && f.text === v.fact.text))) { into.push(v.fact); n++; } } return n; };
 
   if (o.known && (run.stage === "done" || run.stage === "settle") && !run.cands.some((c) => c.org)) {
@@ -223,9 +225,9 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
   const boards = new Map<string, { org: string; title: string; url: string }[]>(); for (const f of neighbours) for (const p of f.people.filter((p) => p.name.trim().includes(" "))) { const k = who(p.name); boards.set(k, [...(boards.get(k) ?? []), { org: f.name, title: p.title, url: filingUrl(f.ein) }]); }
   const routes = (c: Cand): Route[] => {
     const f = c.ein ? latest(c.ein) : undefined, at = f ? filingUrl(f.ein) : "";
-    return trace({ name: c.name, people: [...(f?.people ?? []).map((p) => ({ name: nice(p.name), title: nice(p.title), url: at })), ...c.facts.filter((x) => x.kind === "contact").map((x) => ({ name: x.data.name!, title: x.data.title!, url: x.url }))],
+    const found = trace({ name: c.name, people: [...(f?.people ?? []).map((p) => ({ name: nice(p.name), title: nice(p.title), url: at })), ...c.facts.filter((x) => x.kind === "contact").map((x) => ({ name: x.data.name!, title: x.data.title!, url: x.url }))],
       grants: [...(f?.grants ?? []).filter((g) => g.state === "CA" && !g.person && !isPerson(g.to, g.purpose)).map((g) => ({ to: g.to, amount: g.amount, url: at, youth: local(g.city, g.zip) && fits(g) })), ...c.facts.filter((x) => x.kind === "award" && x.from === "page" && x.data.who && x.data.max).map((x) => ({ to: x.data.who!, amount: x.data.max!, url: x.url, youth: false }))],
-      namedBy: c.facts.filter((x) => x.kind === "sponsor" && x.data.who).map((x) => ({ who: x.data.who!, url: x.url })) }, me.ties ?? [], boards);
+      namedBy: c.facts.filter((x) => x.kind === "sponsor" && x.data.who).map((x) => ({ who: x.data.who!, url: x.url })) }, me.ties ?? [], boards), old = found.some((l) => l.way !== "lead") ? null : onceThere(c.name, me.deep ?? [], me.people.find((p) => /founder/i.test(p.title))?.name ?? ""); return old ? [old, ...found] : found;
   };
 
   // Ten workers share one queue. Each finished step can change what is worth doing next, so nothing waits for a batch.
@@ -305,12 +307,16 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
 
   /** Every year on file, not only the last, so an event can be seen growing or fading. */
   const results = () => eventsOf(neighbours.filter((f) => f.type === "990").flatMap((f) => (refs.get(f.ein) ?? []).slice(0, 4).map((ref) => ({ name: nice(f.name), ein: f.ein, ref })))), around = async () => { Object.assign(L, { pages: Math.max(L.pages, run.stats.pages + 1500), calls: Math.max(L.calls, run.stats.calls + 3000), minutes: Math.max(L.minutes, Math.round(run.stats.seconds / 60) + 60) }); const local = neighbours.map((f) => ({ ...f, name: nice(f.name) })); run.help = await resources({ me, about, wants, wish, today, groups: local, page, say }); save(); run.nearby = await nearby({ me, about, wants, today, order: rank(), groups: local, held: await results(), page, say, telling }); };
+  // Public money, sponsors, employee giving and national programs. On their own too, because they change on different days.
+  const beyond = async () => { Object.assign(L, { pages: Math.max(L.pages, run.stats.pages + 900), calls: Math.max(L.calls, run.stats.calls + 900), minutes: Math.max(L.minutes, Math.round(run.stats.seconds / 60) + 40) }); run.channels = await channels({ me, about, wants, wish, today, groups: neighbours, page, say, cands: run.cands, gatherings: run.nearby?.gatherings ?? [] }); save(); };
+  if (run.stage === "channels") { await beyond(); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
   // Local news and local events, on their own. The rest of the round stays as it was.
   if (run.stage === "nearby") { await around(); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
 
   // 8. What could RSF do to become a strong candidate? Every idea is researched and argued against, and most are dropped.
   if (run.stage === "strategy") {
-    if (!run.nearby) await around();
+    if (!run.nearby) await around(); if (!run.channels) await beyond();
+    for (const c of run.cands) if (c.judged && !c.routes.some((l) => l.way !== "lead")) { c.routes = routes(c); c.ratings.warm = warmth(c.routes, me.ties?.length ?? 0); }
     // Older rounds kept people who work somewhere else, single pupils and dates that only promise news.
     for (const c of run.cands) { Object.assign(c, sound(c.name, c.facts, c.gates)); if (c.dossier?.person && !c.facts.some((f) => f.kind === "contact" && f.data.name === c.dossier!.person!.name)) c.dossier.person = null; }
     Object.assign(L, { pages: Math.max(L.pages, run.stats.pages + 260), calls: Math.max(L.calls, run.stats.calls + 420) });
@@ -318,12 +324,12 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
     // What fundraisers really earn here, from the event pages of neighbours' tax returns.
     const revenue = new Map(neighbours.map((f) => [nice(f.name), f.revenue])); run.events = eventTable(newest(await results()).map((h) => ({ ...h, size: revenue.get(h.org) ?? null })));
     const pay = run.cands.filter((c) => c.judged && c.ein && latest(c.ein)), older = (ein: string) => { const f = latest(ein)!; return refs.get(ein)?.find((r) => r.period < f.period.slice(0, 7).replace("-", "")); }, past = await readFilings(pay.flatMap((c) => older(c.ein!)?.id ?? []), say), twoYears = Object.fromEntries(pay.flatMap((c) => { const o = older(c.ein!), b = o && past.get(o.id), h = b && habits(latest(c.ein!)!, b); return h ? [[c.id, h]] : []; }));
-    const found = await strategy({ events: run.events, running: running(run.nearby), wants, habits: twoYears, me, about, today, order: rank(), groups: neighbours, gifts, telling, page, digest, say, filing: filingUrl, resettle: async (c) => { try { await settleOne(c); } catch (e) { say(`Could not settle ${c.name}: ${(e as Error).message}`); } } });
+    const found = await strategy({ events: run.events, running: running(run.nearby), wants, habits: twoYears, me, about, today, order: rank(), groups: neighbours, gifts, telling, page, digest, say, filing: filingUrl, reviews: (run.reviews ??= {}), resettle: async (c) => { try { await settleOne(c); } catch (e) { say(`Could not settle ${c.name}: ${(e as Error).message}`); } } });
     run.opps = found.opps; run.signals = found.signals; rank(); if (o.ideasOnly) { run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; } run.stage = "donors"; save();
   }
 
   // Writes the first messages again and touches nothing else.
-  if (run.stage === "notes") { const fixed = await sayTrue((run.opps ?? []).filter((o) => o.verdict !== "drop"), me); if (fixed) say(`${fixed} plans no longer state what the second reader could not back up`); const said = await sayThey((run.opps ?? []).filter((o) => o.verdict !== "drop")); if (said) say(`${said} lines no longer guess he or she`); const n = await writeNotes((run.opps ?? []).filter((o) => o.verdict !== "drop"), run.cands, me, today); say(`${n} first messages written again`); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
+  if (run.stage === "notes") { const moved = await rightContact((run.opps ?? []).filter((o) => o.verdict !== "drop"), run.cands); if (moved) say(`${moved} first questions now go to the person or office the second reader named`); const fixed = await sayTrue((run.opps ?? []).filter((o) => o.verdict !== "drop"), me); if (fixed) say(`${fixed} plans no longer state what the second reader could not back up`); const said = await sayThey((run.opps ?? []).filter((o) => o.verdict !== "drop")); if (said) say(`${said} lines no longer guess he or she`); const n = await writeNotes((run.opps ?? []).filter((o) => o.verdict !== "drop"), run.cands, me, today); say(`${n} first messages written again`); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
 
   // Reads what is new about funders that already have ideas, and leaves the ideas alone.
   if (run.stage === "signals") {

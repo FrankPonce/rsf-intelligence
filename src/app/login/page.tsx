@@ -1,11 +1,11 @@
 import { cookies } from "next/headers"; import { redirect } from "next/navigation";
-import { KeyField } from "@/components/key"; import { same, sign } from "@/proxy";
+import { KeyField } from "@/components/key"; import { linkKey, pass, same } from "@/proxy";
 async function enter(f: FormData) {
   "use server";
   const code = process.env.RSF_PASSCODE; await new Promise((r) => setTimeout(r, 700)); // slows down guessing
-  const said = String(f.get("code") ?? "").trim().toLowerCase(), link = process.env.RSF_LINK; // the shared link has its own key, so it can be changed without touching the passcode
-  if (!code || !(same(said, code) || (link && same(said, link)))) redirect("/login?wrong=1");
-  (await cookies()).set("rsf", sign(code), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 }); redirect("/");
+  const said = String(f.get("code") ?? "").trim().toLowerCase(), link = linkKey(), key = code && same(said, code) ? code : link && same(said, link) ? link : null; // the shared link has its own key, so changing it ends only the sessions it opened
+  if (!key) redirect("/login?wrong=1");
+  (await cookies()).set("rsf", pass(key), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 }); redirect("/");
 }
 export default async function Page({ searchParams }: { searchParams: Promise<{ wrong?: string }> }) {
   const { wrong } = await searchParams;

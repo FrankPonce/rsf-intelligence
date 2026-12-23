@@ -53,6 +53,9 @@ export function links(strategy: Strategy, geography: string, orgs: Org[]): { lab
 }
 
 const SUFFIX = /\b(the|inc|incorporated|llc|corp|corporation|co|company|ltd|foundation|fund|trust|group|of)\b/g;
+/** Tax returns shorten names and print them in capitals. Nobody wants to read "Calif State" in a letter. */
+const SHORT: [RegExp, string][] = [[/\bCalif\b\.?/g, "California"], [/\bUniv\b\.?/g, "University"], [/\b(Fdn|Fndtn)\b\.?/g, "Foundation"], [/\b(Assn|Assoc)\b\.?/g, "Association"], [/\b(Ctr|Cntr)\b\.?/g, "Center"], [/\bCnty\b\.?/g, "County"], [/\bNatl\b\.?/g, "National"], [/\bDist\b\.?/g, "District"], [/\b(Santa Cruz|Monterey|San Benito) Co\b\.?(?!\w)/g, "$1 County"], [/\b(Aauw|Ymca|Ywca|Naacp|Lulac|Pvusd|Csumb|Ucsc|Mpc|Pta|Csu|Usa)\b/g, "UP"], [/(\w)- (?=[A-Z])/g, "$1, "]];
+export const spell = (n: string) => SHORT.reduce((t, [re, to]) => (to === "UP" ? t.replace(re, (w) => w.toUpperCase()) : t.replace(re, to)), n);
 export const entityKey = (n: string) => n.toLowerCase().replace(/\bsf\b/g, "san francisco").replace(/&/g, " and ").replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9 ]/g, "").replace(SUFFIX, " ").replace(/\s+/g, " ").trim();
 export const domainOf = (u?: string | null) => (u ? host(u).split(".").slice(-2).join(".") : "") || null;
 export type Known = { id: string; name: string; program?: string | null; ein?: string | null; domain?: string | null };

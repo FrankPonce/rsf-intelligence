@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bike, Bird, BookOpen, CakeSlice, CalendarHeart, ChessKnight, CookingPot, Fish, Footprints, Gift, HandHeart, Heart, LandPlot, Lightbulb, Medal, Megaphone, Mountain, Music, Palette, PawPrint, Plane, Sailboat, Scale, Trophy, UserPlus, Volleyball, Waves, type LucideIcon } from "lucide-react";
 import type { Ideas, Reason } from "@/db/ideas";
 import type { Mark } from "@/db/intel";
+import { More } from "./deep";
 import { milestone, topics, type SignalKind, type Topic } from "@/domain/signals";
 
 const KIND: Record<SignalKind, LucideIcon> = { milestone: CakeSlice, interest: Heart, "took part": Medal, change: Megaphone, event: CalendarHeart, gives: Gift };
@@ -17,7 +18,7 @@ const group = (xs: Reason[], by: (s: Reason) => string) => [...xs.reduce((m, s) 
 
 function Birthday({ s }: { s: Reason }) {
   const m = s.year ? milestone(s.year, s.read) : null;
-  return <article className="bday">{m ? <p className="big"><b>{m.n}</b><span>years<br />in {m.year}</span></p> : <p>{s.text}</p>}<div><h3>{s.funder}</h3>{s.quote && <blockquote>“{s.quote}” <Src s={s} /></blockquote>}<Use xs={[s]} /></div><CakeSlice className="art" aria-hidden strokeWidth={1} /></article>;
+  return <article className="bday">{m ? <p className="big"><b>{m.n}</b><span>years<br />in {m.year}</span></p> : <p>{s.text}</p>}<div><h3>{s.funder}</h3>{s.quote && <blockquote>“{s.quote}” <Src s={s} /></blockquote>}<p className="small">{s.plans ? <>They have announced something for it: “{s.plans.quote}” <a className="mute" href={s.plans.url} target="_blank" rel="noreferrer">{site(s.plans.url)}</a> Ask if youth groups can take part.</> : s.plans === null ? "Nothing announced on the pages we read. Ask if they plan to mark it, and if youth groups could take part." : "Counted from the founding year. Ask if they plan to mark it."}</p><Use xs={[s]} /></div><CakeSlice className="art" aria-hidden strokeWidth={1} /></article>;
 }
 function Someone({ name, xs }: { name: string; xs: Reason[] }) {
   const all = topics(xs.map((s) => s.text).join(" ")), Lead = all[0] ? TOPIC[all[0].key] : KIND[xs[0].kind];
@@ -31,16 +32,16 @@ const Routine = ({ name, xs }: { name: string; xs: Reason[] }) => <details><summ
 
 /** The rare reasons are big, the routine ones fold away. Nearly every funder gives; few have a birthday. */
 export function Reasons({ d }: { d: Ideas }) {
-  const [only, setOnly] = useState<string>("all"), of = (...k: SignalKind[]) => d.signals.filter((s) => k.includes(s.kind));
-  const parts = [["bday", "Anniversaries", "milestone", of("milestone")], ["who", "What people care about", "interest", of("interest", "took part")], ["news", "What is new", "change", of("change")], ["events", "Their own events", "event", of("event")], ["gives", "What they already pay for", "gives", of("gives")]] as const;
+  const [only, setOnly] = useState<string>("all"), live = d.signals.filter((s) => s.now), old = d.signals.filter((s) => !s.now), of = (...k: SignalKind[]) => live.filter((s) => k.includes(s.kind));
+  const parts = [["bday", "Anniversaries", "milestone", of("milestone")], ["who", "What people care about", "interest", of("interest", "took part")], ["news", "What is new", "change", of("change")]] as const;
   if (!d.signals.length) return <section className="panel"><p>No reasons found in this round.</p></section>;
   const people = group(parts[1][3], (s) => `${s.person}|${s.funder}`).sort((a, b) => Number(b[1].some((s) => s.kind === "interest")) - Number(a[1].some((s) => s.kind === "interest")));
-  return <div className="whys"><div className="kinds" role="group" aria-label="Show">{[["all", "Everything", null, d.signals] as const, ...parts].filter((p) => p[3].length).map(([k, l, i, xs]) => <button key={k} aria-pressed={only === k} onClick={() => setOnly(k)}>{i && <SignalIcon kind={i} size={18} />}{l}<b>{k === "who" ? people.length : xs.length}</b></button>)}</div>
+  return <div className="whys"><div className="kinds" role="group" aria-label="Show">{[["all", "Everything", null, live] as const, ...parts].filter((p) => p[3].length).map(([k, l, i, xs]) => <button key={k} aria-pressed={only === k} onClick={() => setOnly(k)}>{i && <SignalIcon kind={i} size={18} />}{l}<b>{k === "who" ? people.length : xs.length}</b></button>)}</div>
     {parts.filter(([k, , , xs]) => xs.length && (only === "all" || only === k)).map(([k, l, i, xs]) => <section key={k} aria-label={l}><h2><SignalIcon kind={i} size={24} />{l}</h2>
-      {k === "bday" ? <div className="bdays">{xs.map((s) => <Birthday key={s.id + s.funder} s={s} />)}</div>
-        : k === "who" ? <div className="folks">{people.map(([n, v]) => <Someone key={n} name={v[0].person ?? v[0].funder} xs={v} />)}</div>
-        : k === "news" ? <ul className="news">{xs.map((s) => <News key={s.id + s.funder} s={s} />)}</ul>
-        : <div className="routine">{group(xs, (s) => s.funder).sort((a, b) => b[1].length - a[1].length).map(([n, v]) => <Routine key={n} name={n} xs={v} />)}</div>}</section>)}</div>;
+      {k === "bday" ? <div className="bdays"><More xs={xs} n={2} what="anniversaries">{(s) => <Birthday key={s.id + s.funder} s={s} />}</More></div>
+        : k === "who" ? <div className="folks"><More xs={people} n={6} what="people">{([n, v]) => <Someone key={n} name={v[0].person ?? v[0].funder} xs={v} />}</More></div>
+        : <ul className="news"><More xs={xs} n={6} what="updates">{(s) => <News key={s.id + s.funder} s={s} />}</More></ul>}</section>)}
+    {!!old.length && <details className="fold"><summary>Background, no reason to call by itself ({old.length})</summary><div className="routine">{group(old, (s) => s.funder).sort((a, b) => b[1].length - a[1].length).map(([n, v]) => <Routine key={n} name={n} xs={v} />)}</div></details>}</div>;
 }
 
 export const Score = ({ n }: { n: number }) => <b className="score" style={{ "--n": `${n}%` } as React.CSSProperties} title="What to look at first, out of 100. Not a chance of getting the money."><span>{n}</span></b>;

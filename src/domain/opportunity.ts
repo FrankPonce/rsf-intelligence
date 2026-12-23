@@ -5,6 +5,7 @@
 import { budget, type Budget } from "./budget";
 import { HISTORY, LOOK_UP, toPrice } from "./evidence";
 import { forMoney, isVisit, kindOf } from "./kinds";
+import type { Correction } from "./correct";
 import { alike, type Review } from "./quality";
 import type { Fact, Gate, Raw } from "./facts";
 import { entityKey } from "./research";
@@ -26,16 +27,18 @@ export type Size = { text: string; max: number | null; min?: number | null; basi
 export const LENSES = ["usual", "easy", "theirs", "join", "swap", "bold"] as const;
 export type Lens = (typeof LENSES)[number];
 export type Host = "rsf" | "partner" | "funder" | "existing";
-export type Opening = { cand: string; org: string | null; funder: string; program: string; today: string; conditions: Condition[]; size: Size; day: string | null; verdict: "pitch" | "ask" | "drop"; why: string; ask: string; mission: string; warm: "direct" | "step" | "none"; repeat: boolean; habit: string; later?: number | null; person: { name: string; title: string; email?: string; url: string } | null };
+export type Opening = { cand: string; org: string | null; funder: string; program: string; today: string; conditions: Condition[]; size: Size; day: string | null; verdict: "pitch" | "ask" | "drop"; why: string; ask: string; mission: string; warm: "direct" | "step" | "none"; repeat: boolean; habit: string; later?: number | null; person: { name: string; title: string; email?: string; url: string; /** An office, not a person, so nobody is greeted by name. */ desk?: boolean } | null };
 export type Kind = "ask" | "meet" | "agree" | "price" | "plan" | "apply" | "join" | "run" | "host";
 export type Step = { kind: Kind; who: Who; text: string };
 export type Similar = { funder: string; to: string; amount: number; year: string; purpose: string; url: string };
 export type Idea = { title: string; what: string; builds_on: string; route: Route; partners: string[]; questions: string[]; prices: string[]; words: string[]; from: string[]; how: How; hook: string; cites: string[]; lens?: Lens; host?: Host; borrow?: string[] };
 /** Things that are already there and can be used. A funder's habit or good name is not one, and runs saved before this cut long ones short. */
 export const onHand = (borrow: string[] = []) => borrow.filter((b) => b.length !== 60 && b.length !== 59 && !/\b(record|preference|history|priorit\w+|interest|standing|reputation|relationship|connection)\b/i.test(b)).slice(0, 3);
-export type Opportunity = { id: string; title: string; what: string; builds_on: string; route: Route; partners: Partner[]; openings: Opening[]; steps: Step[]; hours: [number, number]; prices: string[]; similar: Similar[]; verdict: "pitch" | "ask" | "drop"; why: string; stop: string; points: number; parts: Part[]; how: How; hook: string; signals: Signal[]; events: EventRow | null; note: { subject: string; body: string } | null; facts: Fact[]; trail: string[]; budget?: Budget | null; lens?: Lens; host?: Host; borrow?: string[]; review?: Review; first?: { title: string; what: string; review: Review }; /** The same work offered to several funders. Each stays its own record with its own score. */ initiative?: string; /** It holds up, but others for this funder rank higher. A person may still like it best. */ aside?: boolean };
+export type Opportunity = { /** The second reader found the wrong contact, and this is what changed. */ fixed?: Correction; id: string; title: string; what: string; builds_on: string; route: Route; partners: Partner[]; openings: Opening[]; steps: Step[]; hours: [number, number]; prices: string[]; similar: Similar[]; verdict: "pitch" | "ask" | "drop"; why: string; stop: string; points: number; parts: Part[]; how: How; hook: string; signals: Signal[]; events: EventRow | null; note: { subject: string; body: string } | null; facts: Fact[]; trail: string[]; budget?: Budget | null; lens?: Lens; host?: Host; borrow?: string[]; review?: Review; first?: { title: string; what: string; review: Review }; /** The same work offered to several funders. Each stays its own record with its own score. */ initiative?: string; /** It holds up, but others for this funder rank higher. A person may still like it best. */ aside?: boolean };
 
 const s = (v: unknown, n = 300) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""), xs = <T = Raw,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
+/** Never stops in the middle of a word. The last whole sentence if there is one, or the last whole word. */
+export const clip = (v: unknown, n: number) => { const t = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : ""; if (t.length <= n) return t; const cut = t.slice(0, n + 1), dot = cut.search(/[.?!](?=\s[^.?!]*$)/); return dot > n * 0.5 ? cut.slice(0, dot + 1) : cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:]+$|\s(a|an|the|and|or|of|to|for|with|in|on)$/i, ""); };
 const plainer = (t: string) => t.replace(/\s*\[[^\]]*\]/g, "").replace(/\s*[—–]\s*/g, ", ").trim();
 
 /** An idea has to grow out of something RSF already runs, and may only name groups that exist on the list it was given. */
@@ -43,11 +46,11 @@ const plainer = (t: string) => t.replace(/\s*\[[^\]]*\]/g, "").replace(/\s*[—�
 const PLAIN = /^((the|of|for|and|community|youth|children|county|city|school|center|club|group|services?|sports?|education|arts?|health|family|santa cruz|monterey|salinas) ?)+$/;
 export function propose(r: Raw, programs: string[], groups: string[], from: string, signals: Set<string> = new Set(), lenses: Record<number, Lens> = {}): Idea[] {
   return xs(r.ideas).flatMap((x): Idea[] => {
-    const at = entityKey(s(x.builds_on)), builds_on = programs.find((p) => entityKey(p) === at) ?? programs.find((p) => at.length > 4 && (entityKey(p).includes(at) || at.includes(entityKey(p)))) ?? (/something new/.test(at) ? "Something new" : undefined), title = plainer(s(x.title, 80)), what = plainer(s(x.what, 420)); if (!builds_on || title.length < 5 || what.length < 20) return [];
+    const at = entityKey(s(x.builds_on)), builds_on = programs.find((p) => entityKey(p) === at) ?? programs.find((p) => at.length > 4 && (entityKey(p).includes(at) || at.includes(entityKey(p)))) ?? (/something new/.test(at) ? "Something new" : undefined), title = plainer(s(x.title, 80)), what = plainer(clip(x.what, 520)); if (!builds_on || title.length < 5 || what.length < 20) return [];
     const said = entityKey(`${title} ${what}`), partners = [...new Map([...groups.filter((g) => { const k = entityKey(g); return k.length > 8 && !PLAIN.test(k) && ` ${said} `.includes(` ${k} `); }), ...xs<string>(x.with).map((y) => groups.find((g) => entityKey(g) === entityKey(s(y)))).filter((g): g is string => !!g && !PLAIN.test(entityKey(g)))].map((g) => [entityKey(g), g])).values()].slice(0, 2), want = (["now", "adapt", "partner", "relationship"] as const).find((y) => y === x.route) ?? "adapt";
     // "With a partner" and no real partner to name is not a plan yet, so it stands or falls on what RSF can do alone.
     return [{ title, what, builds_on, ...(lenses[Number(x.n)] ? { lens: lenses[Number(x.n)] } : {}), ...((["rsf", "partner", "funder", "existing"] as const).includes(x.host as Host) ? { host: x.host as Host } : {}), ...(xs<string>(x.borrow).length ? { borrow: xs<string>(x.borrow).map((y) => plainer(s(y, 140))).filter(Boolean).slice(0, 4) } : {}), route: want === "partner" && !partners.length ? "adapt" : partners.length && want !== "relationship" ? "partner" : want, partners, questions: xs<string>(x.questions).map((y) => s(y, 200)).filter((y) => y.length > 10).slice(0, 3), prices: toPrice(xs<string>(x.prices).map((y) => plainer(s(y, 70))).filter(Boolean).slice(0, 5)), words: xs<string>(x.words).map((y) => s(y, 24).toLowerCase()).filter((y) => /^[a-z][a-z -]{3,}$/.test(y)).slice(0, 5), from: [from],
-      how: isVisit(String(x.how), `${title} ${what}`, String(x.route)) ? "invite" : (Object.keys(HOWS) as How[]).find((y) => y === x.how) ?? "grant", ...((c) => ({ cites: c, hook: c.length ? plainer(s(x.hook, 240)) : "" }))(xs<string>(x.signals).map(String).filter((y) => signals.has(y))) }];
+      how: isVisit(String(x.how), `${title} ${what}`, String(x.route)) ? "invite" : (Object.keys(HOWS) as How[]).find((y) => y === x.how) ?? "grant", ...((c) => ({ cites: c, hook: c.length ? plainer(clip(x.hook, 300)) : "" }))(xs<string>(x.signals).map(String).filter((y) => signals.has(y))) }];
   }).filter((i, at, all) => i.how !== "invite" || all.findIndex((y) => y.how === "invite") === at).slice(0, 5);
 }
 /** An idea that names one funder's own program, place or people is for that funder. Offering it to another makes no sense. */
@@ -101,7 +104,7 @@ export const fixed = (g: Gate) => g.state === "fail" && g.how !== "invited" && /
 export function weigh(r: Raw, ids: { funder: Set<string>; mine: Set<string>; partner: Set<string> }, gates: Gate[], partnered: boolean): Condition[] {
   const has = (x: string) => ids.funder.has(x) || ids.mine.has(x) || ids.partner.has(x);
   const out = xs(r.conditions).flatMap((c): Condition[] => {
-    const rule = plainer(s(c.rule, 160)), facts = xs<string>(c.facts).map(String).filter(has), text = plainer(s(c.text, 260)); if (rule.length < 4 || !text) return [];
+    const rule = plainer(s(c.rule, 160)), facts = xs<string>(c.facts).map(String).filter(has), text = plainer(clip(c.text, 320)); if (rule.length < 4 || !text) return [];
     let state = (["met", "if", "unknown", "no"] as const).find((x) => x === c.state) ?? "unknown"; const who = (["rsf", "funder", "partner"] as const).find((x) => x === c.who) ?? "funder";
     if (state !== "unknown" && !facts.length) state = "unknown";
     if (state === "met" && (facts.some((x) => ids.partner.has(x)) || who === "partner")) state = "if";
@@ -136,7 +139,7 @@ export function sequence(o: { openings: Opening[]; partners: Partner[]; prices: 
   const buy = toPrice(o.prices), visit = o.how === "invite";
   if (buy.length && !visit) out.push({ kind: "price", who: "rsf", text: `Get prices for ${listed(buy.slice(0, 4).map((x) => x.replace(/^[A-Z](?=[a-z ])/, (c) => c.toLowerCase())))}.` });
   if (live.length && !visit) out.push({ kind: "plan", who: "rsf", text: "Write one page: who it serves, where, when, and what it costs." });
-  for (const x of [...live].sort((a, b) => (a.day ?? "9").localeCompare(b.day ?? "9")).slice(0, 3)) out.push({ kind: o.how && o.how !== "grant" ? "meet" : "apply", who: "rsf", text: `Send ${visit ? "the invitation" : "it"} to ${x.person ? `${x.person.name}, ${x.person.title}, at ` : ""}${x.funder}${x.day && (o.how ?? "grant") === "grant" ? ` by ${new Date(x.day + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""}.` });
+  for (const x of [...live].sort((a, b) => (a.day ?? "9").localeCompare(b.day ?? "9")).slice(0, 3)) out.push({ kind: o.how && o.how !== "grant" ? "meet" : "apply", who: "rsf", text: `Send ${visit ? "the invitation" : "it"} to ${x.person && !x.person.desk ? `${x.person.name}, ${x.person.title}, at ` : x.person?.url ? `${x.person.name} at ` : ""}${x.funder}${x.day && (o.how ?? "grant") === "grant" ? ` by ${new Date(x.day + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""}.` });
   if (live.length && visit) out.push({ kind: "meet", who: "rsf", text: "Have one person meet them on the day, show them round and thank them after." }); else if (live.length && o.how === "join") out.push({ kind: "join", who: "rsf", text: "Bring players and a table to their event." }); else if (live.length && o.how === "inkind") out.push({ kind: "ask", who: "rsf", text: "Collect it, thank them and show them what it was used for." }); else if (live.length && (o.host === "funder" || o.host === "existing")) out.push({ kind: "join", who: "rsf", text: o.host === "funder" ? "Bring players, families and coaches to their place on the day." : "Take part in the event that is already planned." }); else if (live.length && o.how === "host" && o.host !== "partner") out.push({ kind: "host", who: "rsf", text: "Run the event: venue, insurance, sign-ups, volunteers and the day itself." }); else if (live.length && o.route && ["adapt", "partner"].includes(o.route)) out.push({ kind: "run", who: "rsf", text: "Set up and run the new part of the program." });
   return out;
 }
@@ -157,7 +160,7 @@ export function verdict(c: Condition[], size: Size, funder: string, fresh: boole
   if (!c.length) return { verdict: "drop", why: "Nothing on file shows this funder would pay for it.", ask: "" };
   if (!goods && size.max !== null && size.max < (fresh ? 3000 : 1000)) return { verdict: "drop", why: `At most ${size.text.replace(/^Up to /, "")}, which is too little for ${fresh ? "starting something new" : "the work of asking"}.`, ask: "" };
   // A funder is never asked what RSF can look up at home.
-  const said = plainer(s(r.ask, 240)), q = /\bwhether RSF (has|had|ever|already|received|previously)\b/i.test(said) ? `Ask ${funder} whether this plan fits what they pay for now.` : said;
+  const said = plainer(clip(r.ask, 360)), q = /\bwhether RSF (has|had|ever|already|received|previously)\b/i.test(said) ? `Ask ${funder} whether this plan fits what they pay for now.` : said;
   if (first) return { verdict: "ask", why: first.text, ask: q.length > 15 && /^(ask|call|email|write|check|confirm)\b/i.test(q) ? q : `Ask ${first.who === "funder" ? funder : "RSF's staff"}: ${first.rule.replace(/[.?\s]*$/, "")}?` };
   return { verdict: "pitch", why: "Every rule on file is met today.", ask: "" };
 }

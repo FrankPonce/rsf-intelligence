@@ -4,7 +4,7 @@
 
 RSF's own copy. Anyone with the link can use it and change things: there are no accounts, so people type their name once and it is kept with what they save.
 
-**What can be changed there:** About RSF, notes, answers, follow-ups, the shortlist, contacts, emails and everything else used day to day. Importing the workbook, restoring backups and merging duplicates only work on your own computer.
+**What can be changed there:** RSF profile, notes, answers, follow-ups, the shortlist, contacts, emails and everything else used day to day. Importing the workbook, restoring backups and merging duplicates only work on your own computer.
 
 **Where changes are kept:** in private Vercel Blob storage. Each save is one small numbered file with the rows before and after. Every running copy reads the files it has not seen before it shows a page. If two people change the same thing at once, the second one is told and nothing is overwritten. **Recent changes** lists the saves, and most can be undone.
 
@@ -16,7 +16,7 @@ RSF's own copy. Anyone with the link can use it and change things: there are no 
 | Set in Vercel | What for |
 |---|---|
 | `RSF_HOSTED=1` | Opens the saved database |
-| `RSF_PASSCODE`, `RSF_LINK` | Signing in. The link to share ends in `/login#` and the value of `RSF_LINK`. Treat it like a key: change `RSF_LINK` and deploy to make a new one, or `RSF_PASSCODE` to sign everyone out |
+| `RSF_PASSCODE`, `RSF_LINK` | Signing in. The link to share ends in `/login#` and the value of `RSF_LINK`. Treat it like a key: change `RSF_LINK` and deploy to make a new one. Everyone who came in with the old link is signed out. Set `RSF_LINK_UNTIL` to a day such as `2027-06-30` and it stops by itself after that. A signed-in browser stays in for 30 days at most. |
 | `BLOB_READ_WRITE_TOKEN` | Saving. Vercel adds it when a private Blob store is connected. Put the same value in `.env.local`. Without it the site is read only |
 | `RSF_AI_KEY` | Searches and email rewording. Without it both are switched off |
 
@@ -28,7 +28,7 @@ The button runs the whole research engine, the same code as `npm run research`. 
 
 - It runs on a small private machine (Vercel Sandbox) in turns of under 45 minutes. Each turn starts where the last one stopped, and nothing already read or asked is paid for twice.
 - The machine gets the code from this repository, so push before you publish.
-- It is sent the names on the list, what About RSF says and which rules are open. Notes, answers and contact lists stay on the site.
+- It is sent the names on the list, what the RSF profile says and which rules are open. Notes, answers and contact lists stay on the site.
 - Results are added next to what is there. Notes, answers, choices and the shortlist order stay as they are.
 - One search every 28 days. One that failed can be tried again right away.
 

@@ -33,7 +33,7 @@ export function Head({ title, sub, children, search = true }: { title: string; s
 function SearchBox() {
   const router = useRouter(), ref = useRef<HTMLInputElement>(null);
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ref.current?.focus(); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
-  return <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); router.push(`/explore?view=list&q=${encodeURIComponent(ref.current!.value)}`); }}><Search size={18} aria-hidden /><input ref={ref} aria-label="Search organizations, people or programs" placeholder="Search organizations or people" /><kbd>Ctrl K</kbd></form>;
+  return <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); router.push(`/explore?view=list&q=${encodeURIComponent(ref.current!.value)}`); }}><Search size={18} aria-hidden /><input ref={ref} aria-label="Search organizations, people or programs" placeholder="Search organizations or people" /><kbd aria-hidden>Ctrl K</kbd></form>;
 }
 export const KindIcon = ({ kind, size = 18 }: { kind: string; size?: number }) => kind === "foundation" ? <Landmark size={size} aria-hidden /> : kind === "event" ? <CalendarDays size={size} aria-hidden /> : kind === "individual" ? <UserRound size={size} aria-hidden /> : <BriefcaseBusiness size={size} aria-hidden />;
 export function Rate({ v }: { v?: Rating }) {

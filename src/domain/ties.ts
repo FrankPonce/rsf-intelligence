@@ -44,6 +44,14 @@ export function trace(f: Near, net: Tie[], boards: Map<string, { org: string; ti
   return paid.map((g) => ({ path: [g.to, f.name], state: "possible", way: "lead", note: `${g.to} got ${usd(g.amount)} from ${f.name}, so they know how the process works.`, urls: src(g.url) }));
 }
 
+const PLAIN_NAME = /^(the|of|for|and|inc|llc|foundation|fund|trust|company|corporation|community|family|charitable|center|association|league|national|american|youth|football|county|city|san|santa|new|california)$/i;
+/** Where the founder played, studied or worked, in RSF's own published words. A funder with that name in it is not a stranger, and nobody there is claimed to know RSF. */
+export function past(funder: string, deep: { text: string; url: string }[], founder: string): Link | null {
+  const own = funder.split(/[\s,]+/).filter((w) => w.length > 2 && !PLAIN_NAME.test(w)), name = own.length && /^\p{Lu}{3,}$/u.test(own[0]) ? own[0] : own.length > 1 ? own.slice(0, 2).join(" ") : ""; if (!name) return null;
+  const last = founder.replace(/,.*/, "").trim().split(/\s+/).at(-1)!, re = new RegExp(`\\b${name.replace(/[^\p{L}\p{N} ]/gu, ".")}\\b`), hit = deep.find((f) => f.text.includes(last) && re.test(f.text) && /\b(former|played|player|worked|graduat\w+|studied|attended|degree|coached|career)\b/i.test(f.text));
+  return hit ? { path: ["RSF", founder.replace(/,.*/, ""), funder], state: "possible", way: "step", note: `${end(hit.text)} That is a real reason to write to ${funder}. No one there is known to RSF yet.`, urls: [hit.url] } : null;
+}
+
 /** Always an answer. Looking and finding nothing means a cold start, which is worth knowing. */
 export function warmth(links: Link[], looked: number): Rated {
   const a = links.find((l) => l.way !== "lead");

@@ -12,6 +12,12 @@ export type Want = keyof typeof WANTS;
 export const LEVELS = { most: "We need this most", some: "It would help", no: "Not now" } as const;
 export type Level = keyof typeof LEVELS;
 export type Wants = { needs: Partial<Record<Want, Level>>; limits: string[]; offers: string[] };
+/** Only RSF knows these. Money and chances for the young people are safe to assume; a building, a van or more ground to cover are not. */
+export type Rest = Want | "area";
+const RESTS: [Rest, RegExp][] = [["places", /\b(indoor|gym(nasium)?s?|training space|practice space|office space|meeting (room|space)|field (time|space)|use of (a|the|their) [\w ]{0,20}(room|field|gym|space|building)|venue)\b/i], ["rides", /\b(vans?|bus(es)?|rides|transportation|transit)\b/i], ["gear", /\b(equipment|uniforms?|laptops?|computers?|cleats|flags and belts)\b/i], ["area", /\b(expand(ing|s)? (in)?to|second (site|location)|new (site|location)|start (a|up) [\w ]{0,20} in (seaside|salinas|marina|soledad|king city|gonzales|greenfield|hollister))\b/i]];
+/** Which unconfirmed needs a suggestion leans on. It stays on the list, lower, with the question next to it. */
+export const restsOn = (text: string, w: Wants, need?: Want): Rest[] => [...new Set([...(need && ["places", "rides", "gear", "people"].includes(need) ? [need as Rest] : []), ...(need ? [] : RESTS.filter(([, r]) => r.test(text)).map(([k]) => k))])].filter((k) => k === "area" || !w.needs[k]);
+export const restText = (r: Rest) => (r === "area" ? "It would take RSF somewhere new, and nobody has said RSF wants that yet." : `It only helps if RSF needs ${{ places: "a place to train or meet", rides: "help getting around", gear: "equipment", people: "more hands", money: "money", intros: "introductions", learning: "this" }[r]}, and nobody has said so yet.`);
 /** Taken from RSF's public work. Shown as a list to change, not as a promise. */
 export const OFFERS = ["Speed, agility and leadership coaching", "Time with a founder who played in the NFL", "Work with young athletes and their families", "Help with outreach at community events", "A mention at games, at events and online"];
 const line = (v: unknown, n = 200) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""), rows = (v: unknown): unknown[] => (Array.isArray(v) ? v : typeof v === "string" ? v.split("\n") : []);

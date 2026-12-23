@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { PeopleLinks } from "./places";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BriefcaseBusiness, CalendarDays, Landmark, Lightbulb, List, MapPin, Share2, Sparkles, UserRound } from "lucide-react";
@@ -55,7 +56,7 @@ export function Explore({ all, finds, first, hosted }: { all: Prospect[]; finds:
   useEffect(() => { if (sel && opener.current) document.getElementById("dossier-title")?.focus({ preventScroll: true }); }, [sel]);
   const filtered = ["type", "focus", "place", "size", "lane", "q", "stage"].some((k) => get(k));
   return <>
-    <Head title="Explore" sub={`${items.length} Central Coast opportunities${get("q") ? ` for “${get("q")}”` : ""}`}><div className="seg" role="group" aria-label="View">{([["map", "Map", MapPin], ["network", "Network", Share2], ["list", "List", List]] as const).map(([k, l, I]) => <button key={k} aria-pressed={view === k} onClick={() => set({ view: k })}><I size={18} aria-hidden />{l}</button>)}</div></Head>
+    <Head title="Explore" sub={`${items.length} Central Coast opportunities${get("q") ? ` for “${get("q")}”` : ""}`}><div className="seg slide" role="group" aria-label="View">{([["map", "Map", MapPin], ["network", "Network", Share2], ["list", "List", List]] as const).map(([k, l, I]) => <button key={k} aria-pressed={view === k} onClick={() => set({ view: k })}><I size={18} aria-hidden />{l}</button>)}<PeopleLinks /></div></Head>
     <div className="filters">
       {([["", "All", null], ...(finds.length ? [["found", "New finds", Sparkles] as const] : []), ["foundation", "Foundations", Landmark], ["company", "Companies", BriefcaseBusiness], ["event", "Events", CalendarDays], ["individual", "Individuals", UserRound]] as const).map(([k, l, I]) => <button key={k} className="chip" aria-pressed={get("type") === k} onClick={() => set({ type: k })}>{I && <I size={17} aria-hidden />}{l}</button>)}
       <select className="chip" aria-label="Focus area" value={get("focus")} onChange={(e) => set({ focus: e.target.value })}><option value="">Focus area</option>{focuses.map((f) => <option key={f}>{f}</option>)}</select>

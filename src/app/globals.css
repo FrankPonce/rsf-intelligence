@@ -221,7 +221,7 @@ img.ini{object-fit:cover;object-position:center 20%}.who-row{display:grid;grid-t
 @media(max-height:760px) and (min-width:1021px){.mail .line input{min-height:34px}.mail textarea{font-size:15px;line-height:1.45}.band{padding-block:14px}.trio .pcard{font-size:14px}.trio .panel{padding:13px 14px}}
 
 /* The hosted copy is for reading, so forms that could not save are not shown. */
-.viewing .main form:not(.search),.viewing .edits{display:none!important}
+.viewing .main form:not(.search,.aboutrsf),.viewing .edits{display:none!important}
 .studio>.stack{grid-template-columns:minmax(0,1fr)}
 
 /* New finds: white against the red shortlist, so the two never read alike */
@@ -281,3 +281,4 @@ img.ini{object-fit:cover;object-position:center 20%}.who-row{display:grid;grid-t
 .changes li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}.changes li p{margin:3px 0 0}
 @media(max-width:1020px){.finder{grid-template-columns:minmax(0,1fr)}}
 .aboutrsf textarea{field-sizing:content;max-height:14rem}
+.viewing .aboutrsf :is(.btn,.savebar){display:none}.viewing .aboutrsf :is(input,textarea){pointer-events:none}

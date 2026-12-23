@@ -2,13 +2,13 @@
 import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import type { Story } from "@/db/about";
-import { day } from "@/domain/format";
+import { day, todayAtHome } from "@/domain/format";
 import { myName, rememberName } from "./form";
 import { send, useSend } from "./ui";
 
 /** Everything the app says about RSF, on one page. */
 export function AboutForm({ story: s }: { story: Story }) {
-  const { busy, run, status } = useSend(), [a, setA] = useState(s.about), [by, setBy] = useState(""), today = new Date().toLocaleDateString("en-CA");
+  const { busy, run, status } = useSend(), [a, setA] = useState(s.about), [by, setBy] = useState(""), today = todayAtHome();
   const [partners, setPartners] = useState(s.about.partners.join("\n")), [news, setNews] = useState(s.about.news.join("\n")); useEffect(() => setBy(myName()), []);
   const put = (i: number, x: Partial<(typeof a.programs)[number]>) => setA({ ...a, programs: a.programs.map((p, k) => (k === i ? { ...p, ...x } : p)) });
   const area = (label: string, value: string, set: (v: string) => void, hint: string, rows = 2, optional = false) => <label className="f"><span>{label}{optional && <em> (optional)</em>}</span><textarea rows={rows} value={value} required={!optional} onChange={(e) => set(e.target.value)} /><span className="small">{hint}</span></label>;

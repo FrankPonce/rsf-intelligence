@@ -1,6 +1,6 @@
 # How RSF Intelligence works: a report for a reviewer
 
-22 December 2026. Written from the code, for someone who cannot open the app. It contains no private names. The real research outputs are in a separate private file.
+23 December 2026, third version. Written from the code, for someone who cannot open the app. It contains no private names. The real research outputs are in a separate private file.
 
 ## 1. The short version
 
@@ -20,7 +20,7 @@ One rule runs through all of it: **the AI reads and words things, code decides w
 
 ## 2. The pipeline
 
-These numbers are from the latest full research data, run of 22 December 2026, before the idea changes in section 8.
+These numbers are from the latest full research data, run of 22 December 2026, with steps 9 and 10 run again on 23 December after your second review.
 
 | Step | What happens | Result |
 |---|---|---|
@@ -32,10 +32,11 @@ These numbers are from the latest full research data, run of 22 December 2026, b
 | 6. Trace warm links | Starts from RSF's sponsors, partners, venues and board, and follows each to the funders | 13 with a way in |
 | 7. Settle open rules | Each becomes met, a date, a first step, by invitation, closed, or a question for a person | 142 of 167 closed or given a step |
 | 8. Audit | A second AI reading looks only for missed rules on likely winners | Missed rules go back to step 7 |
-| 9. Reasons and ideas | Finds public reasons to call, suggests ideas, checks partners, tests each idea | 155 tested, 43 survived |
-| 10. Individual donors | Only giving people made public | 51 kept of about 520 households |
-| 11. Funder files | Why them, who to call, what to ask, what is unknown. A second AI reading flags unsupported sentences, which are cut | One for each leader |
-| 12. Emails and proposals | Section 6 | Five on the shortlist |
+| 9. Local news and events | Starts from what is happening here and only later asks who might pay. New, see section 5b | 220 stories read, 84 developments, 12 kept as openings. 273 events found on tax returns |
+| 10. Reasons and ideas | Finds public reasons to call, suggests ideas, checks partners, tests each idea | 124 suggested, 41 hold up |
+| 11. Individual donors | Only giving people made public | 51 kept of about 520 households |
+| 12. Funder files | Why them, who to call, what to ask, what is unknown. A second AI reading flags unsupported sentences, which are cut | One for each leader |
+| 13. Emails and proposals | Section 6 | Five on the shortlist |
 
 Counting every step that was run again, this took about 44 minutes, 2,632 AI calls, 10.0 million tokens in and 1.1 million out. At the listed price that is about $1.
 
@@ -67,7 +68,19 @@ In the latest run the AI proposed 4,641 facts and 674 were refused. The most com
 
 ## 5. How ideas are made and tested
 
-This part was rebuilt after your first review.
+This part was rebuilt after your first review, and changed again after your second.
+
+**Five kinds of opportunity.** Every plan is now one of these, and is tested and scored by its own questions:
+
+| Kind | What it has to show | What no longer counts against it |
+|---|---|---|
+| Funding | RSF may apply, the size is worth the hours, the date can be met | Being an ordinary request |
+| Relationship, such as an invitation to a session RSF already runs | It reaches somebody who decides, for little time, and could lead somewhere | Having no money in it |
+| Goods and help | It saves a real cost and is easy to say yes to | Grant rules |
+| Joining a program | It already runs, suits these young people, and leaves RSF little to carry | Grant rules |
+| New event | What small groups really kept from one, against the hours | Nothing. This one is still hard to pass |
+
+Rules about who gets money are only used on plans that ask for money. The best plan of each kind is kept for a funder, so a free visit no longer competes with a grant for the same place.
 
 1. **Reasons to call.** Up to nine more pages of the funder's own site, its leaders by name, and fourteen news sources that allow it: local newsrooms, the Salinas chamber, and two farm trade papers. Wikidata gives founding years. Each reason needs a word for word quote. Family, faith, health, politics, money and home life are blocked by code.
 2. **Dream.** For each funder, the AI is asked for six raw ideas from six different starting points: the usual request, something easy, something built on the funder's own program or place, joining something that already exists, asking for something other than money, and one bold idea. It is told not to worry about cost or staff. It runs at a high temperature.
@@ -81,6 +94,8 @@ This part was rebuilt after your first review.
 10. **One round of fixing.** The doubts and the one suggested change go back to the planner. The new version is tested and reviewed again from the start, and replaces the old one only if its marks are higher. The export shows both.
 11. **Keep few.** At most three ideas per funder stay, and only one of them may be the usual request. The rest move to the dropped list with that reason.
 
+**The first question has to be small.** The second opinion now also says whether the first step is too much for a stranger. If it is, its smaller question replaces ours.
+
 **Hours** come from a fixed table, not from the AI. For example: asking a question 0.5 to 1, agreeing with a partner 2 to 5, an application 6 to 14, running a new event 70 to 140, joining somebody else's 8 to 16. These are our estimates and have not been measured.
 
 **Budgets** are added up by code from published prices: a city field ($66 an hour), a school gym (at most $150 a day), a school stadium (at most $500 a day), coaches' pay ($29.39 an hour, worked out from the federal yearly average of $61,130) and insurance ($2.50 a person a day plus $25). A season is assumed to be 10 weekly sessions for 25 young people with 2 coaches. An event is one day for 50 with 6 coaches. For a one-day event the export also shows four ways to do it: RSF runs it, a partner hosts, the funder hosts, or join one that exists, with the cash and hours for each. Anything with no published price, such as a bus, is listed as still to be priced. Prices and links are in [budget.ts](../src/domain/budget.ts).
@@ -89,21 +104,41 @@ This part was rebuilt after your first review.
 
 **Three scores**, each 0 to 100, with an overall number only for sorting:
 
+The weights below are for a funding request. The other four kinds use the same nine parts with different weights: for a relationship, what it could bring counts 12 and the way to the right person 14.
+
 | Score | Part | Weight | Based on |
 |---|---|---:|---|
-| (in the overall number only) | How good the idea is | 40 | The seven marks in section 10 |
-| Opportunity | What it could bring | 12 | A likely first gift, not the published most, on a curve |
-| | Fits RSF's work | 9 | The mission rating |
-| | Could last | 5 | Whether they give every year |
-| | Different from the rest | 4 | How many plans on the list come to the same thing |
+| (in the overall number only) | How good the idea is | 30 | The seven marks in section 10 |
+| Opportunity | What it could bring | 24 | A likely first gift, not the published most, on a curve |
+| | Fits RSF's work | 10 | The mission rating |
+| | Could last | 6 | Whether they give every year |
+| | Different from the rest | 2 | How many plans on the list come to the same thing |
 | Readiness | RSF can do it | 7 | Hours, partners still to ask, new work, new events |
-| | A way to the right person | 6 | A relationship counts most, an address some, a name alone very little |
-| | Why now | 5 | A dated reason or deadline counts. A hobby counts a little, because it is true all year |
+| | A way to the right person | 5 | A relationship counts most, an address some, a name alone very little |
+| | Why now | 4 | A dated reason or a confirmed deadline of the program being asked counts. A hobby counts a little, because it is true all year |
 | Evidence | How much is known | 12 | Unanswered conditions, whether this funder paid for such work, whether the partner is shown to do it |
 
 It says what to look at first. It is not a chance of winning.
 
+## 5b. Starting from the place instead of the funder
+
+New, and separate from everything above. No funder is involved until the last step.
+
+1. **Read the news.** Twenty-six searches, such as "new athletic field", "teen center" or "volunteers needed youth", in fourteen local newsrooms that allow it. Only stories from the last ten months.
+2. **Pull out developments.** Six kinds: a new place, a growing company, a school or college reaching out, new public or grant money, somebody looking for partners, a new leader. The quote has to be in the story word for word, the numbers right beside it, the place here. Crime, accidents, court cases and pupils are thrown out by code. A need counts only if the story has the words for it.
+3. **Ask what RSF could add,** who would benefit, and one small question to ask first. Most stories end here.
+4. **Only then look at who might pay,** and only with a fact from that funder's file.
+5. **A different model argues against it.** Five marks from 0 to 2: it is really happening, it fits, they need it, the first step is small, it leads somewhere. Six of ten are needed, with no zero on the first two or on the first step. Two stories about one project count once.
+
+**Events** are read more deeply too. Every tax return on file is used, so one event shows more than one year, and the comparison table counts only the newest. The event's own page gives the venue, date, contact, sponsors and ways to take part, and each has to be printed there. Companies thanked by several groups are listed with any tie RSF has to them. Only public ties are used, and nothing about anyone's wealth or private life.
+
+In the latest run: 220 stories gave 84 different developments. RSF could add something to 52, and 12 passed the second model.
+
+Events are much thinner. The tax returns list 273, and 121 of those show more than one year, so the money side is solid. But the engine found and read the event's own page for only 19. Venue, sponsors and ways to take part are therefore missing for most, and only two companies turned up behind more than one event.
+
 ## 6. How emails and proposals are written
+
+**One idea, one version.** A draft is now tied to one idea, with a fingerprint of its wording, ask, size and funder. The email, the one-page proposal, the pitch deck and the meeting brief for a funder all read that same record. If staff chose a next step that no tested idea matches, the documents say what staff chose and do not borrow another idea. Sentences written for our own use are kept out of anything sent.
 
 The old version gave the AI rough notes and a list of don'ts. It padded, guessed and treated people RSF knew as strangers. The new one leaves much less to chance:
 
@@ -119,6 +154,8 @@ The old version gave the AI rough notes and a list of don'ts. It padded, guessed
 
 ## 7. What people control, and privacy
 
+- **RSF can run it alone.** The founder edits what the app says about RSF on one page, and every email, proposal and search reads from it. One button starts the whole pipeline again, at most once a month. Nothing in between needs a programmer.
+- Saves on the live site are kept one by one, with the name typed by the person, and most can be undone.
 - Research never changes a person's rating, answer or shortlist order. New finds join the list only when someone adds them.
 - Only public pages and a limited set of details go to the AI. Staff notes and anything marked confidential do not.
 - No home addresses, wealth, family or health details are kept. Lines that single out a student are kept out of emails and exports.
@@ -137,7 +174,24 @@ The old version gave the AI rough notes and a list of don'ts. It padded, guessed
 | One prompt had to be creative and careful at once | Careful won. Most ideas were "fund the program you already run" | Dreaming, planning and reviewing are three separate jobs |
 | Companies were dropped for never having paid for the same thing | All ideas for some big local employers were thrown away | It is a question to ask, not a no |
 
-### Did the change help? Old prompts against new
+**From your second review:**
+
+| Problem found | What was really wrong | Change |
+|---|---|---|
+| Proposals described a different project than their email | The proposal picked the best-scoring idea by itself | Both read one pinned version |
+| An internal sentence in proposals | A line written by our own merging step, for our own use | Reworded, and such lines are blocked from anything sent |
+| Grant rules used on invitations | One set of rules for every plan | Rules about money only apply to plans that ask for money |
+| Full marks for timing without a real date | The date was the deadline of a scholarship run by the same funder | Only a confirmed deadline of the program being asked counts |
+| "Unknown" size next to a published limit | The limit sat in another fact | The limit in the cited rules wins |
+| A grant listed as a cost to price | The plan listed where money comes from among things to buy | Funding, sponsors and goodwill are taken out of costs |
+| A contact who works somewhere else | A company page quoted a customer, and the title named the other employer | A title that names another employer is refused |
+| "Opens" when only information is due | Two kinds of date were one | They are kept apart, in the app and in emails |
+| A pupil named in a draft | The name was in a public award list | Names of single pupils are removed before anything is written |
+| First messages asked a stranger for too much | Nothing checked it | The second opinion does, and only one request is allowed |
+
+These are now tests, with invented names, in `tests/regression.test.ts`.
+
+### The earlier comparison: first prompts against second
 
 Both versions got the same funders, facts, checks and scoring code. Then two AI models read the ideas for each of 21 funders, up to three per side, in random order and without being told which side was which.
 
@@ -172,7 +226,7 @@ What to keep in mind:
 4. **Two true facts can be joined into a false one.** The name and number checks cannot see that.
 5. **Company funders are the weak spot.** No free list exists, so finding them depends partly on what the model suggests.
 6. **Some sites cannot be read,** and grant lists inside some attachments are missed. A funder can rank low just because its site was closed to us.
-7. **Contacts often lack an email.** In the last export 33 of 43 ideas had no named person with one.
+7. **Contacts often lack an email.** In the latest run 35 of 41 ideas name a person, but only 12 have an email for them.
 8. **Budgets rest on our assumed counts** and a 2023 pay figure. The coach rate is worked out from a yearly average.
 9. **Results vary between runs,** because the model and the pages do.
 10. **Signals still miss a lot.** Podcast search and worldwide news search turned the engine away or do not allow it, and the two local daily papers are closed to it, so interviews and trade association pages are mostly unseen.
@@ -184,17 +238,19 @@ Seven questions replace the five yes or no tests, because a plan that needs no p
 
 Code marks them from the records. The second model marks them too, and **the lower mark counts**. Exceptional needs 11 of 14, no zero anywhere, evidence, a real fit with the funder's mission, and a second opinion. Good needs 8 and has to be about this funder in particular. The rest is Generic.
 
-**Where the latest run stands: 1 Exceptional, 12 Good, 30 Generic.** So the engine does not reach the top level consistently. Most open doubts are ones no website can settle, such as whether a school would host or a partner would say yes. A few phone calls would move more ideas up than another prompt would.
+In the latest run 0 ideas are Exceptional, 10 are Good and 31 are Generic. So the engine does not reach the top level consistently. Most open doubts are ones no website can settle, such as whether a school would host or a partner would say yes. A few phone calls would move more ideas up than another prompt would.
 
-Two scoring changes were made while looking at results, so weigh them yourself:
+Scoring changes were made while looking at results, so weigh them yourself:
+
+- **For funding requests, the question "something RSF may not know" no longer counts toward Good.** You asked for this, and it raises the number of Good ideas without any idea getting better. The bar is the same share, 8 of 14, of the questions that are left. **The rule for Exceptional did not change:** all seven questions, 11 of 14, no zero.
 
 - A plan used to need fewer than three doubts from the reviewer to count as realistic. The reviewer listed three every time, so the count said nothing and was removed.
-- How good the idea is now carries 40 points in the ranking, because plain requests were still filling the top. The cut-offs for Exceptional and Good did not move.
+- How good the idea is once carried 40 points in the ranking. It is now 28 to 36, depending on the kind.
 
 ## 11. Questions for the reviewer
 
 1. Do the marks in the private file match yours? Where they do not, which question is measured wrong?
-2. Are the ideas marked Exceptional ones you would put in front of a founder?
+2. Are the ideas marked Good ones you would put in front of a founder? None is marked Exceptional this time.
 3. Is anything in the dropped list a mistake?
 4. Which of the weaknesses in section 9 would you fix first?
 5. Are the budget and hosting assumptions reasonable for a group this size?
@@ -214,8 +270,15 @@ The code is public: [github.com/FrankPonce/rsf-intelligence](https://github.com/
 | `src/domain/opportunity.ts`, `signals.ts` | What survives, hours, score, reasons to call |
 | `src/domain/ties.ts` | Warm links |
 | `src/domain/budget.ts` | Prices and budgets |
+| `src/domain/kinds.ts` | The five kinds and their weights |
+| `src/domain/evidence.ts` | Who a contact works for, which program a rule belongs to, what a date is a date for |
+| `src/domain/pin.ts` | One version of one idea for every document |
+| `src/domain/nearby.ts`, `src/intel/nearby.ts` | Local news and events |
 | `src/domain/letter.ts`, `src/intel/writer.ts` | The email layout, blanks and checks |
 | `src/db/proposal.ts` | The one-page proposal |
+| `src/domain/rsf.ts` | What RSF says about itself, read by emails, proposals and research |
+| `src/db/journal.ts` | Saving on the live site, two people at once, undo |
+| `src/db/live.ts`, `scripts/live-run.ts` | The search button: turns, picking up again, the monthly limit |
 | `tests/` | Automated tests, on invented data |
 
 ## Appendix: the main prompts, word for word
@@ -313,8 +376,8 @@ Only "usual" may be a plain request to pay for an existing program. The test for
 ### Turn raw ideas into plans
 
 ````text
-You are the operations lead of a small youth nonprofit with very few staff. A colleague hands you raw ideas for one funder. Turn the best into plans that could really happen, without losing what makes each one interesting. Return JSON {"ideas":[4 or 5 {"n": number of the raw idea,"title": 3 to 7 plain words naming the activity,"how":"grant"|"sponsor"|"join"|"host"|"milestone"|"inkind"|"staff","host":"rsf"|"partner"|"funder"|"existing","signals":[ids of the signals it is built on, or []],"hook": if it uses a signal, one sentence saying what was found and why it makes this a good moment, else "","what": two sentences on what would happen, for whom and where,"builds_on": the exact name of one program the nonprofit already runs, or "Something new","route":"now"|"adapt"|"partner"|"relationship","with":[up to 2 names copied from the lists of groups],"new_with":[up to 2 real groups that are on no list, exact names, only if you are sure they exist and already do this activity near Santa Cruz or Monterey],"borrow":[up to 4 things somebody else already has that make it cheap: a place, coaches, equipment, a crowd, insurance],"questions":[up to 3 questions a public web page could answer that would prove this plan right or wrong],"prices":[things that would still need a price quote],"words":[2 to 5 single words or short phrases naming the specific activity, such as "running" or "construction", as they would appear in a grant description]}]}.
-how: grant = apply for money. sponsor = the funder puts its name on something that already happens. join = take part in an event the funder or somebody else already runs. host = the nonprofit runs a new event. milestone = something that marks the funder's own anniversary. inkind = goods, space or services. staff = employee matching or volunteering.
+You are the operations lead of a small youth nonprofit with very few staff. A colleague hands you raw ideas for one funder. Turn the best into plans that could really happen, without losing what makes each one interesting. Return JSON {"ideas":[4 or 5 {"n": number of the raw idea,"title": 3 to 7 plain words naming the activity,"how":"grant"|"sponsor"|"join"|"host"|"milestone"|"inkind"|"staff"|"invite","host":"rsf"|"partner"|"funder"|"existing","signals":[ids of the signals it is built on, or []],"hook": if it uses a signal, one sentence saying what was found and why it makes this a good moment, else "","what": two sentences on what would happen, for whom and where,"builds_on": the exact name of one program the nonprofit already runs, or "Something new","route":"now"|"adapt"|"partner"|"relationship","with":[up to 2 names copied from the lists of groups],"new_with":[up to 2 real groups that are on no list, exact names, only if you are sure they exist and already do this activity near Santa Cruz or Monterey],"borrow":[up to 4 things somebody else already has that make it cheap: a place, coaches, equipment, a crowd, insurance],"questions":[up to 3 questions a public web page could answer that would prove this plan right or wrong],"prices":[things the nonprofit would have to buy and has no price for. A grant, a sponsor, promotion or a volunteer is not something to buy],"words":[2 to 5 single words or short phrases naming the specific activity, such as "running" or "construction", as they would appear in a grant description]}]}.
+how: grant = apply for money. sponsor = the funder puts its name on something that already happens. join = take part in an event the funder or somebody else already runs. host = the nonprofit runs a new event. milestone = something that marks the funder's own anniversary. inkind = goods, space or services. staff = employee matching or volunteering. invite = asks for nothing: their people are guests at something the nonprofit already runs, or the nonprofit comes to them, so they get to know each other.
 host = who organizes and carries the cost of the day. Ask in this order: does something like it already exist that we can join? would the funder do it at its own place? would a partner run it? Only then the nonprofit.
 route: now = something it already runs fits as it is. adapt = a small addition to something it runs. partner = it needs a group that already does this. relationship = money comes by invitation, so the way in is through people.
 Keep at most one "usual" idea. Keep at least two from theirs, join, swap and bold: do not turn them into a plain request for money. If one is too big, make it smaller, not duller. If "title" or "what" names a group, that group is in "with" or "new_with". When it grows something the nonprofit already runs together with a group it knows, name that group. Respect the rules on file by changing the shape of the plan, never by pretending. Keep it warm and never make anybody feel watched. Never state costs, counts or dates. Never trade a talk, a clinic or a volunteer day for a grant: offer it freely, or ask for the grant on its own merits.
@@ -344,9 +407,9 @@ This page belongs to a local group that might be asked to run something together
 You are the skeptic. A small nonprofit is thinking about a plan so that one funder might pay for it. Decide, from the numbered facts only, whether it would hold up. You get facts about the nonprofit [r..], the funder, and possible partners, plus the plan and the funder's rules. Return JSON {
 "pays": true or false: do the funder's facts show it pays for this kind of activity,"program": the funder's program this would go to, as named in the facts, or "",
 "conditions":[up to 6 {"rule": the requirement in a few words,"state":"met"|"if"|"unknown"|"no","text": one plain sentence that stands alone,"facts":[ids],"who":"rsf"|"funder"|"partner"}],
-"ask": the one question whose answer would settle most, starting with "Ask" and naming who to ask, or "". It has to be about this plan, not about another way of getting money from the same funder}
+"ask": the one question whose answer would settle most, starting with "Ask" and naming who to ask, or "". It has to be about this plan, not about another way of getting money from the same funder. It has to be small enough for a first contact: a question or a short talk, never "will you host it"}
 state: met = the nonprofit's facts show it is true today. if = it would become true once this plan is really carried out. unknown = no fact says either way. no = a stated rule still shuts it out even with this plan.
-Grant rules judge grants. When the kind of ask is joining an event, volunteering, goods, space or a relationship, "their pages only describe grants" and "this is not a grant project" are not a no: the state is "unknown" until somebody asks. A rule about place, age, faith, safety or a passed date still counts for every kind of ask.
+Grant rules judge grants. When the kind of ask is joining an event, volunteering, goods, space or a relationship, "their pages only describe grants" and "this is not a grant project" are not a no: the state is "unknown" until somebody asks. For those kinds "pays" does not matter. A rule about age, faith or safety still counts for every kind of ask. Rules about eligibility, deadlines, amounts and past gifts count only when money is asked for. Use only the rules of the program this plan would go to: a scholarship deadline says nothing about a community grant.
 who = who has to act or answer.
 Be hard on: a room or place that does not suit the activity, such as sports drills in a meeting room; a sport or field the funder does not name; a place the funder does not cover; a minimum number of years a program must have run; money that only goes to schools or members; one-time add-ons made up to fit a rule. A partner's record is not the nonprofit's own. Nobody has asked any partner yet. An invitation is never "if": it is "unknown". Never call something met because nothing contradicts it.
 A past grant to a similar group is a good sign. It does not prove the rules allow this nonprofit, so on its own it makes a rule "unknown", not "met".
@@ -359,10 +422,48 @@ You are a senior fundraising adviser with thirty years on California's central c
 "scores":{"specificity","novelty","evidence","value","feasibility","action","advantage"}: each {"n": 0, 1 or 2,"why": at most 20 words},
 "wrong":[up to 3 {"claim": something the plan or its answers treat as true,"why": why the facts do not show it}],
 "fatal": "" or one plain sentence saying what rules the plan out for good,"fatal_facts":[ids that prove it],
+"step": "right" or "too much": is the first question small enough for somebody who has never met the nonprofit. Asking a stranger to host, promote or run something is too much,
+"softer": when it is too much, the smaller question to start with, beginning with "Ask" and naming who to ask, else "",
 "better": one sentence with the single change that would improve this idea most, without swapping it for an ordinary request for money
 }.
 specificity: 2 only if it could not have been written for another funder. novelty: 2 only if it would tell the founder something they probably had not thought of. evidence: do the facts carry the claims. value: would a yes matter, in money or in a relationship that leads to it. feasibility: could two or three busy people do it. action: is the first step concrete and right. advantage: is it better than the obvious request to this funder, and why.
+Judge the plan as the kind it is. Money: can they apply, is it worth the hours, can the date be met. A plain request that fits well is useful: do not mark value or advantage down for being plain. Invitation: does it reach somebody who decides, for little time. Goods: does it save a real cost. Joining: does it already run and suit these young people. New event: what do small groups really keep from one.
 Try to prove it wrong first. Look hardest at: a past grant to somebody else read as proof that this nonprofit may apply, a tax form read as an open door, a group named as a partner that never agreed, an old or unclear link between a person and an interest. The plan already says that nobody has been asked, so "no agreement is shown" is not a doubt worth listing. List only what matters, none if there is none. Most plans deserve ones. Use "fatal" only for a stated rule or a passed date with the facts to prove it.
+````
+
+### Read a local news story
+
+````text
+You read one local news story for a small youth sports nonprofit on California's central coast. Pull out developments that could open a door for a group working with young people: a field, gym, center or classroom being built or opened; a company opening, growing or hiring here; a school, college or university starting outreach to young people; new public or grant money for youth, sport, health, jobs or neighborhoods; a charity or agency looking for partners, volunteers or programs; a new leader at a group like that. Return JSON {"news":[up to 3 {"kind":"place"|"company"|"school"|"money"|"partner"|"leader","org": the group it is about, exactly as printed,"where": the town,"text": one plain sentence on what is happening, with its date if the passage gives one,"quote": the exact passage, copied word for word, 12 to 70 words,"need": what they say they still want or are looking for, or "","need_quote": the exact words that say so, or "","name": a person who speaks for that group in the story, or "","title": their job as printed, or ""}]}. Only things that are happening now or are still ahead. Leave out crime, accidents, deaths, court cases, family matters, opinion, election campaigns, business name filings, game results, anything about one pupil, and events that are over. Empty list if there are none, which is common.
+````
+
+### What RSF could add
+
+````text
+You help the founder of a small youth nonprofit see an opening in local news before anybody else calls. You get the nonprofit's facts, one development from a local paper, and funders with ids and what they pay for. Start from the development and not from a funder. Return JSON {
+"worth": true or false: could this nonprofit honestly be useful there with what it already does. Say false for most,
+"title": at most 9 plain words naming what they would do together, without the nonprofit's name,
+"add": one or two sentences on what the nonprofit would bring, using only programs, people and skills in its facts,
+"helps": one sentence on which young people benefit and how,
+"ask": one small first question a stranger would answer in two lines, beginning with "Ask" and naming who to ask,
+"to": the person or desk to contact, from the story, or the kind of desk to look for,
+"payers":[up to 3 {"id": funder id,"why": at most 20 words on what in this funder's own facts fits this in particular. Giving in the same county is not a reason,"facts":[ids]}],
+"hours":[low, high] of staff time until there is an answer,
+"doubt": the strongest reason this could go nowhere
+}. The nonprofit has two or three busy people. Do not promise that it will pay, build, staff or run anything. Do not write as if anybody has agreed. No funder is better than one that does not fit.
+````
+
+### Argue against a local opening
+
+````text
+You are a blunt adviser who has run youth nonprofits on California's central coast for thirty years. You get a nonprofit's facts, a passage from a local paper, and what somebody suggests doing about it. You did not write it. Return JSON {"real","fit","need","small","leads": each 0, 1 or 2,"doubt": the one thing most likely to sink it, at most 25 words,"ask": a better small first question beginning with "Ask", or ""}.
+real: 2 for something new that is still happening or ahead, going by the passage and today's date. 0 if it is over, or if the passage only describes what a group always does. fit: does it use what this nonprofit already does, with no stretching. need: 2 only if the passage says they want something it has. small: could two busy people send the first message today, and could a stranger answer it in two lines. leads: would a yes bring young people, a place, or money. Take a point off fit when the activity, the place or the age group is a poor match. Try to say no. Most deserve ones.
+````
+
+### Read an event page
+
+````text
+You read a page about a charity event. Return JSON {"is_event": true only if the page is about the event named,"venue": the place as printed or "","when": the date as printed or "","sponsors":[every company or group the page thanks as a sponsor, exactly as printed],"ways":[up to 4 {"text": one plain way another nonprofit or a company could take part, such as a team, a booth, volunteers, being chosen as a beneficiary, or a sponsor level with its price,"quote": the exact words that say so}],"name": the staff contact for the event or "","title": their job as printed or ""}. Leave out people who bought tickets or gave as private persons.
 ````
 
 ### Fact check an email

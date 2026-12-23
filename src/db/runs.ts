@@ -17,14 +17,18 @@ export const takeIn = () => (g.rsfTaking ??= read().finally(() => { g.rsfTaking 
 async function read() {
   if (process.env.RSF_HOSTED || process.env.RSF_NO_RUNS || !fs.existsSync(home())) return; const q = await db(), have = new Set((await q.query<{ id: string }>("select id from intel")).rows.map((r) => r.id)), fresh: Run[] = [];
   for (const f of fs.readdirSync(home()).filter((x) => x.endsWith(".json") && !have.has(x.slice(0, -5))).sort()) { let r: Run; try { r = JSON.parse(fs.readFileSync(path.join(home(), f), "utf8")); } catch { continue; } if (r.stage === "done") fresh.push(r); }
+  await accept(fresh);
+}
+/** Writes finished runs into the records, all or nothing. */
+export async function accept(fresh: Run[]) {
   const last = fresh.sort((a, b) => a.ended!.localeCompare(b.ended!)).at(-1); if (!last || g.rsfSkip === last.id) return;
   // It is about to write into the records, so there is a way back first.
-  if ((last.course || last.cands.some((c) => c.org)) && !dbDir().startsWith("memory:")) await (await import("./backup")).makeBackup(RESEARCH);
+  if ((last.course || last.cands.some((c) => c.org)) && !process.env.RSF_HOSTED && !dbDir().startsWith("memory:")) await (await import("./backup")).makeBackup(RESEARCH);
   // If it cannot be written, nothing is, and the app carries on with what it had until the next start.
   g.rsfSkip = last.id; await tx(async (t) => {
     for (const r of fresh) { const slim = { ...r, log: stepLines(r.log ?? []), objectives: [], course: undefined, cands: r.cands.map((c) => ({ ...c, links: [], read: [] })) }; await t.query("insert into intel(id,at,data) values($1,$2,$3) on conflict do nothing", [r.id, r.ended, JSON.stringify(slim)]); await audit(t, "intel", r.id, `Research finished: ${r.cands.length} funders looked at, ${r.stats.pages} pages read`); }
     await fill(t, last);
-  }).catch((e) => console.error(`Research ${last.id} was not taken in: ${(e as Error).message}`));
+  }).catch((e) => { console.error(`Research ${last.id} was not taken in: ${(e as Error).message}`); if (process.env.RSF_HOSTED) { g.rsfSkip = undefined; throw e; } });
 }
 
 const urls = (xs: Fact[]) => [...new Set(xs.map((x) => x.url))].slice(0, 6);

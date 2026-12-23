@@ -1,3 +1,4 @@
+import { memo } from "./memo";
 import { decode, host, htmlToText } from "@/domain/research";
 import { checkUrl, fetchPublic, SourceError } from "@/research/fetch";
 
@@ -39,7 +40,7 @@ const away = (e: unknown) => e instanceof SourceError && (e.retry || /no longer 
 export const swap = (url: string) => { const u = new URL(url); if (!/^(www\.)?[^.]+\.[^.]+$/.test(u.hostname)) return null; u.hostname = u.hostname.startsWith("www.") ? u.hostname.slice(4) : "www." + u.hostname; return u.href; };
 export let fetched = 0;
 export function readPage(raw: string): Promise<Page> {
-  const url = checkUrl(raw.replace(/^http:/i, "https:")).href; if (!cache.has(url)) { const p = load(url).catch((e) => { const o = away(e) && swap(url); if (!o) throw e; return load(o).catch(() => { throw e; }); }); cache.set(url, p); p.then((x) => { if (x.text.length < BLANK) missed.set(url, "almost no readable text"); else missed.delete(url); }, (e) => { missed.set(url, (e as Error).message); if (away(e)) setTimeout(() => cache.delete(url), 90_000).unref?.(); }); } return cache.get(url)!;
+  const url = checkUrl(raw.replace(/^http:/i, "https:")).href; if (!cache.has(url)) { const p = memo("page", url, () => load(url)).catch((e) => { const o = away(e) && swap(url); if (!o) throw e; return memo("page", o, () => load(o)).catch(() => { throw e; }); }); cache.set(url, p); p.then((x) => { if (x.text.length < BLANK) missed.set(url, "almost no readable text"); else missed.delete(url); }, (e) => { missed.set(url, (e as Error).message); if (away(e)) setTimeout(() => cache.delete(url), 90_000).unref?.(); }); } return cache.get(url)!;
 }
 async function load(url: string): Promise<Page> {
   const u = new URL(url), h = u.hostname;

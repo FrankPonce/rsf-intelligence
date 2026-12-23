@@ -1,0 +1,2 @@
+import { Finder } from "@/components/finder"; import { Head } from "@/components/ui"; import { canSearch, getSearch } from "@/db/live"; import { getIdeas } from "@/db/ideas"; import { SAVES } from "@/db/client";
+export default async function Page() { const d = await getIdeas(); return <><Head title="Find new" sub="Searches tax returns, funder websites and the local news for you" search={false} /><Finder first={await getSearch()} ready={canSearch()} here={SAVES} ideas={d?.list.length ?? 0} /></>; }

@@ -1,13 +1,36 @@
 # Running it
 
-## The hosted viewing copy
+## The live site
 
-A read-only copy for RSF, behind a passcode. Changes made here do not appear there until you publish again:
+RSF's own copy. Anyone with the link can use it and change things: there are no accounts, so people type their name once and it is kept with what they save.
 
-1. Stop the app, then run `npm run hosted:save`
+**What can be changed there:** About RSF, notes, answers, follow-ups, the shortlist, contacts, emails and everything else used day to day. Importing the workbook, restoring backups and merging duplicates only work on your own computer.
+
+**Where changes are kept:** in private Vercel Blob storage. Each save is one small numbered file with the rows before and after. Every running copy reads the files it has not seen before it shows a page. If two people change the same thing at once, the second one is told and nothing is overwritten. **Recent changes** lists the saves, and most can be undone.
+
+**To publish a new version:**
+
+1. Stop the app, then run `npm run hosted:save`. It takes in everything saved on the live site first, and stops if it cannot
 2. Run `npx vercel deploy --prod`
 
-It needs `RSF_HOSTED=1` and `RSF_PASSCODE` set in Vercel. The link to share ends in `/login#` and the value of `RSF_LINK`, and signs in by itself. Treat it like a key: change `RSF_LINK` and deploy to make a new one, or `RSF_PASSCODE` to sign everyone out. Deploy from this folder, not from GitHub: the private database is not in the repository.
+| Set in Vercel | What for |
+|---|---|
+| `RSF_HOSTED=1` | Opens the saved database |
+| `RSF_PASSCODE`, `RSF_LINK` | Signing in. The link to share ends in `/login#` and the value of `RSF_LINK`. Treat it like a key: change `RSF_LINK` and deploy to make a new one, or `RSF_PASSCODE` to sign everyone out |
+| `BLOB_READ_WRITE_TOKEN` | Saving. Vercel adds it when a private Blob store is connected. Put the same value in `.env.local`. Without it the site is read only |
+| `RSF_AI_KEY` | Searches and email rewording. Without it both are switched off |
+
+Deploy from this folder, not from GitHub: the private database is not in the repository.
+
+## Find new opportunities
+
+The button runs the whole research engine, the same code as `npm run research`. It takes an hour or two, and the page can be closed.
+
+- It runs on a small private machine (Vercel Sandbox) in turns of under 45 minutes. Each turn starts where the last one stopped, and nothing already read or asked is paid for twice.
+- The machine gets the code from this repository, so push before you publish.
+- It is sent the names on the list, what About RSF says and which rules are open. Notes, answers and contact lists stay on the site.
+- Results are added next to what is there. Notes, answers, choices and the shortlist order stay as they are.
+- One search every 28 days. One that failed can be tried again right away.
 
 ## The open demo
 

@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { ACTOR, db, exportDir, sourceDir } from "@/db/client";
+import { ACTOR, db, exportDir, keep, sourceDir, undoSave } from "@/db/client";
 import * as m from "@/db/mutations";
 import { guard, HOSTED } from "@/app/guard";
 import { getProspects } from "@/db/queries";
@@ -15,6 +15,9 @@ import { checkBackup, makeBackup, readBackup, restoreBackup } from "@/db/backup"
 import { commitImport, loadSources, previewImport } from "@/import/run";
 import { decideFind, getIntel, takeWinners } from "@/db/intel";
 import { decideGiver, getGivers } from "@/db/donors";
+import { saveAbout } from "@/db/about";
+import { checkSearch, passFor, startSearch, stepSearch } from "@/db/live";
+import { same } from "@/proxy";
 import { rewriteDraft, saveLetter, writeLetter } from "@/db/letters";
 import type { Format } from "@/domain/compose";
 
@@ -25,11 +28,26 @@ const TYPES: Record<string, string> = { docx: "application/vnd.openxmlformats-of
 /** The hosted copy keeps nothing between visits, so the file travels in the answer instead of waiting on disk. */
 async function made(r: { id: string; file: string; reused: boolean }) { return Response.json(HOSTED ? { ...r, data: `data:${TYPES[r.file.split(".").pop()!]};base64,${(await fs.readFile(path.join(exportDir(), r.file))).toString("base64")}` } : r); }
 const missing = (): never => { throw new m.Refused("Not found.", 404); };
+const makesFile = (req: Request) => /\/api\/exports$/.test(new URL(req.url).pathname);
+/** Writing an email with the AI can take a minute or two. */
+export const maxDuration = 300;
 async function handle(req: Request, ctx: Ctx) {
   try {
     const write = req.method !== "GET";
-    guard(req, write, /\/api\/exports$/.test(new URL(req.url).pathname));
+    guard(req, write, makesFile(req));
     const p = (await ctx.params).path.map(decodeURIComponent), b = write ? await req.json().catch(() => { throw new m.Refused("The request was not valid JSON."); }) : {};
+    // These keep their own notes in storage, so they are not a change to the records until a search is finished.
+    if (p[0] === "research") { const site = `https://${req.headers.get("host")}`; if (!write) return Response.json(await checkSearch(site)); if (p[1] === "step") { if (!same(req.headers.get("x-rsf-search") ?? "", passFor(Number(b.n)))) throw new m.Refused("Not found.", 404); return Response.json(await stepSearch(b, site)); } return Response.json(await startSearch(b, site)); }
+    if (p[0] === "undo" && req.method === "POST") return Response.json(await undoSave(Number(p[1]), m.need(b.by, "Your name")));
+    return write && !makesFile(req) ? await keep(String(b.by ?? b.author ?? ""), () => act(req, p, b)) : await act(req, p, b);
+  } catch (e) {
+    if (e instanceof m.Refused) return Response.json({ error: e.message }, { status: e.status });
+    console.error(e);
+    return Response.json({ error: "That did not work. Nothing was saved. Check the terminal for details." }, { status: 500 });
+  }
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- each handler checks its own fields
+async function act(req: Request, p: string[], b: any): Promise<Response> {
     const at = (method: string, root: string) => req.method === method && p[0] === root, id = p.slice(1).join("/");
     if (at("GET", "prospects")) { const x = (await getProspects()).find((o) => o.id === id); if (!x) throw new m.Refused("Not found.", 404); return Response.json(x); }
     if (at("GET", "exports")) {
@@ -75,6 +93,7 @@ async function handle(req: Request, ctx: Ctx) {
     if (at("POST", "links")) return Response.json(await checkDocLink(id));
     if (at("POST", "course")) return Response.json(await m.attest(id, b));
     if (at("POST", "imports")) { const src = await loadSources(sourceDir()), q = await db(); return Response.json(b.commit ? await commitImport(q, src, ACTOR) : await previewImport(q, src)); }
+    if (at("POST", "about")) return Response.json(await saveAbout(b));
     if (at("POST", "letters")) return Response.json(await writeLetter(id));
     if (at("PUT", "letters")) return Response.json(await saveLetter(id, b));
     if (at("POST", "drafts") && p[3] === "rewrite") return Response.json(await rewriteDraft(p[1], p[2] as Format, b));
@@ -88,10 +107,5 @@ async function handle(req: Request, ctx: Ctx) {
       throw new m.Refused("Unknown export.");
     }
     throw new m.Refused("Not found.", 404);
-  } catch (e) {
-    if (e instanceof m.Refused) return Response.json({ error: e.message }, { status: e.status });
-    console.error(e);
-    return Response.json({ error: "That did not work. Nothing was saved. Check the terminal for details." }, { status: 500 });
-  }
 }
 export { handle as GET, handle as POST, handle as PUT, handle as PATCH };

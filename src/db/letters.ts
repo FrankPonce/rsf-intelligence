@@ -1,8 +1,8 @@
 import { aiOn, ask, MODEL, type Msg } from "@/intel/ai"; import { compose, kitOf } from "@/intel/writer";
-import { ACTOR, audit, db } from "./client";
+import { ACTOR, audit, db, SAVES } from "./client";
 import { buildDraft, getDraft, need, Refused, tx } from "./mutations";
 import { getProspects, type Prospect } from "./queries";
-import { opt, type In } from "./records";
+import { opt, type In } from "./records"; import { getAbout } from "./about";
 import { claimsFor } from "@/domain/rules";
 import type { Format } from "@/domain/compose";
 import type { Pin } from "@/domain/pin"; import { freshPin } from "./pins";
@@ -21,6 +21,8 @@ async function write<T>(source: string, messages: Msg[], pick: (o: Record<string
   throw new Refused(`The AI kept adding things that are not in the records (${bad.slice(0, 4).join(", ")}), so nothing was saved. Try again or write it yourself.`, 422);
 }
 
+/** The site is open to whoever has the link, so a day of rewriting has a limit. */
+const budget = async () => { if (!SAVES) return; const { rows: [r] } = await (await db()).query<{ n: number }>("select count(*)::int n from audit where at>now()-interval '1 day' and summary like '%AI (%'"); if (r.n >= 40) throw new Refused("That is a lot of rewriting for one day. The AI writes again tomorrow, and you can still edit by hand.", 429); };
 const one = async (id: string) => { const p = (await getProspects()).find((x) => x.id === id); if (!p) throw new Refused("That record does not exist.", 404); if (p.action?.status === "suppressed") throw new Refused(`Staff said ${p.name} does not want a follow-up.`, 403); return p; };
 export type LetterRow = { org_id: string; to_name: string | null; to_role: string | null; to_email: string | null; subject: string; body: string; why: string; facts: { id: string; revision: number }[]; model: string | null; by_name: string; day: string; pin: Pin | null };
 export type Ready = { p: Prospect; letter: LetterRow | null; checks: string[]; old: boolean };
@@ -37,9 +39,10 @@ export async function kitFor(p: Prospect, to: To, pin: Pin | null): Promise<Kit>
   return kitOf(run.profile, c, to, { idea: pin, reasons: f?.reasons ?? [], target: to.friend && boss ? { name: boss.name, title: boss.title } : null, shared, topic: `${p.need ?? ""} ${p.action?.ask ?? ""}` });
 }
 export async function writeLetter(orgId: string) {
+  await budget();
   const p = await one(orgId), to = recipient(p); if (!to.friend && !to.email) { const who = (await getIntel())?.finds.find((x) => x.orgId === p.id)?.dossier?.person; if (who?.email) Object.assign(to, { name: who.name, role: who.title, email: who.email }); }
   const facts = letterFacts(p), ai = aiOn(), pin = await freshPin(p), kit = ai || to.friend ? await kitFor(p, to, pin) : NO_KIT; if (kit.insider) to.role = `${kit.seat}, RSF`;
-  const l = ai ? await compose(prompt(p, to, kit), to) : plain(p, to);
+  const rsf = await getAbout(), l = ai ? await compose(prompt(p, to, kit, undefined, rsf), to) : plain(p, to, rsf);
   await tx(async (t) => {
     await t.query(`insert into letter(org_id,to_name,to_role,to_email,subject,body,why,facts,model,by_name,pin) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) on conflict(org_id) do update set to_name=excluded.to_name,to_role=excluded.to_role,to_email=excluded.to_email,subject=excluded.subject,body=excluded.body,why=excluded.why,facts=excluded.facts,model=excluded.model,by_name=excluded.by_name,pin=excluded.pin,at=now()`,
       [p.id, to.name, to.role, to.email, l.subject, wrap(to, l.body), l.why, JSON.stringify(facts.map(({ id, revision }) => ({ id, revision }))), ai ? MODEL() : null, ACTOR, pin && JSON.stringify(pin)]);
@@ -57,7 +60,7 @@ export async function saveLetter(orgId: string, b: In) {
 /** Rewrites an outside draft in Studio. Only wording cleared for outside use is sent, and the result is a suggestion until a person takes it. */
 export async function rewriteDraft(orgId: string, format: Format, b: In) {
   if (!aiOn()) throw new Refused("Add an AI key first. The README says how.", 503);
-  const p = await one(orgId), d = await getDraft(orgId, format); if (!d) throw new Refused("Create the draft first.", 404);
+  await budget(); const p = await one(orgId), d = await getDraft(orgId, format); if (!d) throw new Refused("Create the draft first.", 404);
   if (d.audience !== "external") throw new Refused("Meeting briefs hold internal facts, so they never go to an AI service.", 403);
   const cleared = claimsFor("external", p.claims), ids = new Set(cleared.map((c) => c.id));
   if (d.sections.some((s) => s.claimIds.some((id) => !ids.has(id)))) throw new Refused("A fact in this draft is no longer cleared. Refresh the draft first.", 409);

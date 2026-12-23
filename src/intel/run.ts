@@ -31,7 +31,7 @@ import { doors, promising, readPage, type Link, type Page, type Topic as PageTop
 
 export const FITS = /youth|boys|girls|athlet|sport|football|soccer|basketball|baseball|little league|recreation|scholar|school|education|college|student|kids|child|teen|ymca|after.?school|mentor|workforce|career|pop warner|police activities/i;
 export type Known = { title: string; why: string; purpose: string; quote: string };
-export type Profile = { name: string; ein: string; facts: string[]; deep?: { text: string; quote: string; url: string }[]; programs: { name: string; what: string; quote: string }[]; partners: string[]; people: { name: string; title: string }[]; needs: Known[]; pages: string[]; ties?: Tie[] };
+export type Profile = { name: string; ein: string; facts: string[]; deep?: { text: string; quote: string; url: string }[]; programs: { name: string; what: string; quote: string }[]; partners: string[]; people: { name: string; title: string }[]; needs: Known[]; pages: string[]; ties?: Tie[]; own?: string[] };
 export type Route = Way;
 export type Dossier = { profile: string; why_now: string; framing: string; need: string; ask: { first: string; money: string; basis: string }; person: { name: string; title: string; why: string; email?: string; url: string } | null; actions: string[]; unsure: string[]; ideas: { title: string; what: string; builds_on: string; with: string[]; effort: string; costs: string[]; precedent: string; risk: string }[]; warnings: string[] };
 export type Cand = {
@@ -59,7 +59,7 @@ const ORDER = ["rule", "apply", "deadline", "amount", "contact", "sponsor", "awa
 const usd = (x: number) => "$" + x.toLocaleString("en-US");
 const RSF = { ein: "823969806", site: "https://reggiestephens.org/" };
 
-export async function research(o: { limits?: Partial<Limits>; resume?: Run; known?: OnFile; hold?: boolean; donorsOnly?: boolean; ideasOnly?: boolean; log?: (s: string) => void } = {}): Promise<Run> {
+export async function research(o: { limits?: Partial<Limits>; resume?: Run; known?: OnFile; hold?: boolean; donorsOnly?: boolean; ideasOnly?: boolean; own?: string[]; partners?: string[]; log?: (s: string) => void } = {}): Promise<Run> {
   const today = new Date().toISOString().slice(0, 10), t0 = Date.now(), before = o.resume?.stats.seconds ?? 0, L = { ...LIMITS, ...o.limits }, u0 = { ...usage };
   const run: Run = o.resume ?? { id: new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"), started: new Date().toISOString(), ended: null, stage: "start", profile: null, cands: [], objectives: [], steps: [], log: [], stats: { funders: 0, returns: 0, localGivers: 0, pages: 0, failed: 0, proposed: 0, refused: {}, citedAway: 0, seconds: 0, calls: 0, input: 0, output: 0, model: MODEL() }, stop: "", limits: L };
   const c0 = { calls: run.stats.calls, input: run.stats.input, output: run.stats.output };
@@ -94,6 +94,8 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
     const got: Fact[] = []; await each(parts, 4, async (s) => { for (const x of list((await study(P.BACKGROUND, s, 3000)).facts)) { const hit = lean.map((y) => proven({ ...x, kind: "focus" }, y.p, "b" + sha(x.quote).slice(0, 7))).find((v) => "fact" in v); if (hit && "fact" in hit && !got.some((g) => g.quote === hit.fact.quote)) got.push(hit.fact); } });
     p0.deep = got.map((g) => ({ text: g.text, quote: g.quote, url: g.url })); say(`${pages.length} RSF pages read for background: ${got.length} facts`); save();
   }
+  // What RSF wrote about itself in the app. It is their word, so it stands beside what the site says.
+  if (o.own) run.profile!.own = o.own; for (const n of o.partners ?? []) if (!run.profile!.partners.some((x) => entityKey(x) === entityKey(n))) run.profile!.partners.push(n);
   const me = run.profile!, about = aboutLines(me).map((x) => x.text).join("\n");
 
   // 2. Follow the money: who already pays for youth work on this coast.

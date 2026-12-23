@@ -1,14 +1,6 @@
 import type { Prospect } from "@/db/queries";
+import { OURS, sentenceFor, type About } from "./rsf";
 
-/** What RSF says about itself in public. Letters may use these and nothing else about RSF. */
-export const ABOUT = { url: "https://reggiestephens.org/", checked: "2026-12-22", facts: [
-  "Reggie Stephens is a former NFL player who came home to Santa Cruz and founded the Reggie Stephens Foundation in 2018.",
-  "The foundation works with young people through sports, arts, education and culture.",
-  "Sunday Sessions are free and open to local youth.",
-  "The third annual Girls Flag Football All-Star Game is January 24, 2027 at Harbor High School, with 46 athletes from Santa Cruz and Monterey counties.",
-  "The foundation has a partnership with Morgan State University.",
-  "The foundation runs scholarship programs, separate from the Morgan State partnership.",
-] };
 export type To = { name: string | null; role: string | null; email: string | null; friend: boolean };
 export type Letter = { subject: string; body: string; why: string };
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
@@ -28,9 +20,9 @@ export const checksFor = (p: Prospect) => [...(p.action?.caution ? [p.action.cau
 const hello = (to: To) => (to.name ? `Hi ${to.name.split(" ")[0]},` : "Hello,"), BYE = "Thank you,\nReggie Stephens\nReggie Stephens Foundation";
 export const wrap = (to: To, body: string) => `${hello(to)}\n\n${body.trim()}\n\n${BYE}`;
 /** Works without any AI: a short, plain letter made only of recorded words. */
-export function plain(p: Prospect, to: To): Letter {
+export function plain(p: Prospect, to: To, rsf: About = OURS): Letter {
   const ask = (p.action?.ask ?? "").replace(/\.$/, ""), low = ask ? ask[0].toLowerCase() + ask.slice(1) : "a short conversation";
-  return { subject: `Reggie Stephens Foundation and ${p.name}`, why: "", body: `I'm Reggie Stephens. I came home to Santa Cruz and founded the Reggie Stephens Foundation in 2018 to work with young people through sports, arts, education and culture.\n\n${to.friend ? `I'm hoping to connect with ${p.name}, and I thought of you. What I'd like to ask them for: ${low}.` : `I'd like to ask for ${low}.`}\n\nIs there a good time to talk?` };
+  return { subject: `Reggie Stephens Foundation and ${p.name}`, why: "", body: `${rsf.intro} ${rsf.work}\n\n${to.friend ? `I'm hoping to connect with ${p.name}, and I thought of you. What I'd like to ask them for: ${low}.` : `I'd like to ask for ${low}.`}\n\nIs there a good time to talk?` };
 }
 
 export type Gift = { to: string; purpose: string; year: string };
@@ -45,32 +37,23 @@ const said = (t: string) => [...t.matchAll(DATE)].map((m) => `${m[1]} ${+m[2]}`)
 /** Dates that are still ahead, from the settled rules and the calendar. */
 export const ahead = (p: { gates: { day?: string | null; edge?: string | null; whole?: boolean | null }[]; dates: { day: string; label: string }[] }, today: string) => [...new Map([...p.gates.filter((g) => g.day).map((g) => [g.day!, `${g.whole ? `in ${long(g.day!).replace(/ \d+,/, "")}` : long(g.day!)}: ${g.edge === "news" ? "they say more about the next round" : g.edge === "opens" ? "applications open" : "deadline"}`] as const), ...p.dates.map((d) => [d.day, `${long(d.day)}: ${d.label}`] as const)].filter(([d]) => d >= today)).entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(0, 3).map(([, t]) => t);
 
-/** What the foundation does, in sentences that are already true and already written. The first one that fits the idea is used, and one with a date retires after it. */
-const PROGRAMS: { fits: RegExp; until?: string; say: string }[] = [
-  { fits: /flag football|girls|women/i, until: "2027-01-24", say: "On January 24, 46 athletes from Santa Cruz and Monterey counties play in our third annual Girls Flag Football All-Star Game at Harbor High School." },
-  { fits: /college|hbcu|scholar/i, say: "We take local students to tour historically Black colleges, in partnership with Morgan State University." },
-  { fits: /./, say: "Our Sunday Sessions give youth, high school and college athletes free speed, agility and leadership training." },
-];
-/** The one sentence about RSF that suits a topic and is still true today. */
-export const aboutFor = (topic: string, today: string) => PROGRAMS.find((x) => x.fits.test(topic) && !(x.until && x.until < today))!.say;
 /** Says what a gift was for in the funder's words, with the small word it needs. */
 export const purposeOf = (p: string) => { const t = p.trim().replace(/^for /i, "").replace(/[.\s]+$/, ""); return !t ? "" : /^(support|provide|help|fund|promote|expand|build|create|improve|offer|assist|purchase|cover|give)\b(?! (for|of|services|groups))/i.test(t) ? `to ${t[0].toLowerCase()}${t.slice(1)}` : `for ${/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t}`; };
 /** The next step was chosen by a person. An idea about some other kind of work stays out of its email and its proposal. */
 export const sameWork = (ask: string) => { const kind = (t: string) => ["flag football", "trade|construction|career", "college|hbcu|scholar", "operat", "sunday|training|athlet|fitness", "invit|grant"].filter((k) => new RegExp(k, "i").test(t)), goal = kind(ask); return (t: string) => !goal.length || kind(t).some((k) => goal.includes(k)); };
-const WHO = "I'm Reggie Stephens. I played in the NFL, came home to Santa Cruz and started the Reggie Stephens Foundation.";
 export type Shape = "partner" | "cold" | "friend";
 /** One piece of the email. Code writes the fixed ones. The AI words the others, and each may use its own facts and nothing else. */
 export type Part = { fixed: string } | { key: "hook" | "idea" | "ask"; job: string; from: string[] };
-export type Brief = { org: string; to: Pick<To, "name" | "role" | "friend">; shape: Shape; kit: Kit; ask: string; step: string; need: string; open: string[]; next: string[]; notes: string[]; today: string };
+export type Brief = { org: string; to: Pick<To, "name" | "role" | "friend">; shape: Shape; kit: Kit; ask: string; step: string; need: string; open: string[]; next: string[]; notes: string[]; today: string; rsf?: About };
 export type Asked = { shape: Shape; name: string; org: string; days: Set<string>; paragraphs: Part[][]; system: string; user: string; subject: string[] };
-export function prompt(p: Prospect, to: To, kit: Kit = NO_KIT, today = new Date().toLocaleDateString("en-CA")): Asked {
+export function prompt(p: Prospect, to: To, kit: Kit = NO_KIT, today = new Date().toLocaleDateString("en-CA"), rsf: About = OURS): Asked {
   const partner = p.edges.some((e) => e.from_node === "RSF" && e.to_node === p.name && ["documented", "confirmed"].includes(e.state));
-  return brief({ org: p.name, to, shape: to.friend ? "friend" : partner ? "partner" : "cold", kit, ask: p.action?.ask || "a short conversation", step: p.action?.text ?? "none", need: p.need ?? "", open: p.gates.filter((g) => g.state !== "pass").map((g) => g.rule), next: ahead(p, today), notes: letterFacts(p).map((f) => f.text), today });
+  return brief({ org: p.name, to, shape: to.friend ? "friend" : partner ? "partner" : "cold", kit, ask: p.action?.ask || "a short conversation", step: p.action?.text ?? "none", need: p.need ?? "", open: p.gates.filter((g) => g.state !== "pass").map((g) => g.rule), next: ahead(p, today), notes: letterFacts(p).map((f) => f.text), today, rsf });
 }
 /** Lays the email out before any AI sees it: which facts go in, in what order, and which sentences are already written. */
-export function brief({ org: named, to, shape, kit, ask, need, next, notes, today }: Brief): Asked {
+export function brief({ org: named, to, shape, kit, ask, need, next, notes, today, rsf = OURS }: Brief): Asked {
   const org = named.replace(/,? Inc\.?$/i, ""), long6 = (t: string) => new Set(t.toLowerCase().match(/[a-z]{6,}/g) ?? []), wants = long6(ask), told = long6(`${kit.idea?.title} ${kit.idea?.what}`), same = !!kit.idea && wants.size > 2 && [...wants].filter((w) => told.has(w)).length / wants.size > 0.7;
-  const topic = `${kit.idea?.title ?? ""} ${kit.idea ? "" : `${need} ${ask}`}`, about = aboutFor(topic, today), first = (n: string) => n.split(" ")[0], gifts = kit.gifts.slice(0, 2);
+  const topic = `${kit.idea?.title ?? ""} ${kit.idea ? "" : `${need} ${ask}`}`, WHO = rsf.intro, about = sentenceFor(rsf, topic, today), first = (n: string) => n.split(" ")[0], gifts = kit.gifts.slice(0, 2);
   const hook: Part[] = shape !== "cold" && kit.reader.length ? [{ key: "hook", job: `One sentence, at most 30 words, that opens with what ${to.friend ? "you and the reader did together" : `RSF and ${org} have already done together. ${org} is the one that funds, RSF is the one that took part`}. Use the strongest one or two facts. Say "you" and "we". Do not say how anyone felt or what came of it.`, from: kit.reader.slice(0, 3).map((t) => dated(t, today)) }]
     : gifts.length ? [{ key: "hook", job: `One sentence, at most 30 words, that starts with "You" and says plainly that the reader's foundation or company paid for this. Name who got it and what for, in natural words. Do not say that you saw or noticed it, or that it is why you are writing. Pick the one closest to: ${need || kit.idea?.title || ask}.`, from: gifts.map((g) => `${org} funded: ${g.to}. For: ${g.purpose || "not stated"}. Year: ${g.year || "not stated"}.`) }]
     : next.length ? [{ key: "hook", job: "One sentence, at most 25 words, saying this date is why you are writing now.", from: [`${org}: ${next[0]}`] }] : [];

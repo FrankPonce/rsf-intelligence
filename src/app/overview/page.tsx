@@ -1,5 +1,6 @@
+import { LOOK } from "@/db/client";
 import Link from "next/link";
-import { Mail, Play } from "lucide-react";
+import { Mail, Play, Search } from "lucide-react";
 import { ActionForm, Answer } from "@/components/answer";
 import { Head, Lane } from "@/components/ui";
 import { getIdeas } from "@/db/ideas";
@@ -12,10 +13,10 @@ import { photoFor } from "@/domain/slides";
 
 /** Today: the same five, in the same order and with the same first move, as the slides and the emails. */
 export default async function Today() {
-  const hosted = !!process.env.RSF_HOSTED, ps = await getProspects(), five = await getReady(), qs = sortQuestions(await getQuestions(), ps), today = new Date().toLocaleDateString("en-CA"), soon = (await getDates()).filter((d) => d.day >= today && (d.org_id || !hosted)), used: string[] = [];
+  const hosted = LOOK, ps = await getProspects(), five = await getReady(), qs = sortQuestions(await getQuestions(), ps), today = new Date().toLocaleDateString("en-CA"), soon = (await getDates()).filter((d) => d.day >= today && (d.org_id || !hosted)), used: string[] = [];
   const idea = (await getIdeas())?.list[0], finds = ((await getIntel())?.finds ?? []).filter((f) => !f.orgId && f.state === "new" && f.lane === "eligible").length, [first, ...rest] = five, shots = five.map((x) => photoFor({ name: x.p.name, need: x.p.need ?? "", place: x.p.place ?? "" }, used).file);
   return <>
-    <Head title="Today" sub="Who to talk to next, and what to do about each"><Link className="btn" href="/present"><Play size={16} aria-hidden />Present</Link></Head>
+    <Head title="Today" sub="Who to talk to next, and what to do about each">{!hosted && <Link className="btn" href="/find"><Search size={16} aria-hidden />Find new opportunities</Link>}<Link className="btn" href="/present"><Play size={16} aria-hidden />Present</Link></Head>
     <div className="board today">
       {first ? <section className="hero lead"><p className="verb">{first.p.move.verb}</p><h2>{first.p.name}</h2><p>{first.p.move.text}</p>
         <dl className="facts"><div><dt>Would support</dt><dd>{first.p.need ?? "Not set yet"}</dd></div><div><dt>{sizeLabel(first.p.size.basis)}</dt><dd>{first.p.size.text}</dd></div><div><dt>Status</dt><dd>{first.p.stand.text}</dd></div></dl>

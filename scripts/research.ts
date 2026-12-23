@@ -10,9 +10,9 @@ process.env.RSF_DB_DIR = "memory://"; process.env.RSF_NO_RUNS = "1"; // Reads it
 const a = process.argv.slice(2), at = a.indexOf("resume"), log = (s: string) => console.log(s);
 (async () => {
   const { LIMITS, research } = await import("../src/intel/run"), limits = Object.fromEntries(a.filter((x) => /^\w+=\d+$/.test(x)).map((x) => x.split("=")).filter(([k]) => k in LIMITS).map(([k, v]) => [k, Number(v)]));
-  let r = at >= 0 ? JSON.parse(fs.readFileSync(a[at + 1], "utf8")) : undefined; const { onFile } = await import("../src/db/onfile");
+  let r = at >= 0 ? JSON.parse(fs.readFileSync(a[at + 1], "utf8")) : undefined; const { onFile } = await import("../src/db/onfile"), { getAbout } = await import("../src/db/about"), { linesOf } = await import("../src/domain/rsf"), rsf = a.includes("blind") ? undefined : await getAbout().catch(() => undefined), said = rsf && { own: linesOf(rsf, new Date().toISOString().slice(0, 10)), partners: rsf.partners };
   const from = a.find((x) => x.startsWith("from="))?.slice(5); if (r && from) { if (!["pages", "links", "settle", "audit", "nearby", "strategy", "notes", "signals", "donors", "dossiers", "course"].includes(from)) throw new Error("Start from pages, links, settle, audit, nearby, strategy, notes, signals, donors, dossiers or course."); if (from === "links") delete r.profile.ties; if (from !== "course") r.id = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"); r.stage = from === "links" ? "settle" : from; }
-  if (r?.stage !== "done") r = await research({ limits, resume: r, log, donorsOnly: from === "donors", ideasOnly: a.includes("only"), hold: !a.includes("blind") && !r?.cands.some((c: { org?: string }) => c.org), known: r?.cands.some((c: { org?: string }) => c.org) ? await onFile() : undefined });
-  if (!a.includes("blind") && !r.cands.some((c: { org?: string }) => c.org)) { r = await research({ resume: r, known: await onFile(), log }); }
+  if (r?.stage !== "done") r = await research({ ...said, limits, resume: r, log, donorsOnly: from === "donors", ideasOnly: a.includes("only"), hold: !a.includes("blind") && !r?.cands.some((c: { org?: string }) => c.org), known: r?.cands.some((c: { org?: string }) => c.org) ? await onFile() : undefined });
+  if (!a.includes("blind") && !r.cands.some((c: { org?: string }) => c.org)) { r = await research({ ...said, resume: r, known: await onFile(), log }); }
   console.log(`Saved ${r.id}. ${r.stats.pages} pages, ${r.stats.calls} AI calls, ${r.stats.seconds}s`); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

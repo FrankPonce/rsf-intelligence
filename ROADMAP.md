@@ -35,7 +35,9 @@ Status: ✅ built and tested, 🔨 in progress, ⬜ not started, 🔒 waiting on
 
 ## 4. Repeat use and release
 - ✅ Snapshots and quarter-over-quarter comparison
-- ✅ Read-only hosted copy that opens with one shared link
+- ✅ Live site that opens with one shared link, saves, and can undo
+- ✅ About RSF page that every email, proposal and search reads from
+- ✅ One button that runs the research engine again, once a month
 - 🔒 Separate sign-ins and roles, with editing online: RSF has to choose an owner
 - ✅ Public demo with invented funders, donors and contacts. RSF still has to sign off on its logo and photos there
 - ✅ Automatic rounds and deadline checks while the app is running

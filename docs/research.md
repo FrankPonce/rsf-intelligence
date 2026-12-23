@@ -53,4 +53,4 @@ These rounds do not read LinkedIn, paid grant directories, or PDFs they meet onl
 - Pages behind deadlines and the shortlist: every 7 days (you can pick 1 to 90)
 - A full round: every 90 days (you can pick 7 to 366), up to 80 requests or 30 minutes, free sources only
 
-It runs only while the app is open, and catches up once if a date passed. The hosted copy never refreshes by itself.
+It runs only while the app is open, and catches up once if a date passed. The live site never refreshes by itself: someone presses "Find new opportunities".

@@ -12,6 +12,8 @@ export function proxy(req: NextRequest) {
   if (!process.env.RSF_HOSTED || process.env.RSF_PUBLIC) return at === "/login" ? NextResponse.redirect(new URL("/", req.url)) : go(at);
   if (code && same(req.cookies.get("rsf")?.value ?? "", sign(code))) { const r = go(at); r.headers.set("x-robots-tag", "noindex, nofollow"); return r; }
   if (at === "/login") return NextResponse.next();
+  // The search machine has no cookie. It carries its own one-time pass, which the route checks.
+  if (at === "/api/research/step" && req.method === "POST" && req.headers.get("x-rsf-search")) return NextResponse.next();
   if (at.startsWith("/api/") || req.method !== "GET") return Response.json({ error: "Enter the passcode first." }, { status: 401 });
   return NextResponse.redirect(new URL("/login", req.url));
 }

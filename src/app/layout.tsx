@@ -4,7 +4,7 @@ import "@fontsource/barlow-condensed/800-italic.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import type { Metadata } from "next";
-import { DATASET, PUBLIC } from "@/db/client";
+import { DATASET, LOOK, PUBLIC } from "@/db/client";
 import { getCounts } from "@/db/queries";
 import { cookies } from "next/headers";
 import { HOSTED } from "./guard";
@@ -20,8 +20,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
   if (HOSTED && !PUBLIC && !same((await cookies()).get("rsf")?.value ?? "", sign(process.env.RSF_PASSCODE ?? crypto.randomUUID()))) return <html lang="en"><body suppressHydrationWarning>{children}</body></html>;
   const counts = await getCounts(); startClock();
   return (
-    <html lang="en">{/* Browser extensions add classes to body before React loads; that is not an app error. */}<body className={HOSTED ? "viewing" : undefined} suppressHydrationWarning>
-      <div className="shell"><Sidebar counts={counts} demo={DATASET === "demo"} hosted={HOSTED} /><main className="main">{children}</main></div>
+    <html lang="en">{/* Browser extensions add classes to body before React loads; that is not an app error. */}<body className={LOOK ? "viewing" : undefined} suppressHydrationWarning>
+      <div className="shell"><Sidebar counts={counts} demo={DATASET === "demo"} hosted={HOSTED} look={LOOK} /><main className="main">{children}</main></div>
     </body></html>
   );
 }

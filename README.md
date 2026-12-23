@@ -44,7 +44,7 @@ qualifies, looks for someone RSF already knows there, and opens on a finished em
 | **Problem** | A small foundation has no time to read hundreds of funder websites, and a spreadsheet does not say who to call on Monday. |
 | **Approach** | A chain of steps where AI does the reading and code does the checking. A fact from a web page needs a quote that is really on that page. |
 | **The twist** | It starts from who RSF already knows, and answers the eligibility rules it can, so few are left for a person to ask about. |
-| **Live** | [rsf-intelligence-demo.vercel.app](https://rsf-intelligence-demo.vercel.app), read only and full of invented funders, donors and people |
+| **Live** | [rsf-intelligence-demo.vercel.app](https://rsf-intelligence-demo.vercel.app), read only and full of invented funders, donors and people. RSF has its own copy that saves |
 | **Status** | In use for the RSF externship. Nothing is ever sent for you: emails open in your own mail app. |
 | **Built by** | [Frank Ponce](https://github.com/FrankPonce) · [frankponce.dev](https://frankponce.dev) |
 | **Stack** | Next.js 16 · React 19 · TypeScript · PGlite (Postgres in the app) · MapLibre · DeepSeek V4.1 Flash · Vitest · Vercel |
@@ -92,6 +92,9 @@ From the research run of 23 December 2026:
 
 | Where | What you get |
 |---|---|
+| 🧡&nbsp;**About&nbsp;RSF** | RSF's story, programs, dates and partners in its own words. Every email, proposal and search reads from here |
+| 🔭&nbsp;**Find&nbsp;new** | One button that runs the whole research engine again, once a month, and shows how far it is |
+| ↩️&nbsp;**Recent&nbsp;changes** | Who saved what on the live site, with undo |
 | 📨&nbsp;**Ready&nbsp;to&nbsp;go** | A finished email, the reason and a meeting brief for each shortlisted funder |
 | 🏠&nbsp;**Today,&nbsp;Calendar** | The next conversation, the best idea right now, open questions and grant windows |
 | 💡&nbsp;**Ideas** | What RSF could do for each funder, scored from 0 to 100, with the person to contact, the first step and a first message |
@@ -200,11 +203,11 @@ npm run demo     # fictional data on http://localhost:4311
 | `npm run dev` | For changing the code. Slower, because pages are built as you open them |
 | `npm test` | The tests |
 | `npm run research` | A full research run. Needs an AI key and 20 to 45 minutes, longer the first time |
-| `npm run hosted:save` | Saves the database for the hosted copy |
+| `npm run hosted:save` | Takes in what was saved on the live site, then saves the database for the next version of it |
 | `npm run hosted:demo` | Builds the open demo from invented records only |
 
 Your data is used if `data/private` exists; otherwise the app falls back to the demo. The map background needs internet. Run one
-copy of each dataset at a time. AI keys, publishing the hosted copy and importing the workbook: [docs/operations.md](docs/operations.md).
+copy of each dataset at a time. AI keys, the live site and importing the workbook: [docs/operations.md](docs/operations.md).
 
 ---
 
@@ -228,7 +231,7 @@ copy of each dataset at a time. AI keys, publishing the hosted copy and importin
 ## 🔐 Data and privacy
 
 - The private workbook, database and exports stay out of git. The demo is fictional and runs without keys.
-- RSF's own copy is a separate site that opens with a link RSF shares. The open demo never receives its file.
+- RSF's own copy is a separate site that opens with a link RSF shares. What people change there is kept in private storage. The open demo never receives any of it.
 - About people, it keeps only what they or their employer made public about sport, community or work. Family, faith, health,
   politics and home life are thrown out by code.
 - Staff notes, contact lists and anything marked confidential are never sent to the AI service. What is sent:
@@ -240,7 +243,8 @@ copy of each dataset at a time. AI keys, publishing the hosted copy and importin
 
 ## 🚧 Known limits
 
-- Research is started by hand. It does not repeat by itself or flag what changed since the last run yet.
+- Research starts when someone presses the button. It does not repeat by itself or flag what changed since the last run yet.
+- Anyone with RSF's link can change things there. Names are typed, not checked, but every save is listed and most can be undone.
 - It can read an old page as current. When two pages name different people in charge, the file says so, but check names and dates before calling.
 - There is no free way to search the whole web, so large companies are the weakest part of what it finds.
 - Recommendation decks list the next step, the ask and what to confirm, but not yet the reason for each funder.

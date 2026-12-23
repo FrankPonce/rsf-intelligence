@@ -79,7 +79,7 @@ From the research of 22 and 23 December 2026:
 | **15,435** | tax returns read, to see who already pays for work like RSF's |
 | **616** | of them give in Santa Cruz or Monterey County |
 | **74** | funders investigated one by one |
-| **674** | AI claims thrown out by code because the page did not back them up |
+| **816** | AI claims thrown out by code because the page did not back them up |
 | **142 of 167** | open eligibility rules settled or given a next step. 25 still need a person to ask |
 | **13** | funders with a way in: 9 that know RSF, 4 one step away |
 | **125 → 59** | ideas suggested, and ideas that held up |

@@ -60,7 +60,7 @@ A fact has a kind, a plain sentence, an exact quote, a page address and the day 
 - a contact's title is not near the name on the page
 - an email address is not on the page, or is not a real address
 
-In the latest run the AI proposed 4,641 facts and 674 were refused. The most common reasons: a number not in the quote (255), no named person with a title (112), an amount not in the quote (64). Another 255 sentences or ratings were dropped later for having no citation.
+In the latest run the AI proposed 5,402 facts and 816 were refused. The most common reasons: a number not in the quote (318), no named person with a title (135), an amount not in the quote (92). Another 255 sentences or ratings were dropped later for having no citation.
 
 **Code now does the parsing.** The AI used to get one long block of text and had to find facts and retype the quotes. That caused most refusals. Now code cuts the page into numbered pieces, drops menus, keeps headings and table cells, and marks every amount and date. The AI only points: "piece 4, amounts M1 to M2". Code puts the real words and values back in, so a quote cannot be made up. Both ways were tried on the same 80 pages with the same small model:
 

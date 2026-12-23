@@ -2,7 +2,7 @@
 import Link from "next/link"; import dynamic from "next/dynamic"; import { useRouter } from "next/navigation"; import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"; import { Mic, Square } from "lucide-react"; import { myName, rememberName } from "./form"; import type { Look, Pin } from "./present-map";
 const Stage = dynamic(() => import("./present-map"), { ssr: false });
 type Shot = { file: string; caption?: string; aim: string };
-export type Slide = { kind: "cover"; title: string; sub: string } | { kind: "order"; title: string; rows: { n: number; name: string; need: string }[] } | { kind: "close"; title: string; rows: string[] }
+export type Slide = { kind: "cover"; title: string; sub: string } | { kind: "order"; title: string; rows: { n: number; name: string; need: string }[] } | { kind: "start"; title: string; rows: { who: string; what: string }[] } | { kind: "close"; title: string; rows: string[] }
   | { kind: "org"; n: number; title: string; need: string; place: string; photo: Shot; verb: string; ask: string; because: string; size: string; sized: string; next: { label: string; day: string } | null; why: string; open: string[] };
 /** How many presses a slide takes before the next one. */
 const steps = (s: Slide) => (s.kind === "cover" ? 1 : s.kind === "org" ? (s.why || s.open.length ? 3 : 2) : s.rows.length);
@@ -71,6 +71,7 @@ function Face({ s, step, live }: { s: Slide; step: number; live?: boolean }) {
   const photo = (p: Shot) => <div className={`cut ${s.kind === "org" && step > 1 ? "aside" : ""}`}><img src={`/photos/${p.file}.jpg`} alt={p.caption ?? ""} style={{ objectPosition: p.aim }} />{p.caption && <p>{p.caption}</p>}</div>;
   if (s.kind === "cover") return <section className="f-cover">{photo({ file: "hero", aim: "50% 30%" })}<Copy step={step}><h1><Words t={s.title} /></h1><p>{s.sub}</p></Copy></section>;
   if (s.kind === "order") return <section className="f-order"><Copy step={step}><h1><Words t={s.title} /></h1><ol>{s.rows.map((r, n) => <li key={r.name} className={`${on(n + 1)} ${step === n + 1 ? "now" : ""}`} aria-hidden={step < n + 1}><b>{r.n}</b><span><strong>{r.name}</strong>{r.need && <em>{r.need}</em>}</span></li>)}</ol></Copy></section>;
+  if (s.kind === "start") return <section className="f-order f-start"><Copy step={step}><h1><Words t={s.title} /></h1><ol>{s.rows.map((r, n) => <li key={r.who + r.what} className={`${on(n + 1)} ${step === n + 1 ? "now" : ""}`} aria-hidden={step < n + 1}><b>{n + 1}</b><span><strong>{r.who}</strong><em>{r.what}</em></span></li>)}</ol></Copy></section>;
   if (s.kind === "close") return <section className="f-close">{photo({ file: "reggie", aim: "32% 50%" })}<Copy step={step}><h1><Words t={s.title} /></h1><ul>{s.rows.map((r, n) => <li key={r} className={on(n + 1)} aria-hidden={step < n + 1}>{r}</li>)}</ul></Copy></section>;
   return <section className="f-org">{photo(s.photo)}<Copy step={step}><h1 className={s.title.length > 24 ? "long" : ""}><b>{s.n}</b><span><Words t={s.title} /></span></h1><p className="need">{[s.need, s.place].filter(Boolean).join(", ")}</p>
     <div className={`fold2 ${on(1)}`}><div><p className="lbl">First move: {s.verb[0].toLowerCase() + s.verb.slice(1)}</p><p className="ask">{s.ask}</p>{s.because && <p className="because">{s.because}</p>}</div></div>

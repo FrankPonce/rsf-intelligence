@@ -1,5 +1,6 @@
 import { claimsFor, type Audience } from "./rules";
 import type { Prospect } from "@/db/queries";
+import { sizeLabel } from "./door";
 
 export type Section = { key: string; heading: string; body: string; base: string; locked: boolean; claimIds: string[]; proposed?: string };
 export type Format = "email" | "one-pager" | "brief" | "deck";
@@ -38,7 +39,7 @@ export function compose(p: Prospect, format: Format, actor: string, offer?: { wh
       { key: "goal", heading: "Goal of the conversation", body: [a?.text, a?.ask].filter(Boolean).join("\n"), missing: a ? undefined : "No next step recorded." },
       { key: "who", heading: "Who to talk to", body: p.people.map((x) => `${x.name}, ${x.title}. ${x.why}${x.channel ? ` (${x.channel})` : ""}`).join("\n"), missing: p.people.length ? undefined : "No named contact has been verified." },
       { key: "route", heading: "Route in", body: p.edges.map((e) => `${e.from_node} ${e.verb} ${e.to_node} (${EDGE_LABEL[e.state] ?? e.state})`).join("\n") || "No existing link. This would be direct outreach." },
-      { key: "size", heading: "What to ask for", body: `${p.size.text}. ${p.size.basis}.` },
+      { key: "size", heading: "What a gift could be", body: `${sizeLabel(p.size.basis)}: ${p.size.text}. ${p.size.basis}.` },
       { key: "know", heading: "What we know", body: list(get("funds", "precedent", "opening", "sponsor").map((c) => c.text)), claimIds: get("funds", "precedent", "opening", "sponsor").map((c) => c.id) },
       ...(hist.length ? [{ key: "history", heading: "Past offers, not current prices", body: list(hist.map((o) => `${o.year} ${o.label}: $${o.price}. ${o.includes}.`)) }] : []),
       { key: "open", heading: "Settle before the call", body: list([...open.map((q) => q.text), ...(a?.caution ? [a.caution] : [])]) || "Nothing outstanding." });

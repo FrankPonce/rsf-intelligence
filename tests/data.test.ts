@@ -119,7 +119,9 @@ it("writes PDFs with the same words, and refuses one for a spreadsheet", async (
   await m.buildDraft("lantern-community-fund", "brief");
   const text = async (f: string) => (await extractText(new Uint8Array(await fs.readFile(path.join(dir, "exports", f))), { mergePages: true })).text;
   const a = await x.exportDraft("lantern-community-fund", "brief", false, true), w = await x.exportDraft("lantern-community-fund", "brief", false); expect(a.file).toMatch(/\.pdf$/); expect(w.file).toMatch(/\.docx$/); expect(await text(a.file)).toContain("Goal of the conversation");
-  expect((await text((await x.exportCycle("recommendations", true)).file)).toUpperCase()).toContain("START WITH THESE THREE"); await expect(x.exportCycle("lead-sheet", true)).rejects.toThrow(/stay in Excel/);
+  const slides = (await text((await x.exportCycle("recommendations", true)).file)).toUpperCase().replace(/\s+/g, " "), first = (await (await import("@/db/queries")).getProspects()).find((p) => p.rank === 1)!;
+  // The PDF slides say the same first step as Today and the emails, and carry the three ideas.
+  expect(slides).toContain("FIRST, SECOND, THIRD"); expect(slides).toContain("START WITH THESE"); expect(slides).toContain(first.move.text.toUpperCase().slice(0, 24)); await expect(x.exportCycle("lead-sheet", true)).rejects.toThrow(/stay in Excel/);
 });
 
 it("backs up, notices damage, and restores with a way back", async () => {

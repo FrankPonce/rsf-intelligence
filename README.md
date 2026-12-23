@@ -55,11 +55,11 @@ from a problem instead of a funder, and compare every way to solve it.
 |---|---|
 | ![Explore: funders on a terrain map of Monterey Bay, with one funder's file open](docs/images/explore.jpg) | ![Ideas: three recommendations from three different places, each with what to do first](docs/images/ideas.jpg) |
 | **Money and help beyond grants** | **People who already give nearby** |
-| ![Resources and support: ways to cover running costs side by side, then one offer in the giver's own words, with who can use it and how](docs/images/resources.jpg) | ![Individual donors on the map, with what each one gave and to whom](docs/images/donors.jpg) |
+| ![Resources and support: ways to cover running costs side by side, then one offer in the giver's own words, with who can use it and how](docs/images/resources.jpg) | ![Individual donors on the map, with one donor's file and next step open](docs/images/donors.jpg) |
 | **Reasons to call this year** | **Slides that move over the map** |
 | ![Reasons to call: anniversaries, what people care about, and what is new](docs/images/reasons.jpg) | ![Presentation: the first three funders, with a route between them on the map](docs/images/deck.jpg) |
 | **The next conversation** | **Emails already written** |
-| ![Today: the next step, dates and open questions](docs/images/overview.jpg) | ![Studio: five finished emails, each with what to know before sending](docs/images/studio.jpg) |
+| ![Today: the next step, dates and open questions](docs/images/overview.jpg) | ![Studio: a finished email to the first funder, with what to know before sending](docs/images/studio.jpg) |
 | **People, not just organizations** | **Who can introduce us** |
 | ![Contacts: named people and how to reach them](docs/images/contacts.jpg) | ![Network: the chain of people between RSF and a funder](docs/images/network.jpg) |
 | **Every rating side by side** | **What local fundraisers really keep** |
@@ -83,14 +83,15 @@ From the research of 22 and 23 December 2026:
 | **142 of 167** | open eligibility rules settled or given a next step. 25 still need a person to ask |
 | **13** | funders with a way in: 9 that know RSF, 4 one step away |
 | **125 → 59** | ideas suggested, and ideas that held up |
-| **788 → 60** | offers of money and help read in the giver's own words, and offers put forward. Another 160 small ones that checked out sit in a fold |
+| **788 → 61** | offers of money and help read in the giver's own words, and offers put forward. Another 160 small ones that checked out sit in a fold |
 | **35** | ways to solve seven kinds of need, each searched on its own and compared by cost, hours and how long it lasts |
 | **21** | golf sponsor packages priced, to compare with RSF's own |
 | **11 of 33** | openings on a new, harder blind list that the app put forward the first time, up from 9. After one round of fixes, 19 are on the page. On the first, easier list it shows 13 of 16 |
-| **220 → 84 → 12** | local news stories read, developments the papers really describe, and openings kept |
-| **225 → 11** | public facts noted about funders, and the ones that are a real reason to call now |
+| **220 → 87 → 12** | local news stories read, developments the papers really describe, and openings kept |
+| **304 → 24** | public facts noted about funders, and the ones put forward as a reason to call |
 | **51** | individual donors kept, out of about 520 households looked at |
-| **312** | automated tests |
+| **15** | ideas from earlier searches that the latest one missed. The app opened their pages again, and they still hold |
+| **335** | automated tests |
 
 <sub>An earlier run, compared with the hand-made workbook: [docs/benchmark.md](docs/benchmark.md). Nobody at a funder has confirmed these results.</sub>
 
@@ -108,7 +109,7 @@ From the research of 22 and 23 December 2026:
 | 📰&nbsp;**Local&nbsp;openings** | Stories in the local papers where somebody asks for something, or where anyone can join |
 | 🎉&nbsp;**Reasons&nbsp;to&nbsp;call** | Anniversaries, what a named person says they enjoy, what is new, and what they already pay for. Each links to its source |
 | ⛳&nbsp;**Fundraising&nbsp;events** | What golf days, galas and runs nearby really kept over the years, who sponsors them, and what a sponsor package costs |
-| 🎤&nbsp;**Studio,&nbsp;Present** | A finished email for each shortlisted funder, one-page proposals, pitch decks and briefs, plus [animated slides](https://rsf-intelligence-demo.vercel.app/present) you can present and record |
+| 🎤&nbsp;**Studio,&nbsp;Present** | A finished email for each shortlisted funder, one-page proposals, pitch decks and briefs, plus [animated slides](https://rsf-intelligence-demo.vercel.app/present) you can present and record: the five to approach, then the three ideas to start with |
 | ⭐&nbsp;**Shortlist,&nbsp;Calendar** | A ranking people control, grant windows and follow-ups. Both open from Today |
 | 💛&nbsp;**Individual&nbsp;donors** | People and family foundations that already give nearby: what they gave, to whom, how to reach them, and a score that shows its reasons |
 | 🧡&nbsp;**RSF&nbsp;profile&nbsp;and&nbsp;needs** | RSF's story, programs, dates, partners, what it needs most and any problem it wants solved. Every email, proposal and search reads from here |
@@ -153,9 +154,9 @@ DeepSeek V4.1 Flash does the reading and the wording. It is not a source: a clai
 
 ## ⚙️ How it works
 
-![The whole pipeline as a board of connected steps: find who gives, read a page without guessing, judge the funder, start from Santa Cruz, test ideas, write to them](docs/images/workflow.jpg)
+![The whole pipeline as a board of connected steps: find who gives, read a page without guessing, judge the funder, start from Santa Cruz, test ideas, check it all once more, write to them](docs/images/workflow.jpg)
 
-This is a page in the app. Press **Play a run** to walk through it, or click a step to see what goes in, what comes out and the code behind it. [Try it in the demo](https://rsf-intelligence-demo.vercel.app/how).
+This is a page in the app. Press **Play a run** to walk through it, or click a step to see what goes in, what comes out and the code behind it. The same board as [a picture, a PDF, data and Mermaid](docs/workflow/workflow.md). [Try it in the demo](https://rsf-intelligence-demo.vercel.app/how).
 
 ```mermaid
 flowchart LR
@@ -202,6 +203,8 @@ The app also enforces a few rules of its own:
 
 - Outside drafts only use wording that a named person cleared, for the exact revision they cleared.
 - A failed eligibility rule keeps a funder off the shortlist.
+- **A new search does not lose old finds.** What an earlier search found and the new one missed comes back only while its page still says it.
+- **One last look at everything.** A gift size has to come from the same program, a rule about who may apply cannot be left out, and an offer is named after whoever runs the page.
 - A program cap beats a headline range. Cohort totals and match limits are never an ask size.
 - A logo on a flyer is an appearance, not a gift. Staff answers decide the ask.
 
@@ -269,7 +272,6 @@ copy of each dataset at a time. AI keys, the live site and importing the workboo
 - It can read an old page as current. When two pages name different people in charge, the file says so, but check names and dates before calling.
 - Its web search is good at finding pages but misses some. In the blind test above, 15 of 33 known openings are not shown, among them small city grants and some shops' donation forms.
 - Federal contracts on SAM.gov need a key RSF has to request, and California's contract site turns automated visits away, so both are missing.
-- Recommendation decks list the next step, the ask and what to confirm, but not yet the reason for each funder.
 - "Checked" dates on facts from the workbook are the day they were imported, not the day someone last read the source.
 - Briefs reuse research notes as written, so read them before sharing.
 - Not built: Google Docs and Sheets handoff, separate sign-ins with roles, and the timed comparison with the old workbook.

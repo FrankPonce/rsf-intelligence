@@ -10,7 +10,7 @@ export const PURPOSES = [
   { key: "operating", label: "General operating costs", direct: /operating|operations|unrestricted/i, near: /$^/ },
 ] as const;
 export type Need = { id: string; title: string; purpose: string; amount: number; uses: string; people: string; place: string; needed_by: string | null; hours: number | null; outcome: string; by_name: string; closed: boolean };
-export type Funder = { id: string; name: string; kind: string; need: string | null; focus: string[]; lane: Lane; size: { text: string; max: number | null }; claims: { field: string; text: string }[]; dates: { label: string; day: string; kind: string }[]; suppressed: boolean; rank: number | null; contact: string | null; warm: boolean };
+export type Funder = { id: string; name: string; kind: string; need: string | null; focus: string[]; lane: Lane; /** The status shown everywhere else. */ said?: string; size: { text: string; max: number | null }; claims: { field: string; text: string }[]; dates: { label: string; day: string; kind: string }[]; suppressed: boolean; rank: number | null; contact: string | null; warm: boolean };
 /** ok: true supports it, false rules it out, null means someone has to check. */
 export type Reason = { ok: boolean | null; text: string };
 const quote = (claims: Funder["claims"], re: RegExp) => { for (const c of claims) { const s = c.text.split(/(?<=[.!?])\s+|\n|; /).find((x) => re.test(x)); if (s) return s.trim().replace(/[.;]$/, ""); } return null; };
@@ -20,13 +20,13 @@ const NO_OPS = /\bno (?:general )?operating|(?:not|n[o’']t) (?:fund|cover|pay|
 export function matchNeed(n: Need, f: Funder, today: string): { status: "fits" | "check" | "no"; share: number | null; reasons: Reason[] } {
   const r: Reason[] = [], p = PURPOSES.find((x) => x.key === n.purpose)!, tags = [f.need ?? "", ...f.focus].join(" | ");
   if (f.suppressed) r.push({ ok: false, text: "They asked not to be contacted" });
-  if (f.kind !== "individual") r.push(f.lane === "blocked" ? { ok: false, text: "Fails an eligibility rule" } : f.lane === "eligible" ? { ok: true, text: "Rules settled" } : { ok: null, text: "One thing to ask first" });
+  if (f.kind !== "individual") r.push(f.lane === "blocked" ? { ok: false, text: f.said ?? "Fails an eligibility rule" } : f.lane === "eligible" ? { ok: true, text: f.said ?? "Rules settled" } : { ok: null, text: f.said ?? "One thing to ask first" });
   const only = n.purpose !== "scholarships" && quote(f.claims, ONLY_SCHOLAR), noOps = n.purpose === "operating" && quote(f.claims, NO_OPS);
   if (noOps || only) r.push({ ok: false, text: `Restricted: “${noOps || only}”` });
   else if (n.purpose === "operating") { const yes = quote(f.claims, /general operating|unrestricted|operating support/i); r.push(yes || p.direct.test(tags) ? { ok: yes ? true : null, text: yes ? `Notes mention it: “${yes}”` : "Tagged for operations, with no quote behind it" } : { ok: null, text: "Nothing says they pay running costs" }); }
   else r.push(p.direct.test(tags) ? { ok: true, text: `Known interest: ${p.label.toLowerCase()}` } : p.near.test(tags) ? { ok: null, text: `Related interest only: ${f.focus.join(", ").toLowerCase() || f.need?.toLowerCase()}` } : { ok: false, text: "No recorded interest in this" });
   const share = f.size.max == null ? null : Math.min(1, f.size.max / n.amount);
-  r.push(share == null ? { ok: null, text: "Ask size unknown" } : { ok: true, text: share === 1 ? "Could cover all of it" : `Could cover about ${Math.max(1, Math.round(share * 100))}%, up to ${money(f.size.max!)}` });
+  r.push(share == null ? { ok: null, text: "Gift size unknown" } : { ok: true, text: share === 1 ? "Could cover all of it" : `Could cover about ${Math.max(1, Math.round(share * 100))}%, up to ${money(f.size.max!)}` });
   const close = f.dates.filter((d) => d.kind === "closes" && d.day >= today).sort((a, b) => a.day.localeCompare(b.day))[0];
   if (n.needed_by) r.push(!close ? { ok: null, text: "No deadline on file to compare with your date" } : close.day > n.needed_by ? { ok: false, text: `Applications close ${day(close.day)}, after you need the money` } : { ok: null, text: `Applications close ${day(close.day)}. Ask when awards are paid` });
   return { status: r.some((x) => x.ok === false) ? "no" : r.some((x) => x.ok === null) ? "check" : "fits", share, reasons: r };

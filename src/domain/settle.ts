@@ -133,6 +133,13 @@ type Seen = Pick<Gate, "rule" | "state"> & { sure?: boolean | null; how?: string
 const short = (d: string, whole?: boolean | null) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", whole ? { month: "short", year: "numeric", timeZone: "UTC" } : { month: "short", day: "numeric", timeZone: "UTC" });
 /** A window from a year gone by says when the next one may come, not when it will. */
 const OLD = (g: Seen & { basis?: string; reason?: string }) => (`${g.rule} ${g.basis ?? g.reason ?? ""}`.match(/\b20\d\d\b/g) ?? []).some((y) => y < g.day!.slice(0, 4));
+/** The rules in one line, never at odds with the status or the next step beside them. */
+export function rulesSaid(gates: Seen[], st: Standing, move: { kind: string; text: string }, asked: number): { tag: string; text: string; open: boolean } {
+  const left = Math.max(asked, gates.filter((g) => g.state === "unresolved").length), no = gates.find((g) => g.state === "fail");
+  if (no) return { tag: st.text, text: no.rule, open: true }; if (left) return { tag: `${left} to ask`, text: gates.find((g) => g.state === "unresolved")?.rule ?? "", open: true };
+  if (move.kind === "intro") return { tag: "Introduction first", text: "RSF meets the rules we found, but somebody has to open the door", open: true };
+  return gates.length ? { tag: "All met", text: "RSF meets every rule we found", open: false } : { tag: "None published", text: "They publish no rules", open: false };
+}
 /** What a busy person needs to know in three words. */
 export function standing(gates: Seen[], today: string): Standing {
   const lane = laneFor(gates), no = gates.filter((g) => g.state === "fail");

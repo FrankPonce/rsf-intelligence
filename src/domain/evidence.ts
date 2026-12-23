@@ -32,7 +32,8 @@ export const HISTORY = /\b(one|1|single)\b[^.]{0,50}\b(per|a|each|every|annual\w
 export const LOOK_UP = "Look in RSF's own files for an earlier grant, a no or an open report.";
 const remembered = (g: Gate): Gate => (g.state === "pass" && g.how !== "date" && HISTORY.test(g.rule) ? { ...g, how: "step", step: LOOK_UP } : g);
 
-const bare = (p: string) => entityKey(p).replace(/\b(grants?|programs?|funds?|the|applications?|cycle)\b/g, "").replace(/\s+/g, " ").trim();
+/** "Foundation" stays in: a Player Foundation Grant and a Player Matching Grant are two programs. */
+const bare = (p: string) => p.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").replace(/\b(grants?|programs?|funds?|the|applications?|cycle)\b/g, "").replace(/\s+/g, " ").trim();
 /** Two names for one program: "Impact Grants" and "Impact Grant Program". */
 export const sameProgram = (a: string, b: string) => { const x = bare(a), y = bare(b); return !x || !y || x === y || (Math.min(x.length, y.length) > 3 && (` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `))); };
 const OFFERS = ["rule", "apply", "amount", "deadline"], COMMON = /^(index|home|faqs?|apply|applying|how-to-apply|about.*|contact.*|news.*|blog.*|resources?|(our-)?staff(-(list|directory|members|and-board))?|board.*|scope.*|types?-of.*|application.*|for-.*|our-.*|.*(guidelines|eligibility|requirements|apply|overview|information|process|deadlines?|calendar|questions|opportunities|programs)(-.*)?|grants?|grantmaking|funding|giving|community|nonprofits?)$/i;

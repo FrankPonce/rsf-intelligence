@@ -16,7 +16,7 @@ const tell = async (b: Record<string, unknown>) => { for (let i = 0; i < 5; i++)
   setInterval(() => { if (Date.now() - last > 110_000) { last = Date.now(); void report(); } }, 15_000).unref();
   setTimeout(async () => { over = true; await tell({ more: true }); process.exit(0); }, minutes * 60_000).unref(); await report();
   const files = () => fs.readdirSync(`${work}/intel`).filter((f) => f.endsWith(".json")).sort(), open = (f?: string) => (f ? JSON.parse(fs.readFileSync(path.join(work, "intel", f), "utf8")) : undefined);
-  let r = open(files().at(-1)); const both = { own: input.own as string[], partners: input.partners as string[], wants: input.wants, log };
+  let r = open(files().at(-1)); const both = { was: input.was, own: input.own as string[], partners: input.partners as string[], wants: input.wants, log };
   if (!r || (r.stage !== "done" && !r.cands.some((c: { org?: string }) => c.org))) r = await research({ ...both, resume: r, hold: true });
   if (r.stage !== "done" || !r.cands.some((c: { org?: string }) => c.org)) r = await research({ ...both, resume: r, known: input.known });
   over = true; await put(`${pre}search/run-${n}.json`, JSON.stringify(r), { ...priv, contentType: "application/json" }); await put("irs/filings.jsonl.gz", zlib.gzipSync(fs.readFileSync(returns)), { ...priv, contentType: "application/gzip" }).catch(() => {});

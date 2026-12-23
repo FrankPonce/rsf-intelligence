@@ -10,6 +10,8 @@ import { Research } from "./find";
 import { Pitch } from "./reasons";
 import { ActionForm, Answer } from "./answer";
 import { day } from "@/domain/format";
+import { sizeLabel } from "@/domain/door";
+import { rulesSaid } from "@/domain/settle";
 import { BY, Fold, Form, type FieldSpec } from "./form";
 import { Face, KindIcon, Lane, Next, Rate, Warm, send, useSend } from "./ui";
 
@@ -48,7 +50,7 @@ const RATE: FieldSpec[] = [{ name: "criterion", label: "Criterion", type: "selec
 const photo = (p: Prospect) => { const t = [...p.focus, p.need ?? ""].join(" ").toLowerCase(); return /workforce|education|stem/.test(t) ? "coaching" : /fitness|running/.test(t) ? "training" : /sport/.test(t) ? "champions" : "team"; };
 
 export function Dossier({ p, f, onClose }: { p: Prospect; f?: Find; onClose?: () => void }) {
-  const open = p.questions.filter((q) => q.status === "open"), a = p.action, inst = p.cohort === "institution", lead = p.people[0];
+  const open = p.questions.filter((q) => q.status === "open"), a = p.action, inst = p.cohort === "institution", lead = p.people[0], rules = rulesSaid(p.gates, p.stand, p.move, open.length);
   const route = p.edges.length ? p.edges.map((e) => e.from_node).filter((n, i, l) => n !== "RSF" && l.indexOf(n) === i).join(", ") : "";
   return <aside className="panel doss" aria-label={`${p.name} dossier`} key={p.id}>
     <div className="top" style={{ backgroundImage: `linear-gradient(180deg,#14141500 0,#141415b8 62%,#141415),url(/photos/${photo(p)}.jpg)` }}>
@@ -58,7 +60,7 @@ export function Dossier({ p, f, onClose }: { p: Prospect; f?: Find; onClose?: ()
     <div className="body">
       <div className="row meta">{p.place && <span><MapPin size={15} aria-hidden />{p.place}</span>}<span style={{ textTransform: "capitalize" }}><KindIcon kind={p.kind} size={15} />{p.cohort === "sponsor" ? "Past event logo" : p.kind === "individual" ? "Individual donor" : p.kind}</span>{p.rank && <span className="tag solid">Priority {p.rank}</span>}</div>
       <div className="row tags">{inst && <Lane s={p.stand} />}{p.focus.map((f) => <span className="tag" key={f}>{f}</span>)}</div>
-      {(inst || p.kind === "individual") && <p>Could support <b>{(p.need ?? "a program not set yet").toLowerCase()}</b>. Ask: <b>{p.size.text.toLowerCase()}</b>.</p>}
+      {(inst || p.kind === "individual") && <p>Could support <b>{(p.need ?? "a program not set yet").toLowerCase()}</b>. {sizeLabel(p.size.basis)}: <b>{p.size.text.toLowerCase()}</b>.</p>}
       {inst && <Next m={p.move} />}
       <Pitch m={f} />
       {a && <Card icon={Target} title={inst ? "Who does it" : "Next step"} tag={a.owner ?? (a.status === "waiting" || a.status === "suppressed" ? undefined : "No owner")} peek={inst ? (a.owner ? `${a.owner}${a.due ? `, by ${day(a.due)}` : ""}` : "Give it an owner and a date") : a.text} open={!inst}>{!inst && <strong>{a.text}</strong>}{a.ask && <p>{a.ask}</p>}{a.caution && <p className="small mute">{a.caution}</p>}<ActionForm key={a.status + a.owner + a.due} {...a} /></Card>}
@@ -71,7 +73,7 @@ export function Dossier({ p, f, onClose }: { p: Prospect; f?: Find; onClose?: ()
       {p.cohort !== "event" && <Card icon={History} title="History" tag={p.history.length ? `${p.history.length}` : undefined} peek={p.history[0] ? `${DID[p.history[0].kind]}, ${day(p.history[0].day)}. ${p.history[0].note}` : "No contact recorded yet"}>
         {p.history.map((h) => <div key={h.id}><strong>{DID[h.kind]}{h.person && ` with ${h.person}`}</strong> <span className="small mute">{day(h.day)}, {h.by_name}</span><p>{h.note}</p>{(h.outcome || h.amount != null) && <p className="small">{[h.outcome && SAID[h.outcome], h.amount != null && `$${h.amount.toLocaleString()}`].filter(Boolean).join(", ")}</p>}</div>)}
         <Fold label="Record a contact"><Form path={`interactions/${p.id}`} submit="Save" fields={touch()} /></Fold></Card>}
-      {(!!open.length || !!p.gates.length) && <Card icon={ListChecks} title="Rules" tag={open.length ? `${open.length} to ask` : "All answered"} sand={!!open.length} peek={open[0]?.text ?? "Every question has an answer"} open={!inst && !!open.length}>
+      {(!!open.length || !!p.gates.length) && <Card icon={ListChecks} title="Rules" tag={rules.tag} sand={rules.open} peek={open[0]?.text ?? rules.text} open={!inst && !!open.length}>
         {open.map((q) => <Answer q={q} key={q.id} />)}
         {!!p.gates.length && <strong>Eligibility rules</strong>}
         {p.gates.map((g) => <div key={g.id}><span className={`tag ${g.state === "pass" ? "green" : g.state === "fail" ? "red" : "sand"}`}>{HOW(g)}</span> {g.rule}<p className="small mute">{g.origin === "staff" || g.origin === "research" ? g.basis : `“${g.basis}” (${g.cell})`}{g.step && ` ${/[.?!]$/.test(g.step) ? g.step : g.step + "."}`}</p></div>)}

@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { db } from "./client";
 import { getIntel } from "./intel";
-import type { Run } from "@/intel/run";
+import { latestRun } from "./runs";
 import { about } from "@/domain/about";
 import { aimed, beats, HOWS, portfolios, type Opportunity, type Portfolio } from "@/domain/opportunity";
 import { ofChance, ofHelp, ofIdea, startHere, topThree, type Item, type Lane, type Opinion } from "@/domain/lanes";
@@ -29,7 +29,7 @@ export type Reason = Signal & { funder: string; title: string; link: string; ide
 export type Ideas = { list: Idea[]; /** They hold up, and anybody would think of them. Kept, but never put forward. */ plain: Idea[]; /** Each need with its finds side by side. */ plans: Plan[]; /** Small things that checked out and did not fit on the main list. */ spare: Help[]; nudges: Record<string, Nudge>; tags: Record<string, string[]>; /** They hold up, but the search liked others for the same funder more. */ also: Idea[]; doors: Portfolio[]; help: Found | null; start: Record<Lane, Item[]>; top: Item[]; golf: Bench | null; together: Combo[]; looked: Partial<Record<Channel, { looked: number; offers: number; kept: number }>>; said: Opinion[]; wants: Wants; dropped: { title: string; funder: string; why: string }[]; events: EventRow[]; signals: Reason[]; day: string; nearby: (Omit<Nearby, "chances"> & { chances: (Omit<Chance, "payers"> & { payers: { name: string; why: string; link: string }[]; demand: Demand })[] }) | null };
 /** The ideas from the latest round, each with the pages behind it. */
 export const getIdeas = cache(async (): Promise<Ideas | null> => {
-  const intel = await getIntel(); if (!intel) return null; const r = (await (await db()).query<{ data: Run }>("select data from intel where id=$1", [intel.id])).rows[0]?.data; if (!r?.opps?.length) return null; r.opps = aimed(r.opps, r.cands.map((c) => c.name));
+  const intel = await getIntel(); if (!intel) return null; const run = (await latestRun())?.data; if (!run?.opps?.length) return null; const r = { ...run, opps: aimed(run.opps, run.cands.map((c) => c.name)) };
   const cand = new Map(r.cands.map((c) => [c.id, c])), at = new Map(r.cands.map((c) => [c.id, intel.finds.find((f) => f.name === c.name.replace(/(foundation|fund|trust)\s+c\/?o\s.*$/i, "$1"))])), rsf = r.profile ? about(r.profile) : [];
   const link = (id: string) => { const f = at.get(id); return `/explore?view=list&sel=${encodeURIComponent(f?.orgId ?? "find:" + (f?.key ?? ""))}`; }, held = r.opps.filter((o) => o.verdict !== "drop"), also = r.opps.filter((o) => o.aside).sort((a, b) => b.points - a.points), said = await getOpinions(), wants = shapeWants(await getAbout()), job = (id: string, name: string | null) => (name && cand.get(id)?.facts.find((f) => f.kind === "contact" && f.data.name === name && f.data.title)?.data.title) || "";
   // Ordinary asks stay on file for the funder's page. Only the ones worth a founder's time are put forward, unless there are none.

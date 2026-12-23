@@ -38,6 +38,8 @@ These numbers are from the latest full research data, run of 22 December 2026, w
 | 11. Individual donors | Only giving people made public | 51 kept of about 520 households |
 | 12. Funder files | Why them, who to call, what to ask, what is unknown. A second AI reading flags unsupported sentences, which are cut | One for each leader |
 | 13. Emails and proposals | Section 6 | Five on the shortlist |
+| 14. Keep what still holds | Opens the page of every earlier find this search missed. Code only | 2 offers, 15 ideas, 79 reasons and 4 local stories came back. 5 no longer held |
+| 15. Last look | Holds every idea and offer to its pages once more. Code only | See section 8, seventh review |
 
 **What it costs.** An earlier version of this report said about $1. That was wrong, because it left out the stronger model. Measured on the last ideas step (step 10), at the prices listed in December 2026:
 
@@ -388,6 +390,24 @@ These are now tests, with invented names, in `tests/regression.test.ts` and `tes
 
 **Found while preparing the fourth version.** The second model had flagged that a plan said Sunday Sessions already serves athletes from Monterey County, which no source shows. The flag was stored and shown, but the email was still written from the old wording. Now a step takes such claims out of the plan before any email is written, and code refuses the new wording if it adds a name or number. It changed 18 of 59 plans. Claude, the AI that helps build this, read all 18 changes. No person has yet.
 
+**From your seventh review:**
+
+We opened the owners' pages behind the first 15 ideas and the first 14 offers, by hand. No AI and no new search was used. Of the 15 ideas, 12 held up on dates, amounts and names, two had something wrong, and one could not be checked because the site did not open. Of the 14 offers, five had something wrong. Each mistake became a rule for every idea and offer, not a correction to one of them.
+
+| What was wrong | Cause | Change |
+|---|---|---|
+| A grant showed another program's amount, and left out who may apply | The size was taken from the whole funder. Nothing checked for rules a plan had skipped | A size comes from the program itself or is left open. Rules about who may apply are added by code |
+| A room called free costs money on the day the plan needs it | The price was on file, but the plan never used it | A price for a space shows as an open question, and "free" leaves the title |
+| A state program was under another agency's name | All of ca.gov counted as one website | Each office has its own address. An offer carries the name of whoever runs its page |
+| A program was listed twice, once on somebody else's site | Copies were only looked for on the same site | The owner's page wins |
+| Three offers were not open yet, or closed for now | Only one page of the program said so, or it said when it opens | One closed page closes the offer everywhere, and "opens in April" is understood |
+| A local grant that opens within days had no date | The page prints its window as "live on one day, deadline on another", and the reader missed it | Code reads windows with a first and last day straight from the program's page |
+| One person had two job titles | Each page was believed equally | The staff page wins, and every screen reads one answer |
+| "Ask", "Typical gift" and "Past awards" for the same number | Each screen had its own words | One wording, chosen by where the number comes from |
+| Good finds disappeared after a new search | Each search replaced the last one | Steps 14 and 15 above |
+
+Tests are in `tests/keep.test.ts`. Coverage of city and county sources is still thin, and a full new search has not been run since.
+
 ### The comparison you asked for: before and after your second review
 
 Each version ran twice, on the same funders and facts. A third model, GLM 5.4, which plays no part in the engine, then compared the ideas for each of 21 funders without being told which side was which. It saw every pair twice with the sides swapped. That makes 84 judgements. One failed and 83 counted.
@@ -516,6 +536,8 @@ The code is public: [github.com/FrankPonce/rsf-intelligence](https://github.com/
 | `src/intel/resources.ts`, `src/domain/help.ts` | Finding help that already exists, and what counts |
 | `src/intel/channels.ts`, `src/domain/channels.ts` | The six channels beyond grants, and golf prices |
 | `src/intel/web.ts` | The web search, its limits and what it may not do |
+| `src/domain/keep.ts`, `src/domain/square.ts` | Bringing back earlier finds, and the last look |
+| `src/domain/titles.ts` | One job title for each person |
 | `src/domain/combine.ts` | Finds from different places joined around one program |
 | `src/domain/lanes.ts`, `src/db/opinions.ts` | The Start here lanes, ratings by people and what came of each idea |
 | `src/domain/letter.ts`, `src/intel/writer.ts` | The email layout, blanks and checks |

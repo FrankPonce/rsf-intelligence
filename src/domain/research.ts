@@ -57,7 +57,8 @@ const SUFFIX = /\b(the|inc|incorporated|llc|corp|corporation|co|company|ltd|foun
 const SHORT: [RegExp, string][] = [[/\bCalif\b\.?/g, "California"], [/\bUniv\b\.?/g, "University"], [/\b(Fdn|Fndtn)\b\.?/g, "Foundation"], [/\b(Assn|Assoc)\b\.?/g, "Association"], [/\b(Ctr|Cntr)\b\.?/g, "Center"], [/\bCnty\b\.?/g, "County"], [/\bNatl\b\.?/g, "National"], [/\bDist\b\.?/g, "District"], [/\b(Santa Cruz|Monterey|San Benito) Co\b\.?(?!\w)/g, "$1 County"], [/\b(Aauw|Ymca|Ywca|Naacp|Lulac|Pvusd|Csumb|Ucsc|Mpc|Pta|Csu|Usa)\b/g, "UP"], [/(\w)- (?=[A-Z])/g, "$1, "]];
 export const spell = (n: string) => SHORT.reduce((t, [re, to]) => (to === "UP" ? t.replace(re, (w) => w.toUpperCase()) : t.replace(re, to)), n);
 export const entityKey = (n: string) => n.toLowerCase().replace(/\bsf\b/g, "san francisco").replace(/&/g, " and ").replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9 ]/g, "").replace(SUFFIX, " ").replace(/\s+/g, " ").trim();
-export const domainOf = (u?: string | null) => (u ? host(u).split(".").slice(-2).join(".") : "") || null;
+/** The name somebody registered. Under ca.gov or k12.ca.us every office has its own, so one more part counts there. */
+export const domainOf = (u?: string | null) => { const p = u ? host(u).split(".") : [], at = p.length - 1; return p.slice(p[at] === "gov" && /^[a-z]{2}$/.test(p[at - 1] ?? "") ? -3 : p[at] === "us" && /^[a-z]{2}$/.test(p[at - 1] ?? "") ? (/^(k12|cc|lib)$/.test(p[at - 2] ?? "") || /^(ci|co)$/.test(p[at - 3] ?? "") ? -4 : -3) : -2).join(".") || null; };
 export type Known = { id: string; name: string; program?: string | null; ein?: string | null; domain?: string | null };
 const SHARED = new Set(["google.com", "facebook.com", "linkedin.com", "propublica.org", "grants.gov", "ca.gov", "wordpress.com", "wixsite.com"]);
 /** Only a tax ID proves it is the same organization. A shared website or name raises the question for a person. */
@@ -103,10 +104,10 @@ export function diffSnap(a: Snap, b: Snap) {
   const out: { org: string; what: string; before: string; after: string }[] = [], place = (r: number | null) => (r ? `Priority ${r}` : "Not ranked");
   for (const [id, n] of Object.entries(b.orgs)) {
     const o = a.orgs[id]; if (!o) { out.push({ org: n.name, what: "New", before: "Not listed", after: place(n.rank) }); continue; }
-    for (const [what, x, y] of [["Rank", place(o.rank), place(n.rank)], ["Eligibility", o.lane, n.lane], ["Ask size", o.ask, n.ask], ["Contact", o.contact, n.contact], ["Next step", o.action, n.action], ["Facts on file", String(o.facts), String(n.facts)]]) if (x !== y) out.push({ org: n.name, what, before: x, after: y });
+    for (const [what, x, y] of [["Rank", place(o.rank), place(n.rank)], ["Eligibility", o.lane, n.lane], ["Gift size", o.ask, n.ask], ["Contact", o.contact, n.contact], ["Next step", o.action, n.action], ["Facts on file", String(o.facts), String(n.facts)]]) if (x !== y) out.push({ org: n.name, what, before: x, after: y });
   }
   for (const [id, o] of Object.entries(a.orgs)) if (!b.orgs[id]) out.push({ org: o.name, what: "Removed", before: place(o.rank), after: "Not listed" });
   const had = new Set(a.dates.map((d) => d.label + d.day)); for (const d of b.dates) if (!had.has(d.label + d.day)) out.push({ org: d.label, what: "New date", before: "None", after: d.day });
-  const w = ["Rank", "Eligibility", "New", "Removed", "Ask size", "New date", "Contact", "Next step", "Facts on file"];
+  const w = ["Rank", "Eligibility", "New", "Removed", "Gift size", "New date", "Contact", "Next step", "Facts on file"];
   return out.sort((x, y) => w.indexOf(x.what) - w.indexOf(y.what));
 }

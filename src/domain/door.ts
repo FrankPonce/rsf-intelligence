@@ -88,4 +88,5 @@ export type Shown = Move & { src: string | null; checked: string | null };
 /** A next step somebody wrote down wins on wording, but only while the rules still allow it. */
 export const inWords = (m: Move, note?: { text: string; status: string } | null): Move => (note?.text && note.status === "open" && !["stop", "revisit"].includes(m.kind) ? { ...m, text: end(note.text) } : m);
 /** Where a size comes from has to be said beside it: a past award is not an offer. */
+/** What an amount is, in the same words on every screen. What a funder paid others is never shown as what RSF should ask for. */
 export const sizeLabel = (basis: string) => (/tax return|past (award|grant)|has given|gave\b|middle half/i.test(basis) ? "Past awards" : /no amount|unknown|not an award|one past award|^$/i.test(basis) ? "Gift size" : "They offer");

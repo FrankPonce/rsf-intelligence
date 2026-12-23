@@ -1,0 +1,518 @@
+{
+  "name": "RSF Intelligence",
+  "about": "How one search works. Examples inside the steps are invented. Counts are from the search of 23 December 2026.",
+  "kinds": {
+    "code": "Code",
+    "ai": "AI",
+    "second": "Second AI",
+    "web": "Public source",
+    "person": "Person"
+  },
+  "groups": [
+    {
+      "name": "Find who gives",
+      "steps": [
+        "start",
+        "irs",
+        "sites"
+      ]
+    },
+    {
+      "name": "Read a page without guessing",
+      "steps": [
+        "cut",
+        "mark",
+        "label",
+        "prove"
+      ]
+    },
+    {
+      "name": "Judge the funder",
+      "steps": [
+        "rate",
+        "settle",
+        "rank"
+      ]
+    },
+    {
+      "name": "Start from Santa Cruz",
+      "steps": [
+        "news",
+        "help",
+        "events",
+        "beyond",
+        "asks",
+        "vet"
+      ]
+    },
+    {
+      "name": "Test every idea",
+      "steps": [
+        "dream",
+        "plan",
+        "test",
+        "second",
+        "keep"
+      ]
+    },
+    {
+      "name": "Check it all once more",
+      "steps": [
+        "back",
+        "look",
+        "list"
+      ]
+    },
+    {
+      "name": "Write to them",
+      "steps": [
+        "pick",
+        "kit",
+        "write",
+        "proof",
+        "send",
+        "learn"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "start",
+      "name": "Find new",
+      "kind": "person",
+      "group": "Find who gives",
+      "does": "Someone at RSF presses one button, at most once a month. It uses what RSF says it needs, its limits and what it can offer.",
+      "in": "Needs: rides, office help\nCan offer: coaching",
+      "out": "A search with RSF's own words in it",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/db/live.ts"
+    },
+    {
+      "id": "irs",
+      "name": "Tax returns",
+      "kind": "web",
+      "group": "Find who gives",
+      "does": "Reads public IRS returns of California grantmakers and keeps those already paying for youth, school or sport work nearby.",
+      "in": "18,058 grantmakers",
+      "out": "616 that give locally, with every gift they listed",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/irs.ts"
+    },
+    {
+      "id": "sites",
+      "name": "Websites",
+      "kind": "web",
+      "group": "Find who gives",
+      "does": "Opens each group's own pages. It follows what a site allows, reads one page a second, and never gets around a block.",
+      "in": "https://kelpharbor.example/grants",
+      "out": "The page as it is",
+      "guard": "A site that says no is left alone.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/site.ts"
+    },
+    {
+      "id": "cut",
+      "name": "Cut into pieces",
+      "kind": "code",
+      "group": "Read a page without guessing",
+      "does": "Drops menus and cookie notes, keeps headings and table cells, and cuts the page into short numbered pieces.",
+      "in": "Youth Grants\nGrants run from $5,000 to $25,000.\nSkip to content",
+      "out": "[4] Youth Grants. Grants run from $5,000 to $25,000.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/pieces.ts"
+    },
+    {
+      "id": "mark",
+      "name": "Mark the values",
+      "kind": "code",
+      "group": "Read a page without guessing",
+      "does": "Finds every amount, date and email address before any AI reads the page.",
+      "in": "[4] Grants run from $5,000 to $25,000.",
+      "out": "{ M1: 5000, M2: 25000 }",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/pieces.ts"
+    },
+    {
+      "id": "label",
+      "name": "Label facts",
+      "kind": "ai",
+      "group": "Read a page without guessing",
+      "does": "DeepSeek points at a piece and says what it means. It never types an amount or copies a quote.",
+      "in": "[4] ... { M1=$5,000, M2=$25,000 }",
+      "out": "{ \"kind\": \"amount\", \"at\": 4,\n  \"min\": \"M1\", \"max\": \"M2\" }",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/prompts.ts"
+    },
+    {
+      "id": "prove",
+      "name": "Check facts",
+      "kind": "code",
+      "group": "Read a page without guessing",
+      "does": "Puts the real quote and values back in, then refuses any fact whose number, name or date is not in its quote.",
+      "in": "{ \"at\": 4, \"max\": \"M2\" }",
+      "out": "“Grants run from $5,000 to $25,000.”\nmax: 25000",
+      "guard": "On the same 80 pages, refused facts fell from 15.5% to 1.4% when code took over the parsing.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/facts.ts"
+    },
+    {
+      "id": "rate",
+      "name": "Rate the fit",
+      "kind": "ai",
+      "group": "Judge the funder",
+      "does": "Rates mission, place, gift size and warm connections. Each rating has to point at facts on file.",
+      "in": "14 facts about Kelp Harbor Fund",
+      "out": "Mission: Strong (facts 3, 9)",
+      "guard": "A rating with no fact behind it becomes Unknown.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/run.ts"
+    },
+    {
+      "id": "settle",
+      "name": "Settle rules",
+      "kind": "ai",
+      "group": "Judge the funder",
+      "does": "Suggests how each open rule could be met, by a date, a first step or a question for a person. One failed rule blocks a funder.",
+      "in": "Rule: must serve Tern County",
+      "out": "Met, by the address on RSF's site",
+      "guard": "Code accepts an answer only with the right kind of proof, and works out the dates itself.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/settle.ts"
+    },
+    {
+      "id": "rank",
+      "name": "Rank funders",
+      "kind": "code",
+      "group": "Judge the funder",
+      "does": "Orders funders by fit, open rules, contacts and dates, with fixed weights anyone can read.",
+      "in": "74 funders with ratings",
+      "out": "The 21 worth ideas first",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/facts.ts"
+    },
+    {
+      "id": "news",
+      "name": "Local papers",
+      "kind": "web",
+      "group": "Start from Santa Cruz",
+      "does": "Reads ten months of stories from local newsrooms that allow it, and searches the web for more, looking for new places, programs and calls for partners.",
+      "in": "220 stories",
+      "out": "87 developments, quoted word for word",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/nearby.ts"
+    },
+    {
+      "id": "help",
+      "name": "Free help",
+      "kind": "web",
+      "group": "Start from Santa Cruz",
+      "does": "Starts from what RSF needs, or a problem it typed in. Every way to solve it gets its own search, then the finds are set side by side and the easiest comes first.",
+      "in": "Seven needs, 35 ways to solve them",
+      "out": "468 offers in the giver's own words",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/resources.ts"
+    },
+    {
+      "id": "events",
+      "name": "Local events",
+      "kind": "web",
+      "group": "Start from Santa Cruz",
+      "does": "Finds fundraisers on tax returns, then reads each event's own page for sponsors, dates and ways to join.",
+      "in": "273 events on returns",
+      "out": "44 with their own page read",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/nearby.ts"
+    },
+    {
+      "id": "beyond",
+      "name": "Beyond grants",
+      "kind": "web",
+      "group": "Start from Santa Cruz",
+      "does": "Looks for more kinds of money: city and county grants, state and federal grants, paid program work, sponsors, fundraising deals with businesses, employee giving and national programs. A web search finds the page, then the owner's own page is read.",
+      "in": "“community sponsorship request form Santa Cruz County”",
+      "out": "320 offers in each giver's own words",
+      "guard": "A search result is only a place to look. Nothing is kept from it.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/channels.ts"
+    },
+    {
+      "id": "asks",
+      "name": "Who is asking?",
+      "kind": "code",
+      "group": "Start from Santa Cruz",
+      "does": "DeepSeek pulls out what each page says, code checks the words are there and sorts each find by real demand: they are asking, anyone can join, it may open, or only a guess.",
+      "in": "“We are looking for small nonprofits to host students.”",
+      "out": "They are asking",
+      "guard": "A new building alone is always a guess.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/nearby.ts"
+    },
+    {
+      "id": "vet",
+      "name": "Try to reject it",
+      "kind": "second",
+      "group": "Start from Santa Cruz",
+      "does": "Kimi, a different and stronger model, marks each find from 0 to 2 on five questions and says what could sink it.",
+      "in": "Host a paid student intern",
+      "out": "9 of 10\nDoubt: someone has to supervise",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/resources.ts"
+    },
+    {
+      "id": "dream",
+      "name": "Dream",
+      "kind": "ai",
+      "group": "Test every idea",
+      "does": "Six raw ideas for each funder from six starting points, with no worry yet about cost or staff.",
+      "in": "Kelp Harbor Fund and its facts",
+      "out": "“A coaching day at their boatyard”",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/strategy.ts"
+    },
+    {
+      "id": "plan",
+      "name": "Make it real",
+      "kind": "ai",
+      "group": "Test every idea",
+      "does": "Turns the best raw ideas into plans a tiny staff could carry.",
+      "in": "“A coaching day at their boatyard”",
+      "out": "One free hour at an event they already run",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/strategy.ts"
+    },
+    {
+      "id": "test",
+      "name": "Argue against it",
+      "kind": "ai",
+      "group": "Test every idea",
+      "does": "Goes through every rule and condition and says met, unknown or no, pointing at facts.",
+      "in": "The plan and the funder's rules",
+      "out": "2 met, 1 to ask",
+      "guard": "Code turns “met” with no fact behind it into unknown.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/strategy.ts"
+    },
+    {
+      "id": "second",
+      "name": "Second opinion",
+      "kind": "second",
+      "group": "Test every idea",
+      "does": "Kimi wrote none of it and tries to prove it wrong. Its advice goes back once for a better version.",
+      "in": "The plan, the facts, the rules",
+      "out": "First ask is too big. Ask one question instead.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/strategy.ts"
+    },
+    {
+      "id": "keep",
+      "name": "Keep or drop",
+      "kind": "code",
+      "group": "Test every idea",
+      "does": "Adds up hours and budgets from published prices, then scores what is left. The lower of the two marks counts.",
+      "in": "125 ideas",
+      "out": "59 that hold up, each tied to one funder",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/quality.ts"
+    },
+    {
+      "id": "back",
+      "name": "Recheck old finds",
+      "kind": "web",
+      "group": "Check it all once more",
+      "does": "Takes what earlier searches found and this one missed, and opens each page again. A find comes back only if its page still says the same thing.",
+      "in": "What the search before found",
+      "out": "15 ideas, 2 offers and 4 local stories still hold\n5 are gone",
+      "guard": "No AI here, so nothing new can be made up.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/keep.ts"
+    },
+    {
+      "id": "look",
+      "name": "One last look",
+      "kind": "code",
+      "group": "Check it all once more",
+      "does": "Goes over everything once more. A gift size has to come from the same program, no rule about who can apply is left out, a closed offer is dropped, and an offer is named after whoever runs the page.",
+      "in": "“Gift size: $5,000”, read on another program's page",
+      "out": "The size this program really gives, or none",
+      "guard": "Finds from earlier searches go through it too.",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/square.ts"
+    },
+    {
+      "id": "list",
+      "name": "Start here",
+      "kind": "code",
+      "group": "Check it all once more",
+      "does": "The best three in each lane: ask for money, get to know someone, get help, for the young people. Ordinary ideas stay out, and RSF's earlier ratings move the order a little.",
+      "in": "Ideas, free help and news",
+      "out": "12 things to look at first",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/lanes.ts"
+    },
+    {
+      "id": "pick",
+      "name": "Reggie picks",
+      "kind": "person",
+      "group": "Write to them",
+      "does": "A person chooses. Nothing moves on without that.",
+      "in": "The Start here list",
+      "out": "One idea and one next step"
+    },
+    {
+      "id": "kit",
+      "name": "Lay out email",
+      "kind": "code",
+      "group": "Write to them",
+      "does": "Gathers what is true about the reader and lays out the email. Who Reggie is and what RSF runs are already written.",
+      "in": "One idea",
+      "out": "An email with three blanks",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/letter.ts"
+    },
+    {
+      "id": "write",
+      "name": "Fill the blanks",
+      "kind": "ai",
+      "group": "Write to them",
+      "does": "Writes only the opening, the idea and the question. Each blank sees only its own facts.",
+      "in": "“Opening: ____”",
+      "out": "“You paid for the skate park in 2025.”",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/intel/writer.ts"
+    },
+    {
+      "id": "proof",
+      "name": "Proofread",
+      "kind": "code",
+      "group": "Write to them",
+      "does": "Rejects any name, number, date or money amount it was not given. A second reading looks for anything unsupported.",
+      "in": "The finished email",
+      "out": "Passed, or back with the reason",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/domain/letter.ts"
+    },
+    {
+      "id": "send",
+      "name": "Reggie sends",
+      "kind": "person",
+      "group": "Write to them",
+      "does": "The app never sends anything. A person reads it, changes it and sends it.",
+      "in": "A draft",
+      "out": "A real conversation"
+    },
+    {
+      "id": "learn",
+      "name": "What happened",
+      "kind": "person",
+      "group": "Write to them",
+      "does": "Staff log replies, meetings and results, and say which ideas were useful.",
+      "in": "“They wrote back”",
+      "out": "A better order next time",
+      "code": "https://github.com/FrankPonce/rsf-intelligence/blob/main/src/db/opinions.ts"
+    }
+  ],
+  "wires": [
+    {
+      "from": "start",
+      "to": "irs"
+    },
+    {
+      "from": "start",
+      "to": "sites"
+    },
+    {
+      "from": "irs",
+      "to": "cut"
+    },
+    {
+      "from": "sites",
+      "to": "cut"
+    },
+    {
+      "from": "cut",
+      "to": "mark"
+    },
+    {
+      "from": "mark",
+      "to": "label"
+    },
+    {
+      "from": "label",
+      "to": "prove"
+    },
+    {
+      "from": "prove",
+      "to": "rate"
+    },
+    {
+      "from": "rate",
+      "to": "settle"
+    },
+    {
+      "from": "settle",
+      "to": "rank"
+    },
+    {
+      "from": "rank",
+      "to": "dream"
+    },
+    {
+      "from": "news",
+      "to": "asks"
+    },
+    {
+      "from": "help",
+      "to": "asks"
+    },
+    {
+      "from": "events",
+      "to": "asks"
+    },
+    {
+      "from": "asks",
+      "to": "vet"
+    },
+    {
+      "from": "beyond",
+      "to": "vet"
+    },
+    {
+      "from": "vet",
+      "to": "look"
+    },
+    {
+      "from": "dream",
+      "to": "plan"
+    },
+    {
+      "from": "plan",
+      "to": "test"
+    },
+    {
+      "from": "test",
+      "to": "second"
+    },
+    {
+      "from": "second",
+      "to": "keep"
+    },
+    {
+      "from": "second",
+      "to": "plan",
+      "label": "one more try"
+    },
+    {
+      "from": "keep",
+      "to": "look"
+    },
+    {
+      "from": "back",
+      "to": "look"
+    },
+    {
+      "from": "look",
+      "to": "list"
+    },
+    {
+      "from": "list",
+      "to": "pick"
+    },
+    {
+      "from": "pick",
+      "to": "kit"
+    },
+    {
+      "from": "kit",
+      "to": "write"
+    },
+    {
+      "from": "write",
+      "to": "proof"
+    },
+    {
+      "from": "proof",
+      "to": "send"
+    },
+    {
+      "from": "send",
+      "to": "learn"
+    },
+    {
+      "from": "learn",
+      "to": "list"
+    }
+  ]
+}

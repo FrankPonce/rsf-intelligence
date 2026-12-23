@@ -7,7 +7,7 @@ import { claimsFor } from "@/domain/rules";
 import type { Format } from "@/domain/compose";
 import type { Pin } from "@/domain/pin"; import { freshPin } from "./pins";
 import { checksFor, invented, letterFacts, NO_KIT, plain, prompt, recipient, tidy, wrap, type Kit, type Letter, type To } from "@/domain/letter";
-import type { Run } from "@/intel/run"; import { getIntel } from "./intel";
+import { latestRun } from "./runs"; import { getIntel } from "./intel";
 
 export { aiOn };
 /** Two tries. Wording that adds a name or number of its own is never kept. */
@@ -34,7 +34,7 @@ export async function getReady(): Promise<Ready[]> {
 }
 /** What the latest research knows that belongs in an email to this reader. Facts from public pages only: private notes never pass through here. */
 export async function kitFor(p: Prospect, to: To, pin: Pin | null): Promise<Kit> {
-  const intel = await getIntel(), run = intel && (await (await db()).query<{ data: Run }>("select data from intel where id=$1", [intel.id])).rows[0]?.data; if (!intel || !run?.profile) return NO_KIT;
+  const intel = await getIntel(), run = (await latestRun())?.data; if (!intel || !run?.profile) return NO_KIT;
   const f = intel.finds.find((x) => x.orgId === p.id), c = (f && run.cands.find((x) => x.judged && (x.org === p.id || x.name === f.name))) ?? null, boss = p.people.find((x) => x.name !== to.name), shared = letterFacts(p).map((x) => x.text).filter((t) => /\bRSF\b|Reggie Stephens/.test(t));
   return kitOf(run.profile, c, to, { idea: pin, reasons: f?.reasons ?? [], target: to.friend && boss ? { name: boss.name, title: boss.title } : null, shared, topic: `${p.need ?? ""} ${p.action?.ask ?? ""}` });
 }

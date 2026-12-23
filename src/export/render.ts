@@ -2,7 +2,9 @@ import ExcelJS from "exceljs";
 import { AlignmentType, Document, Footer, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import type { Prospect } from "@/db/queries";
 import type { Section } from "@/domain/compose";
+import { sizeLabel } from "@/domain/door";
 import contract from "../../contracts/course.json";
+import { inBrief } from "@/domain/slides";
 import { deck, type Slide } from "./deck";
 import { docPdf } from "./pdf";
 import { CRITERIA, type Ranked } from "@/domain/rules";
@@ -61,18 +63,19 @@ export const draftPptx = (d: DraftSnapshot, pdf = false) => deck("Reggie Stephen
 const claim = (p: Prospect, f: string) => { const c = p.claims.find((x) => x.field === f); return c ? [c.text, ...c.urls].join("\n") : ""; };
 export type BookSnapshot = { prospects: Prospect[]; shortlist: Ranked[]; processLink: string | null; process: { label: string; text: string }[] };
 
-export function recommendationsPptx(s: BookSnapshot & { peers: { peer: string; category: string; text: string }[] }, pdf = false) {
+export function recommendationsPptx(s: BookSnapshot & { peers: { peer: string; category: string; text: string }[]; ideas?: { who: string; why: string; title: string }[] }, pdf = false) {
   const five = s.shortlist.map((r) => ({ r, p: s.prospects.find((p) => p.id === r.orgId)! }));
   const learn = s.peers.filter((x) => /could learn/i.test(x.category));
   const who = (p: Prospect) => p.action?.owner ? `Owner: ${p.action.owner}${p.action.due ? `, by ${p.action.due}` : ""}` : "Needs an owner";
   const asks = five.flatMap(({ p }) => p.questions.filter((q) => q.status === "open" && q.kind === "gate").map((q): [string, string] => [p.name, q.text]));
   const slides: Slide[] = [
-    { kind: "trio", numbered: true, title: "Start with these three", cards: five.slice(0, 3).map(({ p }) => ({ head: p.name, body: p.action?.text ?? "Next step not recorded", foot: who(p) })), notes: "Ask who will own each step before moving on." },
+    { kind: "trio", numbered: true, title: "First, second, third", cards: five.slice(0, 3).map(({ p }) => ({ head: p.name, body: p.move.text, foot: who(p) })), notes: "Ask who will own each step before moving on." },
+    ...(s.ideas?.length ? [{ kind: "trio" as const, title: s.ideas.length === 3 ? "Start with these three" : "Start with these", cards: s.ideas.map((i) => ({ head: i.who, body: inBrief(i.why) || i.title })) }] : []),
     ...(learn.length ? [{ kind: "trio" as const, title: "What our peers suggest", cards: learn.slice(0, 3).map((l) => ({ head: l.peer, body: l.text })) }] : []),
     ...five.map(({ r, p }) => ({
-      kind: "profile" as const, rank: r.rank, name: p.name, next: p.action?.text ?? "Not recorded", owner: who(p),
-      facts: [["Ask size", p.size.text], ["Contact", p.people[0] ? `${p.people[0].name}, ${p.people[0].title}` : "No named contact verified"]] as [string, string][],
-      rows: [...(r.reason ? [["Why this rank", r.reason]] : []), ["How the ask size was set", p.size.basis], ["Still to ask", p.gates.filter((g) => g.state === "unresolved").map((g) => g.rule).join("; ") || "Nothing recorded"]] as [string, string][],
+      kind: "profile" as const, rank: r.rank, name: p.name, next: p.move.text, owner: who(p),
+      facts: [[sizeLabel(p.size.basis), p.size.text], ["Contact", p.people[0] ? `${p.people[0].name}, ${p.people[0].title}` : "No named contact verified"]] as [string, string][],
+      rows: [...(r.reason ? [["Why this rank", r.reason]] : []), ["Where the amount comes from", p.size.basis], ["Still to ask", p.gates.filter((g) => g.state === "unresolved").map((g) => g.rule).join("; ") || "Nothing recorded"]] as [string, string][],
       notes: p.claims.filter((c) => ["funds", "opening"].includes(c.field)).map((c) => `${c.text}\nSource: ${c.cell}, checked ${c.checked}. ${c.urls.join(" ")}`).join("\n\n"),
     })),
   ];

@@ -10,6 +10,7 @@ export const FLOW: { title: string; by: "AI" | "Code" | "AI, checked by code"; w
   { title: "Find a reason", by: "AI, checked by code", what: "Anniversaries, public interests and what events really earn", said: /^\d+s Signals:/ },
   { title: "Test ideas", by: "AI, checked by code", what: "Every idea is researched, argued against and scored", said: /Opportunities:/ },
   { title: "Write it up", by: "AI, checked by code", what: "Plans for the leaders, then the course files", said: /Course files:/ },
+  { title: "Keep what still holds", by: "Code", what: "Opens the page of every earlier find this search missed, and keeps the ones still there", said: /Kept from the search before/ },
 ];
 export const flow = (log: string[]) => FLOW.map(({ said, ...f }) => ({ ...f, made: (log.filter((l) => said.test(l)).at(-1) ?? "").replace(/^\d+s /, "").replace(/ Not good enough to keep.*$/, "") }));
 /** The few log lines worth keeping once a run is over. */

@@ -2,7 +2,7 @@ import { cache } from "react";
 import { audit, db } from "./client";
 import { need, Refused, tx } from "./mutations";
 import { getProspects, type Prospect } from "./queries";
-import { putGate, putLinks, putPeople, takeIn } from "./runs";
+import { latestRun, putGate, putLinks, putPeople } from "./runs";
 import { addClaim, one, uid, type In } from "./records";
 import { standing, type Standing } from "@/domain/settle";
 import { nextMove, type Shown } from "@/domain/door";
@@ -39,7 +39,7 @@ export function twinOf(c: { name: string; site: string | null }, ps: Pick<Prospe
   const at = domainOf(c.site), same = able.filter((p) => p.website && domainOf(p.website) === at); return at && same.length === 1 ? same[0] : null;
 }
 export const getIntel = cache(async (): Promise<Intel | null> => {
-  await takeIn(); const q = await db(), row = (await q.query<{ id: string; day: string; data: Run }>("select id,to_char(at,'YYYY-MM-DD') as day,data from intel order by at desc limit 1")).rows[0]; if (!row) return null;
+  const row = await latestRun(), q = await db(); if (!row) return null;
   const ps = await getProspects(), said = new Map((await q.query<{ key: string; state: "kept" | "passed"; org_id: string | null }>("select key,state,org_id from find")).rows.map((x) => [x.key, x])), r = row.data;
   return { id: row.id, day: row.day, stats: r.stats, stop: r.stop, log: r.log ?? [], donors: r.donors ?? [], finds: r.cands.filter((c) => c.judged).map((c, i) => {
     const k = key(c), d = said.get(k), twin = d?.org_id ?? twinOf(c, ps)?.id ?? null, t = townOf(c.city), s = sizeOf(c.facts, new Set(c.shut), c.past, c.pick), day = new Date().toISOString().slice(0, 10), m = nextMove(c.gates, day), why = c.facts.find((x) => c.gates.find((g) => g.rule === m.rule)?.facts.includes(x.id));

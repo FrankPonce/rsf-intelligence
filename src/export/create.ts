@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { getDraft, recordExport, Refused } from "@/db/mutations";
+import { getIdeas } from "@/db/ideas";
 import { getComparables, getPractices, getProspects, getResearch, getShortlist, getSnapshots, getWriting } from "@/db/queries";
 import { DOCS, fieldsOf, gaps } from "@/domain/coursework";
 import { diffSnap, STRATEGIES } from "@/domain/research";
@@ -31,7 +32,7 @@ export async function exportCycle(kind: "lead-sheet" | "recommendations", pdf = 
   const base = { prospects, shortlist: sl.rows, process, processLink: link };
   if (kind === "lead-sheet") return recordExport("cycle", kind, "xlsx", "internal", false, base, () => leadWorkbook(base));
   const peers = (await q.query<{ peer: string; category: string; text: string }>("select peer,category,text from peer_cell order by ord,cell")).rows;
-  const snap = { ...base, peers };
+  const snap = { ...base, peers, ideas: ((await getIdeas())?.top ?? []).map((i) => ({ who: i.who, why: i.why, title: i.title })) };
   return recordExport("cycle", kind, pdf ? "pdf" : "pptx", "internal", false, snap, () => recommendationsPptx(snap, pdf));
 }
 

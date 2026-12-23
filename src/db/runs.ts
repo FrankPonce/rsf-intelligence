@@ -1,9 +1,11 @@
+import { cache } from "react";
 import fs from "node:fs";
 import path from "node:path";
 import { audit, DATASET, db, dbDir, type Db } from "./client";
 import { tx } from "./mutations";
 import { addClaim, uid } from "./records";
 import { stepLines } from "@/domain/flow";
+import { oneTitle } from "@/domain/titles";
 import { sizeOf, type Fact } from "@/domain/facts";
 import { askSize, sentences, slug, type Amount, type Ranked } from "@/domain/rules";
 import type { Cand, Run } from "@/intel/run";
@@ -19,6 +21,11 @@ async function read() {
   for (const f of fs.readdirSync(home()).filter((x) => x.endsWith(".json") && !have.has(x.slice(0, -5))).sort()) { let r: Run; try { r = JSON.parse(fs.readFileSync(path.join(home(), f), "utf8")); } catch { continue; } if (r.stage === "done") fresh.push(r); }
   await accept(fresh);
 }
+/** The latest search, for every screen, email and export. One person has one job title in it. */
+export const latestRun = cache(async (): Promise<{ id: string; day: string; data: Run } | null> => {
+  await takeIn(); const row = (await (await db()).query<{ id: string; day: string; data: Run }>("select id,to_char(at,'YYYY-MM-DD') as day,data from intel order by at desc limit 1")).rows[0];
+  return row ? { ...row, data: oneTitle(row.data) } : null;
+});
 /** Writes finished runs into the records, all or nothing. */
 export async function accept(fresh: Run[]) {
   const last = fresh.sort((a, b) => a.ended!.localeCompare(b.ended!)).at(-1); if (!last || g.rsfSkip === last.id) return;
@@ -27,7 +34,7 @@ export async function accept(fresh: Run[]) {
   // If it cannot be written, nothing is, and the app carries on with what it had until the next start.
   g.rsfSkip = last.id; await tx(async (t) => {
     for (const r of fresh) { const slim = { ...r, log: stepLines(r.log ?? []), objectives: [], course: undefined, cands: r.cands.map((c) => ({ ...c, links: [], read: [] })) }; await t.query("insert into intel(id,at,data) values($1,$2,$3) on conflict do nothing", [r.id, r.ended, JSON.stringify(slim)]); await audit(t, "intel", r.id, `Research finished: ${r.cands.length} funders looked at, ${r.stats.pages} pages read`); }
-    await fill(t, last);
+    await fill(t, oneTitle(last));
   }).catch((e) => { console.error(`Research ${last.id} was not taken in: ${(e as Error).message}`); if (process.env.RSF_HOSTED) { g.rsfSkip = undefined; throw e; } });
 }
 
@@ -69,6 +76,8 @@ async function fill(q: Db, r: Run) {
     const keep = c.gates.map((g) => g.id ?? `${org}/gate/${slug(g.rule).slice(0, 80)}`); for (const g of await one<{ id: string }>("select id from gate where org_id=$1 and origin='research' and cell='Research round'", [org])) if (!keep.includes(g.id) && !rsfs.has(g.id)) { await q.query("delete from question where target=$1 and status='open'", [g.id]); await q.query("delete from gate where id=$1", [g.id]); }
     await putLinks(q, org, c); const had = c.gates.some((g) => g.id); for (const g of c.gates.filter((x) => !x.id && !(had && x.state === "pass" && (!x.how || x.how === "proof")))) await putGate(q, org, o.name, g, c.facts);
     await q.query("update org set website=coalesce(website,$2),place=coalesce(place,$3) where id=$1", [org, c.site, c.city || null]);
+    // A title research wrote earlier follows the newest pages. One a person typed stays.
+    for (const f of c.facts) if (f.kind === "contact" && f.data.name && f.data.title) await q.query("update person set title=$3 where org_id=$1 and name=$2 and origin='research' and cell='Research round' and title<>$3", [org, f.data.name, f.data.title]);
     if (!(await one("select 1 from person where org_id=$1", [org])).length) { await putPeople(q, org, c); sum.people++; }
     const chief = c.dossier?.person; if (chief) for (const p of await one<{ id: string; name: string; why: string }>("select id,name,why from person where org_id=$1 and origin='import'", [org])) if (p.name.toLowerCase() === chief.name.toLowerCase() && sentences(p.why) < 2) await q.query("update person set why=$2,origin='research' where id=$1", [p.id, plain(chief.why)]);
     const size = sizeOf(c.facts, new Set(c.shut), c.past, c.pick); if (size.max && askSize(await one<Amount>("select kind,label,min,max from amount where org_id=$1 order by id", [org])).max === null) { await q.query("insert into amount(id,org_id,kind,label,min,max,cell,origin) values($1,$2,'range',$3,$4,$5,'Research round','research') on conflict do nothing", [`${org}/amount/research`, org, size.basis, c.past.low && c.past.high === size.max ? c.past.low : null, size.max]); sum.sizes++; }

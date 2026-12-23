@@ -16,6 +16,7 @@ import { commitImport, loadSources, previewImport } from "@/import/run";
 import { decideFind, getIntel, takeWinners } from "@/db/intel";
 import { decideGiver, getGivers } from "@/db/donors";
 import { saveAbout } from "@/db/about";
+import { saveOpinion } from "@/db/opinions";
 import { checkSearch, passFor, startSearch, stepSearch } from "@/db/live";
 import { same } from "@/proxy";
 import { rewriteDraft, saveLetter, writeLetter } from "@/db/letters";
@@ -94,6 +95,7 @@ async function act(req: Request, p: string[], b: any): Promise<Response> {
     if (at("POST", "course")) return Response.json(await m.attest(id, b));
     if (at("POST", "imports")) { const src = await loadSources(sourceDir()), q = await db(); return Response.json(b.commit ? await commitImport(q, src, ACTOR) : await previewImport(q, src)); }
     if (at("POST", "about")) return Response.json(await saveAbout(b));
+    if (at("POST", "opinions")) return Response.json(await saveOpinion(id, b));
     if (at("POST", "letters")) return Response.json(await writeLetter(id));
     if (at("PUT", "letters")) return Response.json(await saveLetter(id, b));
     if (at("POST", "drafts") && p[3] === "rewrite") return Response.json(await rewriteDraft(p[1], p[2] as Format, b));

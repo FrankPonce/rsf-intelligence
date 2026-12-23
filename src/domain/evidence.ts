@@ -24,15 +24,29 @@ const NEWS = /\b(information|details|dates?|guidelines|updates?)\b[^.]{0,60}\b(a
 export const edgeOf = (g: Gate, facts: Fact[]): Gate["edge"] => (g.edge === "opens" && NEWS.test(`${g.rule} ${facts.filter((f) => g.facts.includes(f.id)).map((f) => f.quote || f.text).join(" ")}`) ? "news" : g.edge);
 /** Takes out what should never have been kept: people who work somewhere else, single pupils, and dates that only promise news. */
 export function sound(name: string, facts: Fact[], gates: Gate[]): { facts: Fact[]; gates: Gate[] } {
-  const keep = facts.filter((f) => !pupil(f) && !(f.kind === "contact" && f.from === "page" && !worksFor(f.data.title ?? "", name))), gone = new Set(facts.filter((f) => !keep.includes(f)).map((f) => f.id));
-  return { facts: keep, gates: gates.map((g) => ({ ...g, edge: edgeOf(g, facts), facts: g.facts.filter((x) => !gone.has(x)) })) };
+  const keep = homed(facts).filter((f) => !pupil(f) && !(f.kind === "contact" && f.from === "page" && !worksFor(f.data.title ?? "", name))), gone = new Set(facts.filter((f) => !keep.includes(f)).map((f) => f.id));
+  return { facts: keep, gates: gates.map((g) => remembered({ ...g, edge: edgeOf(g, facts), facts: g.facts.filter((x) => !gone.has(x)) })) };
 }
+/** Whether RSF was paid, turned down or still owes a report is in RSF's own files. That no page mentions it proves nothing. */
+export const HISTORY = /\b(one|1|single)\b[^.]{0,50}\b(per|a|each|every|annual\w*)\b[^.]{0,30}\b(organi[sz]ation|year|cycle|annual\w*)|\bwait(ing)? (period|time)|\bprior (grant|denial|award|funding)|\bprevious(ly)?[^.]{0,20}\b(grant|fund|award|denied|declin)|\bpast grant(ee)?s?\b|\bafter (being )?(funding|funded|a denial|denial)|\bcurrent grantees?\b|\bconsecutive\b|\bonce (a|per|every|each)\b|\b(final|grant) reports? (due|filed|submitted|on file)/i;
+export const LOOK_UP = "Look in RSF's own files for an earlier grant, a no or an open report.";
+const remembered = (g: Gate): Gate => (g.state === "pass" && g.how !== "date" && HISTORY.test(g.rule) ? { ...g, how: "step", step: LOOK_UP } : g);
 
 const bare = (p: string) => entityKey(p).replace(/\b(grants?|programs?|funds?|the|applications?|cycle)\b/g, "").replace(/\s+/g, " ").trim();
 /** Two names for one program: "Impact Grants" and "Impact Grant Program". */
 export const sameProgram = (a: string, b: string) => { const x = bare(a), y = bare(b); return !x || !y || x === y || (Math.min(x.length, y.length) > 3 && (` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `))); };
-/** The programs a rule was read from. None means it holds for the whole funder. */
-export const programsOf = (ids: string[], facts: Fact[]) => { const xs = facts.filter((f) => ids.includes(f.id)); return xs.some((f) => !f.data.program) ? [] : [...new Set(xs.map((f) => f.data.program!))]; };
+const OFFERS = ["rule", "apply", "amount", "deadline"], COMMON = /^(index|home|faqs?|apply|applying|how-to-apply|about.*|contact.*|news.*|blog.*|resources?|(our-)?staff(-(list|directory|members|and-board))?|board.*|scope.*|types?-of.*|application.*|for-.*|our-.*|.*(guidelines|eligibility|requirements|apply|overview|information|process|deadlines?|calendar|questions|opportunities|programs)(-.*)?|grants?|grantmaking|funding|giving|community|nonprofits?)$/i;
+/** A funder often gives each program its own page, and the page does not repeat the name in every line. A rule read there belongs to that program and to no other. */
+export function homed(facts: Fact[]): Fact[] {
+  const at = (f: Fact) => { try { const u = new URL(f.url), p = u.pathname.replace(/\/+$/, "").split("/"), slug = decodeURIComponent(p.pop() ?? "").replace(/\.\w{3,4}$/, ""); return { page: u.host + u.pathname, dir: u.host + p.join("/"), slug, deep: p.length > 1 }; } catch { return null; } };
+  const own = new Map<string, Set<string>>(), dirs = new Set<string>(), tight = (t: string) => bare(t.replace(/[-_]+/g, " ").replace(/grants?/gi, " ")).replace(/\s/g, "");
+  for (const f of facts) { const a = at(f); if (!a || !f.data.program || !OFFERS.includes(f.kind)) continue; own.set(a.page, (own.get(a.page) ?? new Set()).add(f.data.program)); if (a.deep && tight(a.slug).length > 3 && tight(a.slug) === tight(f.data.program)) dirs.add(a.dir); }
+  return facts.map((f) => { if (f.data.program || f.from !== "page" || !OFFERS.includes(f.kind)) return f; const a = at(f); if (!a) return f; const on = [...(own.get(a.page) ?? [])], slug = a.slug.replace(/[-_]+/g, " ").trim();
+    // Its neighbours are program pages, so this is one too, unless its name says it is about all of them.
+    if (dirs.has(a.dir) && !COMMON.test(a.slug) && slug.length > 3) return { ...f, data: { ...f.data, program: on.find((p) => tight(p) === tight(slug)) ?? slug.replace(/\b\w/g, (c) => c.toUpperCase()) } }; return f; });
+}
+/** The programs a rule was read from. None means it holds for the whole funder. A name on a staff page says nothing about which program. */
+export const programsOf = (ids: string[], facts: Fact[]) => { const all = facts.filter((f) => ids.includes(f.id)), offers = all.filter((f) => OFFERS.includes(f.kind)), xs = offers.length ? offers : all; return xs.some((f) => !f.data.program) ? [] : [...new Set(xs.map((f) => f.data.program!))]; };
 const SIDE = /scholar|sponsor|nominat|volunteer|employee|race entry|registration|raffle/i;
 /** A rule from another program is somebody else's rule. With no program chosen, only side programs are left out. */
 export const applies = (ids: string[], facts: Fact[], program: string) => { const own = programsOf(ids, facts); return !own.length || (program ? own.some((p) => sameProgram(p, program)) : !own.every((p) => SIDE.test(p))); };

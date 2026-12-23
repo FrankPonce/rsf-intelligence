@@ -23,6 +23,7 @@ import { donorsOf } from "./donors";
 import type { Donor } from "@/domain/donors";
 import { newest } from "@/domain/nearby";
 import { nearby, running, type Nearby } from "./nearby";
+import { resources, type Found } from "./resources"; import { shapeWants, wantLines, type Wants } from "@/domain/wants";
 import { eventsOf, signalsFor } from "./signals";
 import { sound } from "@/domain/evidence";
 import type { Opportunity } from "@/domain/opportunity";
@@ -31,7 +32,7 @@ import { doors, promising, readPage, type Link, type Page, type Topic as PageTop
 
 export const FITS = /youth|boys|girls|athlet|sport|football|soccer|basketball|baseball|little league|recreation|scholar|school|education|college|student|kids|child|teen|ymca|after.?school|mentor|workforce|career|pop warner|police activities/i;
 export type Known = { title: string; why: string; purpose: string; quote: string };
-export type Profile = { name: string; ein: string; facts: string[]; deep?: { text: string; quote: string; url: string }[]; programs: { name: string; what: string; quote: string }[]; partners: string[]; people: { name: string; title: string }[]; needs: Known[]; pages: string[]; ties?: Tie[]; own?: string[] };
+export type Profile = { name: string; ein: string; facts: string[]; deep?: { text: string; quote: string; url: string }[]; programs: { name: string; what: string; quote: string }[]; partners: string[]; people: { name: string; title: string }[]; needs: Known[]; pages: string[]; ties?: Tie[]; own?: string[]; wants?: Wants };
 export type Route = Way;
 export type Dossier = { profile: string; why_now: string; framing: string; need: string; ask: { first: string; money: string; basis: string }; person: { name: string; title: string; why: string; email?: string; url: string } | null; actions: string[]; unsure: string[]; ideas: { title: string; what: string; builds_on: string; with: string[]; effort: string; costs: string[]; precedent: string; risk: string }[]; warnings: string[] };
 export type Cand = {
@@ -46,7 +47,7 @@ export type Cand = {
 export type Step = { at: number; org: string; topic: string; question: string; why: string; did: string; got: string; value: number };
 /** What the app already holds. It is only used after the blind search is over, to finish the longlist. */
 export type OnFile = { orgs: { id: string; name: string; site: string | null; kind: "foundation" | "company"; rank: number | null; gates: { id: string; rule: string }[] }[]; peers: { name: string; notes: string; revenue: string; url: string }[]; ties: { name: string; text: string; sure: boolean }[] };
-export type Run = { donors?: Donor[]; course?: Course; opps?: Opportunity[]; signals?: Record<string, Signal[]>; events?: EventRow[]; nearby?: Nearby; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; misses?: Record<string, number>; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; model: string }; stop: string; limits: Limits };
+export type Run = { donors?: Donor[]; course?: Course; opps?: Opportunity[]; signals?: Record<string, Signal[]>; events?: EventRow[]; nearby?: Nearby; help?: Found; settled?: { met: number; dated: number; step: number; closed: number; dropped: number; ask: number }; id: string; started: string; ended: string | null; stage: string; profile: Profile | null; cands: Cand[]; objectives: Objective[]; steps: Step[]; log: string[]; stats: { funders: number; returns: number; localGivers: number; pages: number; failed: number; misses?: Record<string, number>; proposed: number; refused: Record<string, number>; citedAway: number; cut?: number; seconds: number; calls: number; input: number; output: number; model: string }; stop: string; limits: Limits };
 export type Limits = { steps: number; pages: number; calls: number; minutes: number; seeds: number };
 export const LIMITS: Limits = { steps: 260, pages: 480, calls: 650, minutes: 40, seeds: 28 };
 export const HOME = process.env.RSF_INTEL_DIR ?? path.resolve("data/intel");
@@ -59,7 +60,7 @@ const ORDER = ["rule", "apply", "deadline", "amount", "contact", "sponsor", "awa
 const usd = (x: number) => "$" + x.toLocaleString("en-US");
 const RSF = { ein: "823969806", site: "https://reggiestephens.org/" };
 
-export async function research(o: { limits?: Partial<Limits>; resume?: Run; known?: OnFile; hold?: boolean; donorsOnly?: boolean; ideasOnly?: boolean; own?: string[]; partners?: string[]; log?: (s: string) => void } = {}): Promise<Run> {
+export async function research(o: { limits?: Partial<Limits>; resume?: Run; known?: OnFile; hold?: boolean; donorsOnly?: boolean; ideasOnly?: boolean; own?: string[]; partners?: string[]; wants?: Wants; log?: (s: string) => void } = {}): Promise<Run> {
   const today = new Date().toISOString().slice(0, 10), t0 = Date.now(), before = o.resume?.stats.seconds ?? 0, L = { ...LIMITS, ...o.limits }, u0 = { ...usage };
   const run: Run = o.resume ?? { id: new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"), started: new Date().toISOString(), ended: null, stage: "start", profile: null, cands: [], objectives: [], steps: [], log: [], stats: { funders: 0, returns: 0, localGivers: 0, pages: 0, failed: 0, proposed: 0, refused: {}, citedAway: 0, seconds: 0, calls: 0, input: 0, output: 0, model: MODEL() }, stop: "", limits: L };
   const c0 = { calls: run.stats.calls, input: run.stats.input, output: run.stats.output };
@@ -95,8 +96,8 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
     p0.deep = got.map((g) => ({ text: g.text, quote: g.quote, url: g.url })); say(`${pages.length} RSF pages read for background: ${got.length} facts`); save();
   }
   // What RSF wrote about itself in the app. It is their word, so it stands beside what the site says.
-  if (o.own) run.profile!.own = o.own; for (const n of o.partners ?? []) if (!run.profile!.partners.some((x) => entityKey(x) === entityKey(n))) run.profile!.partners.push(n);
-  const me = run.profile!, about = aboutLines(me).map((x) => x.text).join("\n");
+  if (o.own) run.profile!.own = o.own; if (o.wants) run.profile!.wants = o.wants; for (const n of o.partners ?? []) if (!run.profile!.partners.some((x) => entityKey(x) === entityKey(n))) run.profile!.partners.push(n);
+  const me = run.profile!, about = aboutLines(me).map((x) => x.text).join("\n"), wish = shapeWants(me.wants), wants = wantLines(wish).join("\n");
 
   // 2. Follow the money: who already pays for youth work on this coast.
   await ensureLists(say); const L0 = listed(), byEin = new Map(L0.map((x) => [x.ein, x])), givers = L0.filter((x) => ["02", "03", "04"].includes(x.foundation) || /^T/.test(x.ntee)), near = L0.filter((x) => local(x.city) && !/^[TX]/.test(x.ntee) && !givers.includes(x));
@@ -302,7 +303,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
   }
 
   /** Every year on file, not only the last, so an event can be seen growing or fading. */
-  const results = () => eventsOf(neighbours.filter((f) => f.type === "990").flatMap((f) => (refs.get(f.ein) ?? []).slice(0, 4).map((ref) => ({ name: nice(f.name), ein: f.ein, ref })))), around = async () => { Object.assign(L, { pages: Math.max(L.pages, run.stats.pages + 300), calls: Math.max(L.calls, run.stats.calls + 700) }); run.nearby = await nearby({ me, about, today, order: rank(), groups: neighbours.map((f) => ({ ...f, name: nice(f.name) })), held: await results(), page, say, telling }); };
+  const results = () => eventsOf(neighbours.filter((f) => f.type === "990").flatMap((f) => (refs.get(f.ein) ?? []).slice(0, 4).map((ref) => ({ name: nice(f.name), ein: f.ein, ref })))), around = async () => { Object.assign(L, { pages: Math.max(L.pages, run.stats.pages + 1500), calls: Math.max(L.calls, run.stats.calls + 3000), minutes: Math.max(L.minutes, Math.round(run.stats.seconds / 60) + 60) }); const local = neighbours.map((f) => ({ ...f, name: nice(f.name) })); run.help = await resources({ me, about, wants, wish, today, groups: local, page, say }); save(); run.nearby = await nearby({ me, about, wants, today, order: rank(), groups: local, held: await results(), page, say, telling }); };
   // Local news and local events, on their own. The rest of the round stays as it was.
   if (run.stage === "nearby") { await around(); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
 
@@ -316,7 +317,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
     // What fundraisers really earn here, from the event pages of neighbours' tax returns.
     const revenue = new Map(neighbours.map((f) => [nice(f.name), f.revenue])); run.events = eventTable(newest(await results()).map((h) => ({ ...h, size: revenue.get(h.org) ?? null })));
     const pay = run.cands.filter((c) => c.judged && c.ein && latest(c.ein)), older = (ein: string) => { const f = latest(ein)!; return refs.get(ein)?.find((r) => r.period < f.period.slice(0, 7).replace("-", "")); }, past = await readFilings(pay.flatMap((c) => older(c.ein!)?.id ?? []), say), twoYears = Object.fromEntries(pay.flatMap((c) => { const o = older(c.ein!), b = o && past.get(o.id), h = b && habits(latest(c.ein!)!, b); return h ? [[c.id, h]] : []; }));
-    const found = await strategy({ events: run.events, running: running(run.nearby), habits: twoYears, me, about, today, order: rank(), groups: neighbours, gifts, telling, page, digest, say, filing: filingUrl, resettle: async (c) => { try { await settleOne(c); } catch (e) { say(`Could not settle ${c.name}: ${(e as Error).message}`); } } });
+    const found = await strategy({ events: run.events, running: running(run.nearby), wants, habits: twoYears, me, about, today, order: rank(), groups: neighbours, gifts, telling, page, digest, say, filing: filingUrl, resettle: async (c) => { try { await settleOne(c); } catch (e) { say(`Could not settle ${c.name}: ${(e as Error).message}`); } } });
     run.opps = found.opps; run.signals = found.signals; rank(); if (o.ideasOnly) { run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; } run.stage = "donors"; save();
   }
 

@@ -20,10 +20,11 @@ const DAY = /showcase|all-star|tournament|sports day|education day|\bclinic\b|fe
 const COVERED = /coach|stipend|facilit|rental|permit|insur|\bfield\b|\bgym|\bsite\b|venue|\bstaff\b/i;
 export const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 /** A season is ten weekly sessions and an event is one day. The counts are our own plan and are always shown, so RSF can change them. */
-export function budget(o: { title: string; what: string; how: string; prices: string[] }): Budget | null {
+export function budget(o: { title: string; what: string; how: string; prices: string[] }, where = ""): Budget | null {
   const said = `${o.title} ${o.what}`; if (!["grant", "sponsor", "host", "milestone"].includes(o.how) || OTHER.test(o.title)) return null;
   const day = DAY.test(o.title); if (!day && !SEASON.test(said)) return null;
-  const south = /salinas|monterey/i.test(said), P = PRICES, line = (what: string, sum: string, amount: number, p: Price): Line => ({ what, sum, amount: Math.round(amount), url: p.url });
+  // A funder that only pays for one county is priced there, whatever the plan is called.
+  const south = /salinas|monterey/i.test(`${said} ${where}`), P = PRICES, line = (what: string, sum: string, amount: number, p: Price): Line => ({ what, sum, amount: Math.round(amount), url: p.url });
   const kids = day ? 50 : 25, days = day ? 1 : 10, coaches = day ? 6 : 2, hours = day ? 6 : 3;
   const place = day ? (south ? line("School stadium", `1 day at ${money(P.stadium.amount)}`, P.stadium.amount, P.stadium) : line("City field", `6 hours at ${money(P.field.amount)}`, 6 * P.field.amount, P.field))
     : south ? line("School gym", `${days} days at ${money(P.gym.amount)}`, days * P.gym.amount, P.gym) : line("City field", `${days} sessions of 2 hours at ${money(P.field.amount)} an hour`, days * 2 * P.field.amount, P.field);

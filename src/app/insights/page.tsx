@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Head } from "@/components/ui";
 import { db } from "@/db/client";
 import { getInteractions } from "@/db/queries";
+import { getOpinions } from "@/db/opinions";
+import { tally } from "@/domain/lanes";
 import { money } from "@/domain/rules";
 import { splitUrls } from "@/import/workbook";
 export default async function Page() {
@@ -9,7 +11,9 @@ export default async function Page() {
   const peers = [...new Set(cells.map((c) => c.peer))], cats = [...new Set(cells.map((c) => c.category))], orgs = [...new Set(metrics.map((m) => m.org))], years = [...new Set(metrics.map((m) => m.year))].sort();
   const did = await getInteractions(), n = (k: string, o?: string) => did.filter((d) => d.kind === k && (!o || d.outcome === o)), sum = (k: string, o?: string) => n(k, o).reduce((t, d) => t + (d.amount ?? 0), 0);
   const results: [string, string][] = [["Introductions", String(n("introduction").length)], ["Meetings", String(n("meeting").length)], ["Asked for", `${n("request").length}, ${money(sum("request"))}`], ["Said yes", `${n("decision", "yes").length}, ${money(sum("decision", "yes"))}`], ["Said no", String(n("decision", "no").length)], ["Received", money(sum("payment"))]];
+  const said = tally(await getOpinions());
   return <><Head title="Insights" sub="How RSF compares with three peers"><Link className="btn" href="/log">Research log</Link></Head><div className="stack">
+    <section className="panel stack"><h2>What RSF thinks of the ideas</h2>{said.rated || said.results.some((r) => r.n) ? <><dl className="facts">{said.marks.map((m) => <div key={m.label}><dt>{m.label}</dt><dd>{m.of ? `${m.yes} of ${m.of}` : "None rated"}</dd></div>)}</dl><dl className="facts">{said.results.map((r) => <div key={r.label}><dt>{r.label}</dt><dd>{r.n}</dd></div>)}</dl></> : <p>Nothing rated yet. Open <Link href="/ideas">Ideas</Link> and say what you think of the first few.</p>}<p className="small mute">This is how we know the search is useful. Its own scores do not count here.</p></section>
     <section className="panel stack"><h2>What outreach has led to</h2>{did.length ? <dl className="facts">{results.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> : <p className="mute">No contact recorded yet. Add one from the History card on any dossier.</p>}<p className="small mute">Counted from what people logged. A yes is not money until it arrives.</p></section>
     <section className="panel stack"><h2>Total revenue by filing year</h2><div className="scrollx"><table><thead><tr><th>Organization</th>{years.map((y) => <th key={y}>{y}</th>)}<th>Source</th></tr></thead><tbody>{orgs.map((o) => <tr key={o}><td><strong>{o}</strong></td>{years.map((y) => { const m = metrics.find((x) => x.org === o && x.year === y); return <td key={y}>{m ? `$${m.value.toLocaleString()}` : <span className="mute">Not on file</span>}</td>; })}<td className="small mute">{metrics.find((m) => m.org === o)!.source}</td></tr>)}</tbody></table></div><p className="small mute">Peers without an exact figure are left out. A 990-N only shows receipts are normally $50,000 or less, which is not a revenue amount.</p></section>
     <section className="panel stack"><h2>Peer comparison</h2><div className="scrollx"><table style={{ minWidth: 860 }}><thead><tr><th style={{ width: "16%" }}>Question</th>{peers.map((p) => <th key={p}>{p}</th>)}</tr></thead><tbody>{cats.map((c) => <tr key={c}><th scope="row">{c}</th>{peers.map((p) => { const x = cells.find((k) => k.peer === p && k.category === c)!, t = splitUrls(x.text); return <td key={p} title={x.cell}>{t.text} {t.urls.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer">{new URL(u).hostname}</a>)}</td>; })}</tr>)}</tbody></table></div></section></div></>;

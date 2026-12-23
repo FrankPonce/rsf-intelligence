@@ -58,15 +58,15 @@ export function sizeOf(facts: Fact[], shut: Set<string>, past: { count: number; 
   // Ten dollars is the price of a license or a race entry, never the size of a gift.
   facts = facts.filter((f) => f.kind !== "amount" || (f.data.max ?? 250) >= 250);
   const chosen = facts.find((f) => pick.includes(f.id) && f.kind === "amount" && ["range", "program_cap"].includes(f.data.amount!) && f.data.max && !shut.has(f.id) && !AVERAGE.test(f.text) && !(f.data.min && f.data.max / f.data.min > 20));
-  if (chosen) { const { min, max, program } = chosen.data; return { text: min && min < max! ? `${money(min)} to ${money(max!)}` : `Up to ${money(max!)}`, max: max!, basis: `${program ? `${program}. ` : ""}${chosen.text}`, from: "their rules" as const }; }
+  if (chosen) { const { min, max, program } = chosen.data; return { text: min && min < max! ? `${money(min)} to ${money(max!)}` : `Up to ${money(max!)}`, max: max!, min: min ?? null, basis: `${program ? `${program}. ` : ""}${chosen.text}`, from: "their rules" as const }; }
   const own = facts.filter((f) => f.kind === "amount" && !shut.has(f.id) && !AVERAGE.test(f.text)), main = own.filter((f) => !(f.data.amount === "program_cap" && SIDE.test(`${f.data.program} ${f.data.who}`))), range = main.find((f) => f.data.amount === "range" && f.data.max);
-  const seen = past.count >= 3 && past.median ? { text: past.low === past.high ? `About ${money(past.median)}` : `${money(past.low!)} to ${money(past.high!)}`, max: past.high, basis: `Middle half of ${past.count} grants on their tax return. Half were ${money(past.median)} or less.`, from: "past grants" as const } : null;
+  const seen = past.count >= 3 && past.median ? { text: past.low === past.high ? `About ${money(past.median)}` : `${money(past.low!)} to ${money(past.high!)}`, max: past.high, min: null, basis: `Middle half of ${past.count} grants on their tax return. Half were ${money(past.median)} or less.`, from: "past grants" as const } : null;
   // "$5,000 to $500,000" helps nobody choose a number, so what they really gave says more.
   if (seen && range?.data.min && range.data.max! / range.data.min > 20 && !main.some((f) => f.data.amount === "program_cap")) return { ...seen, basis: `${seen.basis} They say grants run ${money(range.data.min)} to ${money(range.data.max!)}.` };
   const usable: Amount[] = main.map((f) => ({ kind: f.data.amount!, label: f.text, min: f.data.min ?? null, max: f.data.max ?? null }));
-  const a = askSize(usable); if (a.max !== null) return { ...a, from: "their rules" as const };
+  const a = askSize(usable), min = usable.some((u) => u.kind === "program_cap" && u.max !== null) ? null : usable.find((u) => u.kind === "range")?.min ?? null; if (a.max !== null) return { ...a, min, from: "their rules" as const };
   if (seen) return seen;
-  return { ...a, from: "unknown" as const };
+  return { ...a, min: null, from: "unknown" as const };
 }
 const money = (x: number) => "$" + x.toLocaleString("en-US");
 export const middle = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y); return { count: a.length, median: a.length ? a[Math.floor(a.length / 2)] : null, low: a.length ? a[Math.floor(a.length / 4)] : null, high: a.length ? a[Math.floor((a.length * 3) / 4)] : null }; };

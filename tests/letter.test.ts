@@ -18,6 +18,7 @@ describe("an email laid out by code", () => {
   it("passes a true one and sends back names, numbers and money it was not given", () => {
     expect(faults(good, q)).toEqual([]); expect(faults({ ...good, hook: "You funded coaching with Marta Quill in 2025." }, q).length).toBeGreaterThan(0); expect(faults({ ...good, idea: "I'd like to try this for 300 local students." }, q).length).toBeGreaterThan(0); expect(faults({ ...good, ask: "Could we have $5,000 before March 1?" }, q).length).toBeGreaterThan(0);
   });
+  it("keeps the note about why them a note, not a line of the email", () => { expect(faults({ ...good, why: "I'm writing to you now because a call would help me." }, q).some((f) => f.startsWith("why:"))).toBe(true); });
   it("catches a voice pass that adds something", () => { const body = assemble(q, good); expect(drift(body, body, q)).toEqual([]); expect(drift(body, body + " We trained 900 players.", q).length).toBeGreaterThan(0); });
   it("says which dates are behind us", () => { expect(dated("Due December 1, 2026 and March 1, 2027.", T)).toMatch(/2026 \(in the past\).*2027 \(still to come\)/); });
 });

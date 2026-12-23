@@ -20,7 +20,7 @@ One rule runs through all of it: **the AI reads and words things, code decides w
 
 ## 2. The pipeline
 
-These numbers are from the latest full research data, run of 22 December 2026, with steps 9 and 10 run again on 23 December after your second review.
+These numbers are from the latest full research data, run of 22 December 2026, with steps 9 and 10 run again on 23 December after your third review.
 
 | Step | What happens | Result |
 |---|---|---|
@@ -32,13 +32,20 @@ These numbers are from the latest full research data, run of 22 December 2026, w
 | 6. Trace warm links | Starts from RSF's sponsors, partners, venues and board, and follows each to the funders | 13 with a way in |
 | 7. Settle open rules | Each becomes met, a date, a first step, by invitation, closed, or a question for a person | 142 of 167 closed or given a step |
 | 8. Audit | A second AI reading looks only for missed rules on likely winners | Missed rules go back to step 7 |
-| 9. Local news and events | Starts from what is happening here and only later asks who might pay. New, see section 5b | 220 stories read, 84 developments, 12 kept as openings. 273 events found on tax returns |
-| 10. Reasons and ideas | Finds public reasons to call, suggests ideas, checks partners, tests each idea | 124 suggested, 41 hold up |
+| 9. Local news and events | Starts from what is happening here and only later asks who might pay. New, see section 5b | 220 stories read, 87 developments, 12 kept as openings. 83 offers of help read, 12 kept. 273 events found on tax returns |
+| 10. Reasons and ideas | Finds public reasons to call, suggests ideas, checks partners, tests each idea | 125 suggested, 59 hold up |
 | 11. Individual donors | Only giving people made public | 51 kept of about 520 households |
 | 12. Funder files | Why them, who to call, what to ask, what is unknown. A second AI reading flags unsupported sentences, which are cut | One for each leader |
 | 13. Emails and proposals | Section 6 | Five on the shortlist |
 
-Counting every step that was run again, this took about 44 minutes, 2,632 AI calls, 10.0 million tokens in and 1.1 million out. At the listed price that is about $1.
+**What it costs.** An earlier version of this report said about $1. That was wrong, because it left out the stronger model. Measured on the last ideas step (step 10), at the prices listed in December 2026:
+
+| Model | Calls | Tokens in | Tokens out | Cost |
+|---|---:|---:|---:|---:|
+| DeepSeek V4.1 Flash, does the work | 1,007 | 3.90 million | 0.26 million | about $0.37 |
+| Kimi K3.1 Pro, gives the second opinion | 137 | 1.16 million | 0.79 million | about $9.70 |
+
+So the second opinion is nearly the whole bill, at about $10 each time the ideas are redone. DeepSeek is on a 75% discount now. The other steps use only DeepSeek and were not measured one by one.
 
 ## 3. How a fact gets in
 
@@ -261,6 +268,8 @@ The old version gave the AI rough notes and a list of don'ts. It padded, guessed
 
 These are now tests, with invented names, in `tests/regression.test.ts` and `tests/opportunity.test.ts`.
 
+**Found while preparing this version.** The second model had flagged that a plan said Sunday Sessions already serves athletes from Monterey County, which no source shows. The flag was stored and shown, but the email was still written from the old wording. Now a step takes such claims out of the plan before any email is written, and code refuses the new wording if it adds a name or number. It changed 18 of 59 plans. Claude, the AI that helps build this, read all 18 changes. No person has yet.
+
 ### The comparison you asked for: before and after your second review
 
 Each version ran twice, on the same funders and facts. A third model, GLM 5.4, which plays no part in the engine, then compared the ideas for each of 21 funders without being told which side was which. It saw every pair twice with the sides swapped. That makes 84 judgements. One failed and 83 counted.
@@ -327,7 +336,7 @@ What to keep in mind:
 5. **Two true facts can be joined into a false one.** The name and number checks cannot see that.
 6. **Company funders are the weak spot.** No free list exists, so finding them depends partly on what the model suggests.
 7. **Some sites cannot be read,** and grant lists inside some attachments are missed. A funder can rank low just because its site was closed to us.
-8. **Contacts often lack an email.** In the latest run 35 of 41 ideas name a person, but only 12 have an email for them.
+8. **Contacts often lack an email.** In the latest run 53 of 59 ideas name a person, but only 14 have an email for them.
 9. **Budgets rest on our assumed counts** and a 2023 pay figure. The coach rate is worked out from a yearly average.
 10. **Results vary between runs,** because the model and the pages do.
 11. **Signals still miss a lot.** Podcast search and worldwide news search turned the engine away or do not allow it, and the two local daily papers are closed to it, so interviews and trade association pages are mostly unseen.
@@ -339,7 +348,7 @@ Six questions count, each marked 0, 1 or 2: only fits this funder, backed by sou
 
 Code marks them from the records. The second model marks them too, and **the lower mark counts**. Good needs 7 of 12 and has to be about this funder in particular. Exceptional still needs 11 of 14 across all seven, no zero anywhere, evidence, a real fit with the funder's mission, and a second opinion. The rest is Generic. As you asked, nothing is tuned to raise the number of Exceptional ideas.
 
-@@BAR@@
+In the final run 59 ideas hold up: **0 Exceptional, 15 Good and 44 Generic.** Marks are lost most often on "only fits this funder" (a zero for 30 of 59). 35 of the 59 mention Sunday Sessions, so the list still leans on RSF's best known program.
 
 Scoring changes were made while looking at results, so weigh them yourself:
 
@@ -355,6 +364,7 @@ Scoring changes were made while looking at results, so weigh them yourself:
 3. Is anything in the dropped list a mistake?
 4. Which of the weaknesses in section 9 would you fix first?
 5. Are the budget and hosting assumptions reasonable for a group this size?
+6. How would you rate the design and the flow? Every screen is in [ui-review.md](ui-review.md), with its own questions.
 
 ## 12. Where to look in the code
 
@@ -367,6 +377,7 @@ The code is public: [github.com/FrankPonce/rsf-intelligence](https://github.com/
 | `src/intel/prompts.ts` | Every research prompt |
 | `src/domain/pieces.ts` | Cutting pages into pieces and marking amounts and dates before the AI reads them |
 | `src/components/flow.tsx` | The clickable picture of the whole pipeline, at `/how` |
+| [`docs/ui-review.md`](ui-review.md) | Every screen, the main flows and the words on them, for rating the design |
 | `src/domain/facts.ts` | The evidence rules and funder order |
 | `src/domain/quality.ts` | The three scores and the seven questions |
 | `src/domain/settle.ts` | How open rules are closed |
@@ -536,6 +547,14 @@ You are a senior fundraising adviser with thirty years on California's central c
 specificity: 2 only if it could not have been written for another funder. novelty: 2 only if it would tell the founder something they probably had not thought of. evidence: do the facts carry the claims. value: would a yes matter, in money or in a relationship that leads to it. feasibility: could two or three busy people do it. action: is the first step concrete and right. advantage: is it better than the obvious request to this funder, and why.
 Judge the plan as the kind it is. Money: can they apply, is it worth the hours, can the date be met. A plain request that fits well is useful: do not mark value or advantage down for being plain. Invitation: does it reach somebody who decides, for little time. Goods: does it save a real cost. Joining: does it already run and suit these young people. New event: what do small groups really keep from one.
 Try to prove it wrong first. Look hardest at: a past grant to somebody else read as proof that this nonprofit may apply, a tax form read as an open door, a group named as a partner that never agreed, an old or unclear link between a person and an interest. The plan already says that nobody has been asked, so "no agreement is shown" is not a doubt worth listing. List only what matters, none if there is none. Most plans deserve ones. Use "fatal" only for a stated rule or a passed date with the facts to prove it.
+````
+
+### Take out what could not be backed up
+
+````text
+You get what a nonprofit already runs, a plan, and a list of claims in the plan that a second reader could not back up.
+Rewrite the plan so it no longer states, as already true, anything on that list about the nonprofit, its programs or its young people: who it serves, where, how many, what it runs now. Take those words out, or say it as something the nonprofit would like to do. What it already runs, it already runs: a grant can keep that going, and the plan never says to start it. Only when the plan takes a program to a place where nothing shows it runs, say bring it there, not keep or sustain it there. Leave every other sentence as it is, and leave the request itself alone. A claim that is an opinion, or is not in the plan, changes nothing. Add no new fact, name or number.
+Return JSON: {"plan": "the whole plan, rewritten or unchanged"}.
 ````
 
 ### Read a local news story

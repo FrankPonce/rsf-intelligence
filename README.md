@@ -230,7 +230,7 @@ copy of each dataset at a time. AI keys, the live site and importing the workboo
 | [`src/app`](src/app), [`src/components`](src/components) | Screens and the local API |
 | [`scripts`](scripts) | Research runs, demo data, terrain images and the hosted copy |
 | [`fixtures/demo`](fixtures/demo) | Invented workbook, funders, donors, ideas and event |
-| [`docs`](docs) | [Research](docs/research.md) · [operations](docs/operations.md) · [benchmark](docs/benchmark.md) · [contact sheet](docs/contact-sheet.pdf) · [roadmap](ROADMAP.md) |
+| [`docs`](docs) | [Research](docs/research.md) · [operations](docs/operations.md) · [benchmark](docs/benchmark.md) · [every screen](docs/ui-review.md) · [contact sheet](docs/contact-sheet.pdf) · [roadmap](ROADMAP.md) |
 | `data/` | Private workbook, database and exports. Ignored by git |
 
 ---

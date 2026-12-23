@@ -89,7 +89,7 @@ export function faults(o: Record<string, unknown>, q: Asked): string[] {
     if (x.key === "ask" ? asks !== 1 || !t.endsWith("?") : asks) say(x.key === "ask" ? "write exactly one question and nothing after it" : "no questions here"); if (x.key === "idea" && !/^(I'd|I would|We'd|We would) like to\b/.test(t)) say(`start with "I'd like to"`);
     if (/\$\s?\d/.test(t)) say("leave money amounts out"); if (/\b(he|she|him|her|his|hers)\b/i.test(t)) say("use the name or they, never he or she"); if (/\bour founder\b|\bReggie Stephens (is|was|has|played|spoke)\b/i.test(t)) say("Reggie is the writer, so say I");
     if (q.shape !== "friend" && q.name.length > 2 && new RegExp(`\\b${q.name}\\b`).test(t)) say("you are writing to this person, so say you, not their name"); if (x.key === "ask" && t.includes(q.org)) say(`say you, not ${q.org}`); }
-  const why = text("why"); if (/\b(he|she|him|her|his|hers)\b/i.test(why) || STALE.test(why)) out.push("why: plain words, and never he or she");
+  const why = text("why"); if (/\b(he|she|him|her|his|hers)\b/i.test(why) || STALE.test(why)) out.push("why: plain words, and never he or she"); if (/\b(I|I'm|I'd|I've|me|my)\b/.test(why)) out.push("why: this is a note to Reggie about the reader, not a line of the email, so no I or me");
   return out;
 }
 

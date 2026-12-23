@@ -171,6 +171,8 @@ const GOODS: Partial<Record<How, string>> = { inkind: "Goods or space, not money
 export const guessed = (t: string) => (t.match(/\b(he|she|him|her|his|hers|himself|herself)\b/gi) ?? []).length;
 /** The same names and numbers, about the same length. */
 export const keeps = (a: string, b: string) => { const bits = (t: string) => (t.match(/\d[\d,.]*\d|\d|\b[A-Z][\w’'-]+/g) ?? []).map((w) => w.toLowerCase()).filter((w) => !/^(he|she|his|her|they|their|the|if)$/.test(w)), y = new Set(bits(b)); return b.length > a.length * 0.7 && b.length < a.length * 1.4 && bits(a).every((w) => y.has(w)); };
+/** A shorter telling of the same plan: every name and number in it was already there, and most of it is left. */
+export const trims = (a: string, b: string) => { const bits = (t: string) => (t.match(/\d[\d,.]*\d|\d|(?<=[a-z,;] )[A-Z][\w’'-]+/g) ?? []).map((w) => w.toLowerCase()), low = a.toLowerCase(); return b.length > a.length * 0.45 && b.length < a.length * 1.15 && bits(b).every((w) => low.includes(w)); };
 const FLOOR = "Big enough for this grant", southOnly = (cs: Condition[]) => cs.some((c) => /monterey/i.test(c.rule) && !/santa cruz/i.test(c.rule) && core(c.rule));
 /** Something is only "coming up" when a page gave a day that is still ahead. That an event exists says nothing about when. */
 export const coming = (signals: Signal[], today: string) => signals.flatMap((g) => datesIn(`${g.quote} ${g.text}`, today).filter((d) => d.sure && !d.whole && d.day > today).map((d) => d.day)).sort()[0] ?? null;

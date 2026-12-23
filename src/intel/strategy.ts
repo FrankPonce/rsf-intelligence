@@ -1,7 +1,7 @@
 /** Ideas become research. Each one is looked into, tested against the funder's own rules, and dropped if it does not hold. */
 import crypto from "node:crypto";
 import { proven, sizeOf, type Fact, type Raw } from "@/domain/facts";
-import { aim, finishOne, fixed, guessed, HOWS, keeps, LENSES, merge, propose, similar, routed, spread, tied, verdict, weigh, type Idea, type Lens, type Opening, type Opportunity, type Partner, type Similar } from "@/domain/opportunity";
+import { aim, finishOne, fixed, guessed, HOWS, keeps, trims, LENSES, merge, propose, similar, routed, spread, tied, verdict, weigh, type Idea, type Lens, type Opening, type Opportunity, type Partner, type Similar } from "@/domain/opportunity";
 import { applies, capOf, dayFor, worksFor } from "@/domain/evidence";
 import { forMoney, JUDGED, KINDS, kindOf } from "@/domain/kinds";
 import { best, DIMS, judged, quality, type Dim, type Mark } from "@/domain/quality";
@@ -116,7 +116,7 @@ export async function strategy(x: Ctx): Promise<{ opps: Opportunity[]; signals: 
   await opinion([...fixes.values()]); let better = 0; const all2 = live.map((o) => { const n = fixes.get(o.id); if (!n || n.verdict === "drop" || !n.review || (kindOf(o.how) === "funding" && kindOf(n.how) !== "funding")) return o; const rest = live.filter((y) => y !== o); if (quality(n, [...rest, n]).total < quality(o, live).total + (n.id === o.id ? 1 : 0)) return o; better++; return { ...n, ...(o.initiative ? { initiative: o.initiative } : {}), first: { title: o.title, what: o.what, review: o.review! } }; });
   const last = best(judged(spread(all2)), 3); last.rest.forEach(aside); live = judged(last.keep); done = [...done.filter((o) => !live.includes(o) && !live.some((y) => y.id === o.id)).map((o) => (all2.includes(o) || o.verdict === "drop" ? o : { ...o, verdict: "drop" as const, why: "Replaced by a stronger version of the same idea." })), ...last.rest.filter((o) => !done.includes(o)), ...live];
   x.say(`A second opinion on ${first4.keep.length} ideas ruled out ${out}. ${better} were replaced by a stronger version, and ${first4.rest.length + last.rest.length} that hold up were set aside for better ones`);
-  await sayThey(live); await writeNotes(live, x.order, x.me, x.today);
+  await sayTrue(live, x.me); await sayThey(live); await writeNotes(live, x.order, x.me, x.today);
   const shared = new Set(live.flatMap((o) => o.initiative ?? [])).size;
   x.say(`Opportunities: ${first.length + again.length} ideas for ${targets.length} funders, ${partners.size} possible partners looked up, ${read} more pages read. ${live.length} hold up, ${shared} pieces of work could go to more than one funder, ${done.length - live.length} dropped`);
   const gone = done.filter((o) => o.verdict === "drop"); return { opps: [...live, ...gone.filter((o, i) => gone.findIndex((y) => entityKey(y.title) === entityKey(o.title) && y.openings[0]?.cand === o.openings[0]?.cand) === i)], signals };
@@ -139,6 +139,13 @@ export async function sayThey(live: Opportunity[]): Promise<number> {
   let n = 0; await each(live, 8, async (o) => { const spots: [Record<string, unknown>, string][] = [[o, "what"], [o, "hook"], ...o.steps.map((s) => [s, "text"] as [Record<string, unknown>, string]), ...o.openings.flatMap((x) => [[x, "ask"], [x, "why"], ...x.conditions.map((c) => [c, "text"])] as [Record<string, unknown>, string][])], bad = spots.filter(([at, k]) => guessed(String(at[k] ?? "")) > 0); if (!bad.length) return;
     const texts = [...new Set(bad.map(([at, k]) => String(at[k])))]; try { const r = list<string>((await study(P.THEY, `${texts.map((t, i) => `${i + 1}. ${t}`).join("\n")}`, 2500)).lines);
       texts.forEach((t, i) => { const to = str(r[i], 900).replace(/^\d+\. /, ""); if (!keeps(t, to) || guessed(to) >= guessed(t)) return; for (const [at, k] of bad) if (at[k] === t) { at[k] = to; n++; } }); } catch (e) { if (/key|credit/.test((e as Error).message)) throw e; } });
+  return n;
+}
+
+/** What the second reader could not back up about RSF leaves the plan before anybody writes an email from it. */
+export async function sayTrue(live: Opportunity[], me: Profile): Promise<number> {
+  let n = 0; await each(live, 8, async (o) => { const wrong = o.review?.wrong ?? []; if (!wrong.length) return;
+    try { const to = str((await study(P.DOUBTED, `WHAT IT RUNS, IN SANTA CRUZ COUNTY UNLESS IT SAYS OTHERWISE\n${me.programs.map((p) => `- ${p.name}: ${p.what}`).join("\n")}\n\nTHE PLAN\n${o.what}\n\nCLAIMS NOBODY COULD BACK UP\n${wrong.map((w) => `- ${w.claim} ${w.why}`).join("\n")}`, 2500)).plan, 1200).replace(/^(the )?plan\b:?\s*/i, ""); if (to && to !== o.what && trims(o.what, to)) { o.what = to; n++; } } catch (e) { if (/key|credit/.test((e as Error).message)) throw e; } });
   return n;
 }
 

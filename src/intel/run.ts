@@ -18,7 +18,7 @@ import { byModel, MODEL, study, usage } from "./ai";
 import { ensureLists, filingUrl, filingsByEin, isPerson, listed, local, readFilings, title, type Filing, type Ref } from "./irs";
 import { courseDrafts, type Course } from "./course";
 import * as P from "./prompts";
-import { sayThey, strategy, writeNotes } from "./strategy";
+import { sayThey, sayTrue, strategy, writeNotes } from "./strategy";
 import { donorsOf } from "./donors";
 import type { Donor } from "@/domain/donors";
 import { newest } from "@/domain/nearby";
@@ -323,7 +323,7 @@ export async function research(o: { limits?: Partial<Limits>; resume?: Run; know
   }
 
   // Writes the first messages again and touches nothing else.
-  if (run.stage === "notes") { const said = await sayThey((run.opps ?? []).filter((o) => o.verdict !== "drop")); if (said) say(`${said} lines no longer guess he or she`); const n = await writeNotes((run.opps ?? []).filter((o) => o.verdict !== "drop"), run.cands, me, today); say(`${n} first messages written again`); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
+  if (run.stage === "notes") { const fixed = await sayTrue((run.opps ?? []).filter((o) => o.verdict !== "drop"), me); if (fixed) say(`${fixed} plans no longer state what the second reader could not back up`); const said = await sayThey((run.opps ?? []).filter((o) => o.verdict !== "drop")); if (said) say(`${said} lines no longer guess he or she`); const n = await writeNotes((run.opps ?? []).filter((o) => o.verdict !== "drop"), run.cands, me, today); say(`${n} first messages written again`); run.stage = "done"; run.ended = new Date().toISOString(); save(); return run; }
 
   // Reads what is new about funders that already have ideas, and leaves the ideas alone.
   if (run.stage === "signals") {

@@ -28,7 +28,7 @@ export async function startSearch(b: { by?: string }, site: string): Promise<{ s
   if (!SAVES) throw new Refused("Searches start on the live site.", 409); if (!process.env.RSF_AI_KEY) throw new Refused("Searches are not switched on yet. The site needs its AI key first.", 503);
   const by = need(b.by, "Your name"), old = await getSearch(), now = new Date().toISOString();
   if (!mayStart(old, now)) throw new Refused(old!.state === "running" ? "A search is already running." : `The last search is recent. The next one can start on ${day(nextDay(old)!)}.`, 409);
-  const n = (old?.n ?? 0) + 1, about = await getAbout(), input = { known: await onFile(), own: linesOf(about, now.slice(0, 10)), partners: about.partners, wants: { needs: about.needs, limits: about.limits, offers: about.offers } };
+  const n = (old?.n ?? 0) + 1, about = await getAbout(), input = { known: await onFile(), own: linesOf(about, now.slice(0, 10)), partners: about.partners, wants: { needs: about.needs, limits: about.limits, problems: about.problems, offers: about.offers } };
   // Storage gives each number out once, so two presses cannot start two searches.
   try { await (await sdk()).put(`${PRE}search/started-${n}.json`, JSON.stringify({ by, now }), { access: "private", token: token(), addRandomSuffix: false, contentType: "application/json" }); } catch { throw new Refused("A search is already starting.", 409); }
   const s: Search = { n, by, started: now, state: "running", step: "Getting ready", at: now, slices: 1 }; await write(s);

@@ -27,8 +27,9 @@ RSF Intelligence is a private workspace for the [Reggie Stephens Foundation](htt
 question: **who should we approach next, through whom, for what, and on what evidence?**
 
 It finds funders and individual donors by itself, reads tax returns, websites and local news, works out whether RSF
-qualifies, looks for someone RSF already knows there, and opens on a finished email. It also looks past grants: paid program
-work, event sponsors, employee giving and national programs.
+qualifies, looks for someone RSF already knows there, and opens on a finished email. It also looks past grants: city money, paid
+program work, event sponsors, fundraising deals with businesses, employee giving and national programs. And it can start
+from a problem instead of a funder, and compare every way to solve it.
 
 > *Open it, and the next call is already there.*
 
@@ -54,7 +55,7 @@ work, event sponsors, employee giving and national programs.
 |---|---|
 | ![Explore: funders on a terrain map of Monterey Bay, with one funder's file open](docs/images/explore.jpg) | ![Ideas: three recommendations from three different places, each with what to do first](docs/images/ideas.jpg) |
 | **Money and help beyond grants** | **People who already give nearby** |
-| ![Resources and support: paid program work in the giver's own words, with who can use it, how, and what could stop it](docs/images/resources.jpg) | ![Individual donors on the map, with what each one gave and to whom](docs/images/donors.jpg) |
+| ![Resources and support: ways to cover running costs side by side, then one offer in the giver's own words, with who can use it and how](docs/images/resources.jpg) | ![Individual donors on the map, with what each one gave and to whom](docs/images/donors.jpg) |
 | **Reasons to call this year** | **Slides that move over the map** |
 | ![Reasons to call: anniversaries, what people care about, and what is new](docs/images/reasons.jpg) | ![Presentation: the first three funders, with a route between them on the map](docs/images/deck.jpg) |
 | **The next conversation** | **Emails already written** |
@@ -82,13 +83,14 @@ From the research of 22 and 23 December 2026:
 | **142 of 167** | open eligibility rules settled or given a next step. 25 still need a person to ask |
 | **13** | funders with a way in: 9 that know RSF, 4 one step away |
 | **125 → 59** | ideas suggested, and ideas that held up |
-| **196 → 22** | offers beyond grants read in full, and offers kept |
+| **788 → 60** | offers of money and help read in the giver's own words, and offers put forward. Another 160 small ones that checked out sit in a fold |
+| **35** | ways to solve seven kinds of need, each searched on its own and compared by cost, hours and how long it lasts |
 | **21** | golf sponsor packages priced, to compare with RSF's own |
-| **13 of 16** | openings a separate blind search listed that the app also shows. It was 11 before it looked past grants |
+| **11 of 33** | openings on a new, harder blind list that the app put forward the first time, up from 9. After one round of fixes, 19 are on the page. On the first, easier list it shows 13 of 16 |
 | **220 → 84 → 12** | local news stories read, developments the papers really describe, and openings kept |
 | **225 → 11** | public facts noted about funders, and the ones that are a real reason to call now |
 | **51** | individual donors kept, out of about 520 households looked at |
-| **287** | automated tests |
+| **312** | automated tests |
 
 <sub>An earlier run, compared with the hand-made workbook: [docs/benchmark.md](docs/benchmark.md). Nobody at a funder has confirmed these results.</sub>
 
@@ -102,14 +104,14 @@ From the research of 22 and 23 December 2026:
 | 🗺️&nbsp;**Explore** | Every prospect on a terrain map, a network of introductions, or a list, with a file on each. Contacts and Relationships are here too |
 | 💡&nbsp;**Ideas,&nbsp;Recommended** | Three to start with, each from a different place, then the next best of each kind, and finds that fit together |
 | 🚀&nbsp;**All&nbsp;opportunities** | What RSF could do for each funder, scored from 0 to 100, with the person to contact, the first step and a first message |
-| 🤲&nbsp;**Resources&nbsp;and&nbsp;support** | Paid program work, event sponsors, employee giving, national programs and free help, each in the giver's own words |
+| 🤲&nbsp;**Resources&nbsp;and&nbsp;support** | City money, paid program work, sponsors, business deals and free help, each in the giver's own words. Each need starts with the easiest answer and compares every way to solve it |
 | 📰&nbsp;**Local&nbsp;openings** | Stories in the local papers where somebody asks for something, or where anyone can join |
 | 🎉&nbsp;**Reasons&nbsp;to&nbsp;call** | Anniversaries, what a named person says they enjoy, what is new, and what they already pay for. Each links to its source |
 | ⛳&nbsp;**Fundraising&nbsp;events** | What golf days, galas and runs nearby really kept over the years, who sponsors them, and what a sponsor package costs |
 | 🎤&nbsp;**Studio,&nbsp;Present** | A finished email for each shortlisted funder, one-page proposals, pitch decks and briefs, plus [animated slides](https://rsf-intelligence-demo.vercel.app/present) you can present and record |
 | ⭐&nbsp;**Shortlist,&nbsp;Calendar** | A ranking people control, grant windows and follow-ups. Both open from Today |
 | 💛&nbsp;**Individual&nbsp;donors** | People and family foundations that already give nearby: what they gave, to whom, how to reach them, and a score that shows its reasons |
-| 🧡&nbsp;**RSF&nbsp;profile&nbsp;and&nbsp;needs** | RSF's story, programs, dates, partners and what it needs most. Every email, proposal and search reads from here |
+| 🧡&nbsp;**RSF&nbsp;profile&nbsp;and&nbsp;needs** | RSF's story, programs, dates, partners, what it needs most and any problem it wants solved. Every email, proposal and search reads from here |
 | 🔭&nbsp;**Find&nbsp;new** | One button that runs the whole research engine again, once a month, and shows how far it is |
 | ↩️&nbsp;**Recent&nbsp;changes** | Who saved what on the live site, with undo |
 | 🔀&nbsp;**How&nbsp;it&nbsp;works** | The whole pipeline as a board you can click through, with code, AI and people in different colors |
@@ -185,7 +187,10 @@ flowchart LR
   gifts in local news. It keeps no home address, wealth or family details, and each gift links to its page.
 - **Some ideas start from the news.** It reads local stories for something that is really happening, asks what RSF could add, and only then
   looks for who might pay.
-- **It looks past grants.** Schools and agencies that pay outside groups, event sponsors, employee giving and national programs. An offer
+- **It starts from the problem, too.** Tell it "nobody does the books" and it looks for every way to solve that, then starts with the one
+  that asks least of a tiny staff.
+- **It learns a little.** When staff rate ideas, similar ones move up or down a few places, and the card says why.
+- **It looks past grants.** City money, agencies that pay outside groups, event sponsors, business deals, employee giving and national programs. An offer
   needs its own words on the page, still has to be open, and has to be meant for a group like RSF.
 - **Each ask is judged by its own rules.** Money, a first meeting, donated goods, joining a program and running an event need different things.
 - **One idea, one version.** An email, its proposal and its brief are tied to the same version of the same idea.
@@ -262,7 +267,7 @@ copy of each dataset at a time. AI keys, the live site and importing the workboo
 - Research starts when someone presses the button. It does not repeat by itself or flag what changed since the last run yet.
 - Anyone with RSF's link can change things there. Names are typed, not checked, but every save is listed and most can be undone.
 - It can read an old page as current. When two pages name different people in charge, the file says so, but check names and dates before calling.
-- Its web search is good at finding pages but misses some. In the blind test above, three of 16 known openings are not shown.
+- Its web search is good at finding pages but misses some. In the blind test above, 15 of 33 known openings are not shown, among them small city grants and some shops' donation forms.
 - Federal contracts on SAM.gov need a key RSF has to request, and California's contract site turns automated visits away, so both are missing.
 - Recommendation decks list the next step, the ask and what to confirm, but not yet the reason for each funder.
 - "Checked" dates on facts from the workbook are the day they were imported, not the day someone last read the source.

@@ -133,6 +133,7 @@ create table if not exists letter(
 alter table letter add column if not exists pin jsonb;
 alter table draft add column if not exists pin text;
 create table if not exists opinion(id text primary key, title text not null, marks jsonb not null, result text, note text not null default '', by_name text not null, at timestamptz not null default now());
+alter table opinion add column if not exists tags jsonb;
 create table if not exists intel(id text primary key, at timestamptz not null, data jsonb not null);
 create table if not exists find(key text primary key, state text not null, org_id text, reason text not null default '', by_name text not null, at timestamptz not null default now());
 create index if not exists job_next on job(cycle_id, state, priority);

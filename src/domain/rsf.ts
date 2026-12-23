@@ -12,7 +12,7 @@ export const OURS: About = {
     { say: "We take local students to tour historically Black colleges, in partnership with Morgan State University.", when: "college, hbcu, scholar", until: "" },
     { say: "Our Sunday Sessions give youth, high school and college athletes free speed, agility and leadership training.", when: "", until: "" },
   ],
-  partners: [], news: [], needs: {}, limits: [], offers: OFFERS,
+  partners: [], news: [], needs: {}, limits: [], problems: [], offers: OFFERS,
 };
 const text = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""), full = (t: string) => (!t || /[.!?]$/.test(t) ? t : t + "."), rows = (v: unknown) => (Array.isArray(v) ? v : typeof v === "string" ? v.split("\n") : []);
 /** Whatever came from the form or an old save, in one safe shape. */

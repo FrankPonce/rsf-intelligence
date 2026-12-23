@@ -79,16 +79,16 @@ Staff, half a minute.
 |---|---|---|---:|---:|
 | Today | Who to call next, the reason, and what is waiting on a person. | The first screen after signing in. | 1.0 | 1.6 |
 | Explore, map | Every funder, company and event around Monterey Bay. A pin opens its file on the right. | Menu: Explore. | 1.0 | 1.4 |
-| Ideas, Recommended | Three to start with, each from a different place. Then the next best of each kind, and finds that fit together. | Menu: Ideas. | 1.0 | 2.9 |
-| Ideas, All opportunities | One idea in full: why now, first step, what has to be true, how it scores. | Ideas, second tab. Or “View opportunity” on any card. | 1.0 | 2.2 |
-| Ideas, Resources and support | Paid program work, sponsors, employee giving and national programs, then help for each need. | Ideas, third tab. | 1.0 | 2.6 |
+| Ideas, Recommended | Three to start with, each from a different place. Then the next best of each kind, and finds that fit together. | Menu: Ideas. | 1.0 | 3.0 |
+| Ideas, All opportunities | One idea in full: why now, first step, what has to be true, how it scores. | Ideas, second tab. Or “View opportunity” on any card. | 1.0 | 1.3 |
+| Ideas, Resources and support | City money, paid program work, sponsors, business deals and national programs, then help for each need. Each need starts with the easiest answer and compares every way to solve it. | Ideas, third tab. | 1.0 | 3.2 |
 | Ideas, Local openings | Local stories where somebody asked for something RSF has, or where anyone can join. | Ideas, fourth tab. | 1.0 | 1.7 |
 | Ideas, Reasons to call | Anniversaries, new programs and public interests that make a call natural. | Ideas, under Research. | 1.0 | 3.3 |
 | Ideas, Fundraising events | What local fundraisers really keep after costs, and who sponsors them. | Ideas, under Research. | 1.0 | 1.9 |
 | Studio | Write, change and open the emails. Slides and briefs come from here too. | Menu: Studio. Or “Read the email” on Today. | 1.0 | 2.8 |
 | Presentation | Slides for the board, made from the current shortlist. | “Present” on Today, or “Watch the presentation” in Studio. | 1.0 | 1.0 |
-| RSF profile and needs | What every email and search says about RSF. Reggie can edit all of it. | Workspace: RSF profile and needs. | 3.4 | 5.6 |
-| RSF profile, what RSF needs | Three buttons for each need. The answers steer the search for help. | Further down the same page. | 3.4 | 5.6 |
+| RSF profile and needs | What every email and search says about RSF. Reggie can edit all of it. | Workspace: RSF profile and needs. | 3.6 | 5.8 |
+| RSF profile, what RSF needs | Three buttons for each need. The answers steer the search for help. | Further down the same page. | 3.6 | 5.8 |
 | Find new | One button that runs the whole search. It is switched off in the demo. | Workspace: Find new. Or the button on Today. | 1.0 | 1.0 |
 | Recent changes | Every save, with undo. | Workspace: Recent changes. | 1.0 | 1.0 |
 | Shortlist | The five to approach first, in order, with a reason for each. | The Shortlist button on Today. | 1.9 | 4.2 |
@@ -389,8 +389,9 @@ Harvest Lark Foods
 Bridge Internships
 Saltmarsh College
 Only if RSF needs it
-Build a set of practice goals
-Kestrelton Builders
+Books for Good
+Harbor Ledger Volunteers
+Only if RSF needs it
 Good for the young people
 Things players could use or join
 Summer Paid Tryouts
@@ -414,61 +415,36 @@ Research
 Reasons to call
 Fundraising events
 Every kind
-Ask for money (14)
-Get help or goods (6)
+Ask for money (3)
+Get help or goods (2)
 Good for the young people (1)
 Ask for money
 77
 Job site day for older players
 Grant, Lantern Community Fund
-74
-Job site day for older players
-Grant, Harbor Trades Trust
-Already gives: Harbor Trades Trust
-73
-25 places for 25 years
-Anniversary gift, Summit Field Supply
-Anniversary: Summit Field Supply
 70
 Youth fishing day at the pier
 Sponsorship, Summit Field Supply
 Cares about: Dario Whitcombe
-68
-Mentors for the winter term
-Grant, Copperwren Community Trust
-Anniversary: Copperwren Community Trust
-64
-Letters to next year's freshmen
-Grant, Starthistle Giving Circle
-Show 8 more like this
+78
+Friday night flag under the lights
+Grant, Pelagic Lantern Foundation
+What is new: Pelagic Lantern Foundation
 Get help or goods
-69
-Build a set of practice goals
-Goods or space, Kestrelton Builders
-Took part in: Gideon Galewright
 69
 Breakfast before Sunday training
 Goods or space, Harvest Lark Foods
 Cares about: Harvest Lark Foods
-68
-Match what the staff give in March
-Staff giving and volunteering, Juniperson Engineering
-What is new: Juniperson Engineering
-67
-Tool night with the trades
-Staff giving and volunteering, Galewright Tool Company
-67
-Money skills for the first paycheck
-Staff giving and volunteering, Lanternby Bank
-70
-Boots on every player
-Goods or space, Lark & Anchor Outfitters
-Cares about: Corwin Violetree
+69
+Build a set of practice goals
+Goods or space, Kestrelton Builders
+Took part in: Gideon Galewright
 Good for the young people
 71
 Charity team at the May 5K
 Join their event, Coastline Run Club
 Their event: Coastline Run Club
+Ordinary asks (15)
 Looked at and dropped (2)
 77
 JOB SITE DAY FOR OLDER PLAYERS
@@ -567,16 +543,35 @@ Reasons to call
 Fundraising events
 Money and help that already exist, in the words of the people who give them. Nobody has asked them yet.
 Everything
+City and county money (1)
 Paid to deliver programs (1)
-Event sponsors (1)
+Event sponsors (2)
+Fundraising deals with businesses (1)
 Employee giving (1)
 National sports and education programs (1)
 Money for running costs (1)
-Staff and volunteers (1)
+Staff and volunteers (3)
 Transportation (1)
 Places to train and meet (1)
 Equipment (1)
 Good things for the young people (1)
+CITY AND COUNTY MONEY
+Local public grants to community groups
+Anyone can apply or join
+Neighborhood Youth Fund
+City of Tidemarsh
+Grants of up to $8,000 for summer programs run by local groups.
+Up to $8,000.
+Ask first. Ask the city clerk if a free training series counts as a summer program.
+“The Neighborhood Youth Fund gives local nonprofits up to $8,000 for summer programs” city-of-tidemarsh.example
+Who can use it
+Local nonprofits
+How
+Apply through the city clerk by March 12.
+What could stop it
+The city pays after the summer, not before.
+1 to 4 hours until there is an answer.
+Tell us what you think
 PAID TO DELIVER PROGRAMS
 They already have public money for work like RSF's
 Anyone can apply or join
@@ -584,7 +579,7 @@ After-School Partner Proposals
 Fernhollow School District
 Pays outside groups to run after-school sport and wellness sessions.
 Ask first. Ask the expanded learning office when fall proposals are read.
-“We contract with community groups to run after-school sport and wellness sessions” example.org
+“We contract with community groups to run after-school sport and wellness sessions” fernhollow-school-district.example
 Who can use it
 Community groups with insurance
 How
@@ -601,13 +596,40 @@ Pelican Bank
 Sponsors local charity events, up to $2,500.
 Up to $2,500.
 Ask first. Ask the branch manager if the All-Star Game fits this year's sponsorships.
-“Pelican Bank sponsors local charity events with up to $2,500” example.org
+“Pelican Bank sponsors local charity events with up to $2,500” pelican-bank.example
 Who can use it
 Local charities
 How
 Fill in the sponsor request form.
 What could stop it
 They want 60 days of notice.
+1 to 4 hours until there is an answer.
+Tell us what you think
+Our idea, not an offer
+Ask Kestrelton Builders to sponsor
+Kestrelton Builders
+A local business (builder in Salinas) that already backs a group near here.
+Thanked as a sponsor by Saltgrass Golf Classic, Harbor Youth Anglers. Write to office@example.org.
+Ask first. Ask the manager at Kestrelton Builders if they would sponsor RSF's next event, as they did for Saltgrass Golf Classic.
+“Kestrelton Builders” kestrelton-builders.example
+What could stop it
+They have not said they take requests, and a logo does not show what they paid.
+1 to 2 hours until there is an answer.
+Tell us what you think
+FUNDRAISING DEALS WITH BUSINESSES
+A share of sales or tickets, or prizes to auction
+Anyone can apply or join
+Give Back Tuesdays
+Tidepool Tacos
+A local charity gets 20% of sales from guests who show its flyer.
+Ask first. Ask the manager which Tuesday in March is open.
+“Your group earns 20% of sales from every guest who shows your flyer” tidepool-tacos.example
+Who can use it
+Local charities and teams
+How
+Pick a Tuesday on the request form.
+What could stop it
+It only pays if families come.
 1 to 4 hours until there is an answer.
 Tell us what you think
 EMPLOYEE GIVING
@@ -618,7 +640,7 @@ Summit Field Supply
 Pays $500 to a charity where an employee volunteers 20 hours.
 $500.
 Ask first. Ask the coaches if anyone works at Summit Field Supply.
-“We give $500 to any charity where an employee volunteers 20 hours” example.org
+“We give $500 to any charity where an employee volunteers 20 hours” summit-field-supply.example
 Who can use it
 Charities where staff volunteer
 How
@@ -634,7 +656,7 @@ First Flags
 Open Field Alliance
 A starter kit of flag football equipment for new girls teams.
 Ask first. Ask the program desk when the next kits go out.
-“New girls teams receive a starter kit of flags, balls and equipment” example.org
+“New girls teams receive a starter kit of flags, balls and equipment” open-field-alliance.example
 Who can use it
 Nonprofit youth teams anywhere
 How
@@ -645,12 +667,14 @@ The page gives no date for the next round.
 Tell us what you think
 MONEY FOR RUNNING COSTS
 Staff, rent, insurance and the everyday bills
+Start here: Give Back Tuesdays from Tidepool Tacos. Pays RSF. About 4 hours to get an answer. Lasts: one night to one season.
+Compare 2 ways to solve this
 Anyone can apply or join
 Neighbor Nights
 Harvest Lark Foods
 Part of one evening's sales goes to a local youth group.
 Ask first. Ask the store manager how to nominate RSF for a spring evening.
-“Each month we pick a youth group and give it a share of the evening's sales” example.org
+“Each month we pick a youth group and give it a share of the evening's sales” harvest-lark-foods.example
 Who can use it
 Local youth groups
 How
@@ -662,13 +686,15 @@ Worth acting on: yes. Sample Staff, Dec 23, 2026
 Change what you said
 STAFF AND VOLUNTEERS
 Interns, volunteers, coaches, office help
+Start here: Bridge Internships from Saltmarsh College. Free. About 4 hours to get an answer. Lasts: a school term.
+Compare 3 ways to solve this
 Anyone can apply or join
 Bridge Internships
 Saltmarsh College
 A student intern for a term, paid by the college.
 Ask first. Ask the internship office if RSF can host one student this spring.
 It only helps if RSF needs more hands, and nobody has said so yet. Answer in the profile
-“The college covers the wages of students placed with a local nonprofit for the spring term” example.org
+“The college covers the wages of students placed with a local nonprofit for the spring term” saltmarsh-college.example
 Who can use it
 Nonprofits in the two counties
 How
@@ -679,15 +705,47 @@ What could stop it
 Somebody at RSF has to supervise the student every week.
 1 to 4 hours until there is an answer.
 Tell us what you think
+Anyone can apply or join
+Books for Good
+Harbor Ledger Volunteers
+A retired accountant sets up a small charity's books for free.
+Ask first. Ask Harbor Ledger how long the wait is for a volunteer accountant.
+It only helps if RSF needs more hands, and nobody has said so yet. Answer in the profile
+“Our volunteers set up the books of small nonprofits at no cost, usually in three visits” harbor-ledger-volunteers.example
+Who can use it
+Small nonprofits
+How
+Send a short request.
+What could stop it
+Somebody at RSF has to keep the books going afterwards.
+1 to 4 hours until there is an answer.
+Tell us what you think
+Anyone can apply or join
+Community Member Year
+Sample Coast Corps
+A full-time service member for eleven months.
+Ask first. Ask the corps office what a first-time host has to pay.
+It only helps if RSF needs more hands, and nobody has said so yet. Answer in the profile
+“Host sites receive a full-time service year member for eleven months” sample-coast-corps.example
+Who can use it
+Nonprofits with a supervisor on staff
+How
+Apply as a host site by April 1. The host pays a cost share.
+What could stop it
+The reports and the cost share are heavy for a tiny staff.
+15 to 40 hours until there is an answer.
+Tell us what you think
 TRANSPORTATION
 Vans, buses, fuel, drivers
+Start here: Youth Group Rides from Sample Coast Transit. Free. About 4 hours to get an answer. Lasts: all year.
+Compare 2 ways to solve this
 Anyone can apply or join
 Youth Group Rides
 Sample Coast Transit
 Free bus passes for a group of young people.
 Ask first. Ask the transit office for a group pass for one Sunday.
 It only helps if RSF needs help getting around, and nobody has said so yet. Answer in the profile
-“Youth groups can request a free group pass for trips on any line” example.org
+“Youth groups can request a free group pass for trips on any line” sample-coast-transit.example
 Who can use it
 Youth groups with an adult along
 How
@@ -698,13 +756,15 @@ Buses run less often on Sundays.
 Tell us what you think
 PLACES TO TRAIN AND MEET
 Fields, gyms, classrooms, an office
+Start here: Community Use of Gyms from Fernhollow School District. Free. About 4 hours to get an answer. Lasts: each time it is booked.
+Compare 2 ways to solve this
 Anyone can apply or join
 Community Use of Gyms
 Fernhollow School District
 A gym after school at no charge for youth programs.
 Ask first. Ask the facilities desk which gym is free on Tuesday evenings.
 It only helps if RSF needs a place to train or meet, and nobody has said so yet. Answer in the profile
-“Gyms are open to nonprofit youth programs at no charge on weekday evenings” example.org
+“Gyms are open to nonprofit youth programs at no charge on weekday evenings” fernhollow-school-district.example
 Who can use it
 Nonprofit youth programs
 How
@@ -721,7 +781,7 @@ Second Whistle
 Used balls, flags and cones for free.
 Ask first. Ask Second Whistle what flag football gear is in stock.
 It only helps if RSF needs equipment, and nobody has said so yet. Answer in the profile
-“Pick up balls, flags and training gear for your team at no cost” example.org
+“Pick up balls, flags and training gear for your team at no cost” second-whistle.example
 Who can use it
 Youth teams
 How
@@ -737,7 +797,7 @@ Summer Paid Tryouts
 Harbor Trades Trust
 Six paid weeks on a job site for people aged 16 to 18.
 Ask first. Ask the program lead if RSF can suggest three players.
-“Young people aged 16 to 18 earn a wage for six weeks on a real job site” example.org
+“Young people aged 16 to 18 earn a wage for six weeks on a real job site” harbor-trades-trust.example
 Who can use it
 Local young people
 How
@@ -746,6 +806,7 @@ What could stop it
 Places may already be promised to schools.
 1 to 4 hours until there is an answer.
 Tell us what you think
+Smaller things that also checked out (3)
 Looked at and left out (2)
 ```
 
@@ -1094,6 +1155,8 @@ Scholarships, tutoring, jobs, trips
 We need this most
 It would help
 Not now
+A problem you want solved (optional)
+One per line, up to four, in your own words. For example: nobody has time for the bookkeeping. The next search looks for every way to solve it and compares them.
 What holds you back (optional)
 One per line. For example, how many hours staff have, or weeks when nothing new can start.
 What you can offer (optional)

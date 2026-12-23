@@ -1,6 +1,6 @@
 # How RSF Intelligence works: a report for a reviewer
 
-23 December 2026, fifth version, after your fourth and fifth messages. Written from the code, for someone who cannot open the app. It contains no private names. The real research outputs are in a separate private file.
+23 December 2026, sixth version, after your sixth message. Written from the code, for someone who cannot open the app. It contains no private names. The real research outputs are in a separate private file.
 
 ## 1. The short version
 
@@ -176,7 +176,9 @@ In the latest run, 220 stories gave 87 different developments. RSF could add som
 
 ## 5c. Starting from what RSF needs
 
-New after your third review. It asks "what does RSF need, and who already gives that away?" No funder and no new program is involved.
+**What changed in this version: sections 5c, 5d and the second blind test.** The rest is as you last read it.
+
+It asks "what does RSF need, and who already gives that away?" No funder and no new program is involved.
 
 1. **RSF says what it needs.** On its own page the founder marks seven kinds of help as needed most, useful or not now: running money, people, rides, places, equipment, introductions, and good things for the young people. Limits and what RSF can offer are there too. Nothing is marked yet, and until it is, the engine treats each as a guess and may not write that RSF needs it.
 2. **Find who gives it.** The AI names places to look, twice for each need so it gets past the obvious ones. Local groups whose tax return describes such help are added. A name only helps to find a page and is never evidence.
@@ -187,12 +189,15 @@ New after your third review. It asks "what does RSF need, and who already gives 
 
 These needs also go to the step that thinks up ideas for funders, which is told that a new program is not the default answer.
 
-In the latest run: 293 places to look, 179 opened, 83 offers proven in their own words, 13 kept. They include college students placed for a school year, skilled professionals who work free, scholarships for young athletes, district rooms and a district bus with a driver.
+7. **Compare the ways.** You asked us to start from the problem. Each need now has four to eight ways to solve it, 35 in all, and each way gets its own search. For "staff and volunteers" those are student interns, service members, workers a job program pays for, professionals who help free, company volunteer days, shared back-office work and grants that pay for staff. Code sets the best find of each way side by side: cost, hours until an answer, how long it lasts, what it takes afterwards. It starts with the one that asks least of RSF. Cost comes from the page, and a price nobody printed is shown as "they do not say". How long it lasts and what it takes are our own estimate for that kind of help.
+8. **Or start from RSF's own words.** The profile takes up to four problems, such as "nobody does the books". The AI only thinks of ways to solve it and what to search for. What exists is read and checked like everything else. We tried it on one invented problem (someone to run the office and the books, with no money for a salary). It thought of seven ways, looked at 45 places, read 72 offers and kept 5: two volunteer matching services, a free accounting program, student interns and an arts council grant. The last does not fit RSF, and the reviewer's doubt on the card says so. It cost $1.88. RSF has not written a problem yet, so none is on file.
+
+In the latest run: 452 places to look, 352 opened, 468 offers proven in their own words, 30 kept. It was 293, 179, 83 and 13 before each way had its own search.
 
 What it does not do well yet:
 
-- **Equipment came back empty,** and introductions are thin. When a need has nothing strong, up to two modest offers are shown instead, such as a room that costs rent.
-- **It varies.** Three runs in one night kept 20, 15 and 13. The first had looser rules. The last two shared some offers and each found good ones the other missed, because the AI names different places each time.
+- **Some ways come back empty.** No van to borrow and no board matching. Introductions are thin. When a need has nothing strong, up to two modest offers are shown instead, such as a room that costs rent.
+- **It varies.** The AI names different places each time, so two runs share many offers and each finds good ones the other missed.
 - Checking the list by hand found two wrong entries: an endowment fund, which would only lock up RSF's own money, and a foundation marked "they are asking" because its page says "organizations seeking funding should have a plan". Both are now rules in the code, so 12 remain.
 
 ## 5d. Money and help beyond charitable grants
@@ -222,8 +227,27 @@ You asked for an audit before any building. This is what the code had when your 
 | Event sponsors | Web search by trade, company pages, prices on event pages | Free | AI points at a passage, code checks the quote and price | Companies that sponsor but print nothing | Monthly |
 | Employee giving | Web search, company pages, SEC filings for who is local | Free | Same | Rules inside employee portals such as Benevity | Quarterly |
 | National programs | Web search, program pages | Free | Same | Programs announced only by email or social media | Monthly |
+| City and county money (new) | Web search by town, city and county pages | Free | Same | Windows that open for a few weeks a year, and some city sites that block us | Monthly |
+| Fundraising deals with businesses (new) | Web search by kind of business, their own pages | Free | Same | Shops that only say it on a poster | Quarterly |
+| Local businesses with no giving page (new) | Sponsor lists of nearby youth, school and charity events | Free | AI lists the names, code checks they are on the page. The business's own site must show it is local | Who really decides, and what they paid | Quarterly |
 
-**Results.** 196 offers were read in full and 22 kept, by rules and not by hand: 4 from paid program work, 6 event sponsors, 6 employee giving, 6 national programs, none from the two public grant lists. One of the 22 is our own idea about an award somebody else holds, and the app labels it that way. When the app shows them, 5 of the 22 move to plain “money for running costs”, because the page turned out to be an ordinary grant or donation.
+**Results.** The channels read 320 offers in full and kept 40, by rules and not by hand. After joining them with the help in 5c and allowing one organization two places at most, the app puts 60 finds forward:
+
+| | Offers read | Put forward |
+|---|---:|---:|
+| City and county money | 51 | 3 |
+| Paid program work | 29 | 2 |
+| Event sponsors | 75 | 14 |
+| of those, local businesses seen on sponsor lists | | 8 |
+| Fundraising deals with businesses | 45 | 4 |
+| Employee giving | 43 | 4 |
+| National programs | 77 | 7 |
+| State and federal grants | 0 | 0 |
+| Plain grants, donations and free help | 468, in 5c | 26 |
+
+The eight local businesses are our idea, not an offer, and are labeled that way. They paid to be seen at another group's event here. A business that already backs RSF is left out, because it is not new.
+
+**Small things are no longer hidden.** The second blind test showed that 160 real, open, usable offers scored 8 or 9 of 10 and were then dropped, because the main list only takes what saves serious money or time. They include a school district bus with a driver, free community rooms, and donation forms from wineries, shops and a bowling alley. They now sit in a fold under the main list, sorted by need, and they count in the comparisons.
 
 **California's list gave nothing, and that is the right answer today.** The portal listed 156 grants a nonprofit could ask for on the day of the run. 44 mentioned young people or recreation, and all of those were for things like rivers, wildfire and boats. The federal list gave two candidates, and neither fit.
 
@@ -244,11 +268,30 @@ So the web search did not raise the score by itself. Reading the misses showed w
 
 Reading all the kept offers by hand also found two mistakes that both models had missed. A national association's grants were for park agencies only, and a city fund had closed in March. Both are now rules.
 
-Read these numbers with care. There are 16 items and one list, so one item is 6 points. A match is made on the organization and a keyword, so "shown" sometimes means the program is on file inside a funder's record and not a recommendation of its own. The last fixes were made after looking at the misses, so the final row is partly tuned to this list. A fair next test needs a new list.
+Read these numbers with care. There are 16 items and one list, so one item is 6 points. A match is made on the organization and a keyword, so "shown" sometimes means the program is on file inside a funder's record and not a recommendation of its own. The last fixes were made after looking at the misses, so the final row is partly tuned to this list. That is why there is a second one.
 
-**What it costs.** One full pass of the channels costs about $3.30, nearly all of it for the second opinion. The six passes made while building and fixing this cost about $6.70 together, because finished work is reused. The web search was free.
+### The second blind test, on a list nobody had seen
 
-**What it asks of RSF.** The app's own estimate for the first step of all 22 is 32 to 98 hours in total, or about 1.5 to 4.5 each. Nobody has timed it.
+Another agent made a new list, aimed at exactly the kinds you asked for: city money, local sponsors, business deals, people, places and gear, and national programs. 42 items, 33 confirmed on the owner's page. We built all five changes and read every result first, and only then opened the list.
+
+| Version | Put forward | In the fold | On the page, together | Found at all |
+|---|---:|---:|---:|---:|
+| Before these changes | 9 of 33 | none | 9 | 15 |
+| **After, before we opened the list** | **11 of 33** | none | **11** | **20** |
+| After one round of fixes made from the misses | 10 | 9 | 19 | 22 |
+
+**The middle row is the honest one.** The last row is tuned to this list. By the strictest reading, the exact program and not just the organization, the 11 are 8. The 19 also counts two by the organization only: a race that gives running grants, where we show an idea for it and not the grant, and a volunteer center, where we show one of its other services.
+
+What the misses taught us:
+
+- **Seven good finds were thrown away for lack of room.** That is the fold above.
+- **City money is the worst: none of four shown.** Two city sponsorship programs were found and marked down because their window had passed or RSF has no event there yet. A third city's small grant and the arts council's project grant were not found.
+- **Shops hide their forms.** A car dealer, a florist, a supermarket and a vineyard were still not found after the wider search.
+- **Some big, plain ones are missing,** such as a national chain's local store grants and the state university's work-study jobs.
+
+**What it costs.** A full pass of the channels costs about $4 and of the needs about $13.50, nearly all of it for the second opinion. All nine passes made while building and fixing this cost about $24 together, because finished work is reused. The web search was free.
+
+**Learning from ratings.** When staff mark a find useful or not, or record what came of it, similar ones move by at most 12 points and the card says why. It takes two answers about one sort of thing, three about a whole group, or one about the same organization. It never hides anything and never changes a score. Nobody has rated anything yet, so it has done nothing so far, and it is tested only on invented ratings.
 
 ## 6. How emails and proposals are written
 
@@ -416,7 +459,7 @@ What to keep in mind:
 10. **Results vary between runs,** because the model and the pages do.
 11. **Signals still miss a lot.** Podcast search and worldwide news search turned the engine away or do not allow it, and the two local daily papers are closed to it, so interviews and trade association pages are mostly unseen.
 12. **Paid program work is the thinnest channel.** Two of the biggest lists of public contracts are closed to us, and most finds there are ideas about somebody else's award.
-13. **The blind test is one list by one agent.** A person who knows Santa Cruz would write a better one.
+13. **Both blind lists were made by an AI agent.** A person who knows Santa Cruz would write a better one. Two thirds of the second list was not put forward the first time.
 14. **Being original is judged by proxies:** whether other plans on the list say the same thing, and a second AI. Nobody has measured real originality.
 
 ## 10. The bar we are using
@@ -426,6 +469,8 @@ Six questions count, each marked 0, 1 or 2: only fits this funder, backed by sou
 Code marks them from the records. The second model marks them too, and **the lower mark counts**. Good needs 7 of 12 and has to be about this funder in particular. Exceptional still needs 11 of 14 across all seven, no zero anywhere, evidence, a real fit with the funder's mission, and a second opinion. The rest is Generic. As you asked, nothing is tuned to raise the number of Exceptional ideas.
 
 In the final run 59 ideas hold up: **0 Exceptional, 15 Good and 44 Generic.** Marks are lost most often on "only fits this funder" (a zero for 30 of 59). 35 of the 59 mention Sunday Sessions, so the list still leans on RSF's best known program.
+
+**Generic ideas are no longer put forward.** The 44 are kept under "Ordinary asks" and never appear in the recommendations, on your advice. You counted 59 kept and 65 dropped out of 125. The missing one is not lost: two of the suggestions were the same piece of work for two funders, and were joined.
 
 Scoring changes were made while looking at results, so weigh them yourself:
 
@@ -441,8 +486,9 @@ Scoring changes were made while looking at results, so weigh them yourself:
 3. Is anything in the dropped list a mistake?
 4. Which of the weaknesses in section 9 would you fix first?
 5. Are the budget and hosting assumptions reasonable for a group this size?
-6. Section 5d: which channel would you trust least, and what would you add to the blind list?
-7. How would you rate the design and the flow? Every screen, with the real research in it, is in the private `ui-review.md` and `contact-sheet.pdf` you were given, with their own questions. The [public copy](ui-review.md) shows the same screens with invented records.
+6. Section 5d: which channel would you trust least? Is the fold of small finds useful, or is it clutter?
+7. Section 5c: is "asks least of RSF" the right way to choose what to start with?
+8. How would you rate the design and the flow? Every screen, with the real research in it, is in the private `ui-review.md` and `contact-sheet.pdf` you were given, with their own questions. The [public copy](ui-review.md) shows the same screens with invented records.
 
 ## 12. Where to look in the code
 
@@ -690,6 +736,24 @@ You read one web page for a small youth sports nonprofit that is looking for the
 
 ````text
 You get numbered web search results and the kind of help a small youth nonprofit in Santa Cruz County, California is looking for. Return JSON {"pick":[up to 10 {"n": the number,"org": the organization that would give the help, as the result names it,"program": the name of its program if the result shows one, or "","what": a few words}]}. Pick pages that belong to an organization that gives, pays, hires, sponsors or lends, where a charity could read how to apply, propose or ask. Local ones first, then state and national ones that a charity there can use. Leave out advice articles, lists of other people's programs, news, companies selling software, pages of other charities asking for donations, and anything in another region that only serves that region. An empty list is a fine answer.
+````
+
+### Think of ways to solve a problem
+
+````text
+A small youth nonprofit on California's central coast describes one problem in its own words. Think of every different way a group with two or three staff could solve it without paying the full price: people somebody else pays for, volunteers with the right skill, programs that lend or give things, grants for exactly this, a partner who already does it, and doing less of it. Return JSON {"need": the closest of money, people, rides, places, gear, intros, learning,"ways":[4 to 7 {"way": at most 6 plain words naming the way,"find": what an organization offering it would do, at most 25 words,"q":[2 web searches that would find such an organization's own page. One names Santa Cruz or Monterey County, one looks across California or the country]}]}. Each way has to be really different from the others. Name no organization you are not sure exists. This is only a plan for where to look.
+````
+
+### Read a list of sponsors
+
+````text
+You read a page where a local team, school or charity thanks its sponsors. Return JSON {"event": the event, team or group being sponsored, as printed,"sponsors":[up to 40 names of businesses thanked as sponsors, copied exactly as printed]}. Leave out private persons, families, foundations, public bodies, clubs, churches, schools and other charities. Empty list if the page does not thank sponsors.
+````
+
+### Check that a business is local
+
+````text
+You read a business's own website. It has sponsored a local team or charity event. Return JSON {"local": true only if the page shows it has a shop, office, farm or branch in Santa Cruz or Monterey County, California,"kind": what sort of business it is, at most 4 plain words, such as "car dealer in Salinas","quote": exact words on the page that show what it does or where it is, 4 to 40 words,"business": false if it is a charity, public body, school, club or news station}.
 ````
 
 ### Argue against an offer of help

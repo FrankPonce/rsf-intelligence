@@ -11,7 +11,7 @@ export const WANTS = {
 export type Want = keyof typeof WANTS;
 export const LEVELS = { most: "We need this most", some: "It would help", no: "Not now" } as const;
 export type Level = keyof typeof LEVELS;
-export type Wants = { needs: Partial<Record<Want, Level>>; limits: string[]; offers: string[] };
+export type Wants = { needs: Partial<Record<Want, Level>>; limits: string[]; offers: string[]; /** Problems in RSF's own words. Each one starts a search of its own. */ problems: string[] };
 /** Only RSF knows these. Money and chances for the young people are safe to assume; a building, a van or more ground to cover are not. */
 export type Rest = Want | "area";
 const RESTS: [Rest, RegExp][] = [["places", /\b(indoor|gym(nasium)?s?|training space|practice space|office space|meeting (room|space)|field (time|space)|use of (a|the|their) [\w ]{0,20}(room|field|gym|space|building)|venue)\b/i], ["rides", /\b(vans?|bus(es)?|rides|transportation|transit)\b/i], ["gear", /\b(equipment|uniforms?|laptops?|computers?|cleats|flags and belts)\b/i], ["area", /\b(expand(ing|s)? (in)?to|second (site|location)|new (site|location)|start (a|up) [\w ]{0,20} in (seaside|salinas|marina|soledad|king city|gonzales|greenfield|hollister))\b/i]];
@@ -23,12 +23,12 @@ export const OFFERS = ["Speed, agility and leadership coaching", "Time with a fo
 const line = (v: unknown, n = 200) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""), rows = (v: unknown): unknown[] => (Array.isArray(v) ? v : typeof v === "string" ? v.split("\n") : []);
 export function shapeWants(v: unknown): Wants {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, n = (o.needs && typeof o.needs === "object" ? o.needs : {}) as Record<string, unknown>;
-  return { needs: Object.fromEntries((Object.keys(WANTS) as Want[]).flatMap((k) => (String(n[k]) in LEVELS ? [[k, n[k] as Level]] : []))), limits: rows(o.limits).map((x) => line(x)).filter(Boolean).slice(0, 20), offers: o.offers === undefined ? OFFERS : rows(o.offers).map((x) => line(x)).filter(Boolean).slice(0, 20) };
+  return { needs: Object.fromEntries((Object.keys(WANTS) as Want[]).flatMap((k) => (String(n[k]) in LEVELS ? [[k, n[k] as Level]] : []))), limits: rows(o.limits).map((x) => line(x)).filter(Boolean).slice(0, 20), problems: rows(o.problems).map((x) => line(x, 160)).filter((x) => x.length > 7).slice(0, 4), offers: o.offers === undefined ? OFFERS : rows(o.offers).map((x) => line(x)).filter(Boolean).slice(0, 20) };
 }
 /** For the search. A need nobody confirmed is named as exactly that, so it can guide a search and never end up in a sentence. */
 export function wantLines(w: Wants): string[] {
   const at = (l: Level) => (Object.keys(WANTS) as Want[]).filter((k) => w.needs[k] === l).map((k) => WANTS[k].label.toLowerCase()), most = at("most"), some = at("some"), no = at("no"), open = (Object.keys(WANTS) as Want[]).filter((k) => !w.needs[k]).map((k) => WANTS[k].label.toLowerCase());
-  return [...(most.length ? [`It says it needs most: ${most.join("; ")}.`] : []), ...(some.length ? [`It says these would help: ${some.join("; ")}.`] : []), ...(no.length ? [`It does not want help now with: ${no.join("; ")}.`] : []), ...(open.length ? [`It has not said whether it needs: ${open.join("; ")}. Never write that it does.`] : []), ...w.limits.map((x) => `A limit it works under: ${x}`), ...(w.offers.length ? [`It can offer: ${w.offers.join("; ")}.`] : [])];
+  return [...(most.length ? [`It says it needs most: ${most.join("; ")}.`] : []), ...(some.length ? [`It says these would help: ${some.join("; ")}.`] : []), ...(no.length ? [`It does not want help now with: ${no.join("; ")}.`] : []), ...(open.length ? [`It has not said whether it needs: ${open.join("; ")}. Never write that it does.`] : []), ...(w.problems ?? []).map((x) => `A problem it wants solved: ${x}`), ...w.limits.map((x) => `A limit it works under: ${x}`), ...(w.offers.length ? [`It can offer: ${w.offers.join("; ")}.`] : [])];
 }
 /** What to look for, the most wanted first. Something RSF ruled out is not looked for. */
 export const toFind = (w: Wants): Want[] => { const r = { most: 0, some: 1, no: 9 }; return (Object.keys(WANTS) as Want[]).filter((k) => w.needs[k] !== "no").sort((a, b) => (r[w.needs[a]!] ?? 2) - (r[w.needs[b]!] ?? 2)); };

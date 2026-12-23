@@ -5,7 +5,7 @@ import type { Fact, Gate } from "@/domain/facts";
 import { compose as sheet } from "@/domain/compose";
 import { isVisit, kindOf, WEIGHTS } from "@/domain/kinds";
 import { ahead, purposeOf } from "@/domain/letter";
-import { finishOne, propose, shared, verdict, type Opening, type Opportunity } from "@/domain/opportunity";
+import { aim, finishOne, propose, shared, verdict, type Opening, type Opportunity } from "@/domain/opportunity";
 import { choose, INTERNAL, onTopic, outward } from "@/domain/pin";
 import { best, quality } from "@/domain/quality";
 import { standing } from "@/domain/settle";
@@ -56,4 +56,9 @@ describe("people", () => {
     expect(sound("Pier Run", [f, ok], []).facts.map((x) => x.id)).toEqual(["g"]); expect(giftsOf([f, ok], "")).toEqual([{ to: "Harbor College Foundation", purpose: "student scholarships, athletics", year: "2025" }]); expect(namesPupil("You funded a scholarship for Dana Whitlow of Tidewater HS.")).toBe(true); expect(namesPupil("Ana Reyes is Program Officer at Tide Foundation.")).toBe(false); expect(namesPupil("46 athletes play in our third annual Girls Flag Football All-Star Game at Harbor High School.")).toBe(false);
   });
   it("writes what a gift was for in plain English", () => { expect(purposeOf("support athletic programs")).toBe("to support athletic programs"); expect(purposeOf("Operating support")).toBe("for operating support"); expect(giftsOf([fact({ kind: "award", from: "return", text: "Gave $5,000 to Partnership for Children (Salinas) in the year ending 2025 for operating support.", data: { who: "Partnership for Children" } })], "")[0].purpose).toBe("operating support"); });
+});
+describe("a question goes to the funder it is for", () => {
+  const names = ["Alder County Giving Fund", "Harbor Lights Club"];
+  it("is reworded when it is addressed to another funder on the list", () => expect(aim("Ask the Alder County Giving Fund how it takes requests.", "Harbor Lights Club", names)).toBe("Ask Harbor Lights Club how it takes requests like this one."));
+  it("is left alone when it names the right one, a person, or only mentions another funder", () => { for (const q of ["Ask Harbor Lights Club about its form.", "Ask Noor Castellan whether the club funds sport.", "Ask Harbor Lights Club whether it gives through the Alder County Giving Fund.", "Ask the club secretary whether it gives through the Alder County Giving Fund."]) expect(aim(q, "Harbor Lights Club", names)).toBe(q); });
 });

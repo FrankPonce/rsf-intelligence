@@ -1,7 +1,7 @@
 /** Ideas become research. Each one is looked into, tested against the funder's own rules, and dropped if it does not hold. */
 import crypto from "node:crypto";
 import { proven, sizeOf, type Fact, type Raw } from "@/domain/facts";
-import { finishOne, fixed, HOWS, LENSES, merge, propose, similar, spread, tied, together, verdict, weigh, type Idea, type Lens, type Opening, type Opportunity, type Partner, type Similar } from "@/domain/opportunity";
+import { aim, finishOne, fixed, HOWS, LENSES, merge, propose, similar, spread, tied, together, verdict, weigh, type Idea, type Lens, type Opening, type Opportunity, type Partner, type Similar } from "@/domain/opportunity";
 import { applies, capOf, dayFor, worksFor } from "@/domain/evidence";
 import { forMoney, JUDGED, KINDS, kindOf } from "@/domain/kinds";
 import { best, DIMS, judged, quality, type Dim, type Mark } from "@/domain/quality";
@@ -86,7 +86,7 @@ export async function strategy(x: Ctx): Promise<{ opps: Opportunity[]; signals: 
     // A company does not need to have paid for the very same thing before. That it has not is a question, not a no.
     if (r.pays === false && !grantlike && idea.how !== "invite") cond.push({ rule: "They would do this kind of thing", state: "unknown", text: `Nothing on file shows ${c.name} doing this before.`, facts: [], who: "funder" });
     for (const p of ps) if (!p.ran) cond.push({ rule: `${p.name} can do this`, state: "unknown", text: p.proof === "mission" ? "Its tax return says it works in this field. Nothing shows this activity running now." : "Nothing the app could read shows them doing it.", facts: [], who: "partner" });
-    return { cand: c.id, org: c.org ?? null, funder: c.name, program, today: money ? st.text : "No deadline", conditions: cond, size: { text: z.text, max: z.max, basis: z.basis, from: z.from, likely: z.likely, ...(z.cap ? { cap: true } : {}) }, later: z1.likely, day: dayFor(c.gates, fs, program, x.today, money), mission: c.ratings.mission?.value ?? "Unknown", warm: c.routes[0]?.way === "direct" ? "direct" : c.routes[0]?.way === "step" ? "step" : "none", repeat: x.habits[c.id] ? x.habits[c.id].of - x.habits[c.id].newcomers >= 3 : c.past.count >= 3, habit: x.habits[c.id]?.text ?? "", person: rightPerson(people, [v.ask, ...cond.map((k) => k.text)].join(" ")), ...v };
+    v.ask = aim(v.ask, c.name, targets.map((t) => t.name)); return { cand: c.id, org: c.org ?? null, funder: c.name, program, today: money ? st.text : "No deadline", conditions: cond, size: { text: z.text, max: z.max, basis: z.basis, from: z.from, likely: z.likely, ...(z.cap ? { cap: true } : {}) }, later: z1.likely, day: dayFor(c.gates, fs, program, x.today, money), mission: c.ratings.mission?.value ?? "Unknown", warm: c.routes[0]?.way === "direct" ? "direct" : c.routes[0]?.way === "step" ? "step" : "none", repeat: x.habits[c.id] ? x.habits[c.id].of - x.habits[c.id].newcomers >= 3 : c.past.count >= 3, habit: x.habits[c.id]?.text ?? "", person: rightPerson(people, [v.ask, ...cond.map((k) => k.text)].join(" ")), ...v };
   };
   const work = async (ideas: Idea[]) => { const out: Opportunity[] = []; await each(ideas, 6, async (idea) => { try {
     const cs = idea.from.map((id) => targets.find((c) => c.id === id)!).filter(Boolean).slice(0, 8), ps = await Promise.all(idea.partners.map((n) => look(n, idea))); for (const c of cs) await dig(c, idea);

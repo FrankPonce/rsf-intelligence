@@ -191,6 +191,36 @@ The old version gave the AI rough notes and a list of don'ts. It padded, guessed
 
 These are now tests, with invented names, in `tests/regression.test.ts`.
 
+### The comparison you asked for: before and after your second review
+
+Each version ran twice, on the same funders and facts. A third model, GLM 5.4, which plays no part in the engine, then compared the ideas for each of 21 funders without being told which side was which. It saw every pair twice with the sides swapped. That makes 84 judgements. One failed and 83 counted.
+
+| | Old, run 1 | Old, run 2 | New, run 1 | New, run 2 |
+|---|---:|---:|---:|---:|
+| Ideas suggested | 155 | 153 | 139 | 114 |
+| Hold up | 43 | 46 | 41 | 46 |
+| Staff hours for an idea, high end, average | 31 | 37 | 19 | 19 |
+| Asks with a named person | 45 of 49 | 50 of 53 | 50 of 57 | 53 of 62 |
+
+| Which is better? | New | Old | Tie | Run 1, new to old | Run 2, new to old |
+|---|---:|---:|---:|---:|---:|
+| Less work for staff | 47 | 19 | 17 | 21 to 11 | 26 to 8 |
+| Useful | 41 | 32 | 10 | 22 to 16 | 19 to 16 |
+| First question could be sent this week | 30 | 21 | 32 | 16 to 12 | 14 to 9 |
+| Correct | 36 | 38 | 9 | 13 to 23 | 23 to 15 |
+| Original | 35 | 32 | 16 | 18 to 17 | 17 to 15 |
+| Overall | 46 | 36 | 1 | 22 to 20 | 24 to 16 |
+
+What this does and does not show:
+
+- **The clear gain is less work for staff.** It shows in both runs, in the judge's answers and in the hours, which code works out.
+- **Overall, the new version is not proven better.** The judge gave the same answer in both orders for 34 of 42 pairs: 19 for the new version and 15 for the old. That is within chance.
+- **Correctness did not improve in this test.** The two runs point in opposite directions. Part of this is the test: the judge saw at most 30 facts for each funder, not the news, events and contacts found elsewhere, so it called some sourced names invented. That hurts whichever side uses more of them. Part of it is real, see the next point.
+- **It found a real mistake.** When one idea suits several funders, its text can still name the first one, so a second funder was shown a request addressed to somebody else. It happened once in these four runs. Code now checks who each request is addressed to. The judging was done before this fix.
+- **Originality is even.** The changes after your review were about being right and sendable, not about new kinds of ideas.
+- **In the new second run, 2 ideas went untested** because the AI service did not answer. They were left out.
+- **The judge is an AI too.** Meetings are the real test, and there are none to count yet.
+
 ### The earlier comparison: first prompts against second
 
 Both versions got the same funders, facts, checks and scoring code. Then two AI models read the ideas for each of 21 funders, up to three per side, in random order and without being told which side was which.
@@ -380,7 +410,7 @@ You are the operations lead of a small youth nonprofit with very few staff. A co
 how: grant = apply for money. sponsor = the funder puts its name on something that already happens. join = take part in an event the funder or somebody else already runs. host = the nonprofit runs a new event. milestone = something that marks the funder's own anniversary. inkind = goods, space or services. staff = employee matching or volunteering. invite = asks for nothing: their people are guests at something the nonprofit already runs, or the nonprofit comes to them, so they get to know each other.
 host = who organizes and carries the cost of the day. Ask in this order: does something like it already exist that we can join? would the funder do it at its own place? would a partner run it? Only then the nonprofit.
 route: now = something it already runs fits as it is. adapt = a small addition to something it runs. partner = it needs a group that already does this. relationship = money comes by invitation, so the way in is through people.
-Keep at most one "usual" idea. Keep at least two from theirs, join, swap and bold: do not turn them into a plain request for money. If one is too big, make it smaller, not duller. If "title" or "what" names a group, that group is in "with" or "new_with". When it grows something the nonprofit already runs together with a group it knows, name that group. Respect the rules on file by changing the shape of the plan, never by pretending. Keep it warm and never make anybody feel watched. Never state costs, counts or dates. Never trade a talk, a clinic or a volunteer day for a grant: offer it freely, or ask for the grant on its own merits.
+Exactly one idea is the "usual" one: asking for this funder's own grant or sponsorship to pay for something the nonprofit already runs, under the program that fits best, with how "grant" or "sponsor". Leave it out only when the facts show it gives no money to groups like this one. At most one idea is an "invite": the nonprofit has to pay its bills, and a visit pays none. Keep at least two from theirs, join, swap and bold: do not turn them into a plain request for money. If one is too big, make it smaller, not duller. If "title" or "what" names a group, that group is in "with" or "new_with". When it grows something the nonprofit already runs together with a group it knows, name that group. Respect the rules on file by changing the shape of the plan, never by pretending. Keep it warm and never make anybody feel watched. Never state costs, counts or dates. Never trade a talk, a clinic or a volunteer day for a grant: offer it freely, or ask for the grant on its own merits.
 ````
 
 ### Fix a plan that failed
@@ -407,7 +437,7 @@ This page belongs to a local group that might be asked to run something together
 You are the skeptic. A small nonprofit is thinking about a plan so that one funder might pay for it. Decide, from the numbered facts only, whether it would hold up. You get facts about the nonprofit [r..], the funder, and possible partners, plus the plan and the funder's rules. Return JSON {
 "pays": true or false: do the funder's facts show it pays for this kind of activity,"program": the funder's program this would go to, as named in the facts, or "",
 "conditions":[up to 6 {"rule": the requirement in a few words,"state":"met"|"if"|"unknown"|"no","text": one plain sentence that stands alone,"facts":[ids],"who":"rsf"|"funder"|"partner"}],
-"ask": the one question whose answer would settle most, starting with "Ask" and naming who to ask, or "". It has to be about this plan, not about another way of getting money from the same funder. It has to be small enough for a first contact: a question or a short talk, never "will you host it"}
+"ask": the one question whose answer would settle most, starting with "Ask" and naming who to ask, or "". Ask the funder or a partner, never the nonprofit's own founder or staff. It has to be about this plan, not about another way of getting money from the same funder. It has to be small enough for a first contact: a question or a short talk, never "will you host it"}
 state: met = the nonprofit's facts show it is true today. if = it would become true once this plan is really carried out. unknown = no fact says either way. no = a stated rule still shuts it out even with this plan.
 Grant rules judge grants. When the kind of ask is joining an event, volunteering, goods, space or a relationship, "their pages only describe grants" and "this is not a grant project" are not a no: the state is "unknown" until somebody asks. For those kinds "pays" does not matter. A rule about age, faith or safety still counts for every kind of ask. Rules about eligibility, deadlines, amounts and past gifts count only when money is asked for. Use only the rules of the program this plan would go to: a scholarship deadline says nothing about a community grant.
 who = who has to act or answer.

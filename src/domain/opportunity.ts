@@ -120,6 +120,14 @@ export function sequence(o: { openings: Opening[]; partners: Partner[]; prices: 
 }
 const listed = (x: string[]) => (x.length < 2 ? x.join("") : `${x.slice(0, -1).join(", ")} and ${x.at(-1)}`);
 
+/** A question for one funder must not be addressed to another one on the list. If it is, it becomes the plain question for the right one. */
+export function aim(ask: string, funder: string, names: string[]): string {
+  const to = ask.match(/^(?:ask|call|email|write(?: to)?|check with|confirm with)\s+(.{0,140})/i)?.[1].toLowerCase(), me = funder.toLowerCase(); if (!to || ask.toLowerCase().includes(me)) return ask;
+  return names.some((n) => { const x = n.toLowerCase(); return x.length > 8 && !me.includes(x) && to.replace(/^the /, "").startsWith(x.replace(/^the /, "")); }) ? `Ask ${funder} how it takes requests like this one.` : ask;
+}
+/** The same check for results that were saved before it existed. */
+export const aimed = (opps: Opportunity[], names: string[]): Opportunity[] => opps.map((o) => { const now = o.openings.map((x) => ({ ...x, ask: aim(x.ask, x.funder, names) })), swap = new Map(o.openings.flatMap((x, i) => (x.ask !== now[i].ask ? [[x.ask, now[i].ask] as const] : []))); return swap.size ? { ...o, openings: now, steps: o.steps.map((s) => ({ ...s, text: swap.get(s.text) ?? s.text })) } : o; });
+
 /** What one opening comes to: a rule it cannot meet ends it, an unanswered one makes it a question, and small money for a lot of work is a no. */
 export function verdict(c: Condition[], size: Size, funder: string, fresh: boolean, r: Raw = {}, goods = false): Pick<Opening, "verdict" | "why" | "ask"> {
   const no = c.find((x) => x.state === "no"), open = [...c.filter((x) => x.state === "unknown"), ...c.filter((x) => x.state === "if")], first = open.find((x) => x.who === "funder" && core(x.rule)) ?? open.find((x) => x.who === "funder") ?? open[0];

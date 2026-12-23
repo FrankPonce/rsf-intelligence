@@ -3,7 +3,7 @@ import { db } from "./client";
 import { getIntel } from "./intel";
 import type { Run } from "@/intel/run";
 import { about } from "@/domain/about";
-import { beats, HOWS, type Opportunity } from "@/domain/opportunity";
+import { aimed, beats, HOWS, type Opportunity } from "@/domain/opportunity";
 import { advice, quality, three, type Quality } from "@/domain/quality";
 import type { EventRow, Signal } from "@/domain/signals";
 import { KINDS, kindOf } from "@/domain/kinds";
@@ -19,7 +19,7 @@ export type Reason = Signal & { funder: string; title: string; link: string; ide
 export type Ideas = { list: Idea[]; dropped: { title: string; funder: string; why: string }[]; events: EventRow[]; signals: Reason[]; day: string; nearby: (Omit<Nearby, "chances"> & { chances: (Omit<Chance, "payers"> & { payers: { name: string; why: string; link: string }[] })[] }) | null };
 /** The ideas from the latest round, each with the pages behind it. */
 export const getIdeas = cache(async (): Promise<Ideas | null> => {
-  const intel = await getIntel(); if (!intel) return null; const r = (await (await db()).query<{ data: Run }>("select data from intel where id=$1", [intel.id])).rows[0]?.data; if (!r?.opps?.length) return null;
+  const intel = await getIntel(); if (!intel) return null; const r = (await (await db()).query<{ data: Run }>("select data from intel where id=$1", [intel.id])).rows[0]?.data; if (!r?.opps?.length) return null; r.opps = aimed(r.opps, r.cands.map((c) => c.name));
   const cand = new Map(r.cands.map((c) => [c.id, c])), at = new Map(r.cands.map((c) => [c.id, intel.finds.find((f) => f.name === c.name.replace(/(foundation|fund|trust)\s+c\/?o\s.*$/i, "$1"))])), rsf = r.profile ? about(r.profile) : [];
   const link = (id: string) => { const f = at.get(id); return `/explore?view=list&sel=${encodeURIComponent(f?.orgId ?? "find:" + (f?.key ?? ""))}`; }, held = r.opps.filter((o) => o.verdict !== "drop"), job = (id: string, name: string | null) => (name && cand.get(id)?.facts.find((f) => f.kind === "contact" && f.data.name === name && f.data.title)?.data.title) || "";
   return { nearby: r.nearby ? { ...r.nearby, chances: r.nearby.chances.map((c) => ({ ...c, payers: c.payers.map((p) => ({ name: p.name, why: p.why, link: link(p.cand) })) })) } : null, day: intel.day, events: r.events ?? [], dropped: r.opps.filter((o) => o.verdict === "drop").map((o) => ({ title: o.title, funder: o.openings.map((x) => x.funder).slice(0, 2).join(", "), why: o.why })), signals: Object.entries(r.signals ?? {}).flatMap(([k, v]) => v.map((s) => { const o = held.find((x) => x.signals.some((y) => y.id === s.id) && x.openings.some((y) => y.cand === k)); return { ...s, funder: (cand.get(k)?.name ?? "").replace(/,? Inc\.?$/i, ""), title: String(job(k, s.person)).replace(/^Executive Dir\.$/, "Executive Director"), link: link(k), idea: o ? { id: o.id, title: o.title } : null }; })).sort((a, b) => RARE.indexOf(a.kind) - RARE.indexOf(b.kind)),
